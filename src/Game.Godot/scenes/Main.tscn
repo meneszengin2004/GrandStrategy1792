@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3 uid="uid://faz1_vector_map"]
+
+[ext_resource type="Script" path="res://scripts/VectorMapController.cs" id="1_vec"]
+[ext_resource type="Script" path="res://scripts/MapCamera.cs" id="2_cam"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_vec")
+
+[node name="MapCamera" type="Camera2D" parent="."]
+zoom = Vector2(0.85, 0.85)
+script = ExtResource("2_cam")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="InfoPanel" type="PanelContainer" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="StatusLabel" type="Label" parent="HUD/InfoPanel"]
+layout_mode = 2
+text = "1792 Vektor HD Harita"
+horizontal_alignment = 1
+vertical_alignment = 1

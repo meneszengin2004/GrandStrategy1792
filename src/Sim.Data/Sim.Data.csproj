@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>GrandStrategy.Sim.Data</RootNamespace>
+    <AssemblyName>Sim.Data</AssemblyName>
+  </PropertyGroup>
+</Project>
