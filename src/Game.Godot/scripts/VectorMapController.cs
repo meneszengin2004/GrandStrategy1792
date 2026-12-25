@@ -9,10 +9,10 @@ namespace GrandStrategy.GodotClient;
 /// <summary>
 /// Victoria 3 kağıt harita (19. yüzyıl gravür atlas) vektör harita kontrolcüsü:
 /// - %100 vektör mimari (Polygon2D / Line2D / ArrayMesh / özel _Draw() + shader).
-/// - Kıyı sığ deniz kademeleri, kıyı içi gölge, nehirler, dağ sırası taramaları, pusula gülleri ve kesikli enlem-boylam ağı.
-/// - Ortak kenarları paylaştırılmış organik iç vilayet sınırları ve çift geçişli devlet sınırları.
-/// - Spline/kavisli gerçek font kerning'li kartografik ülke tipografisi (DrawChar + ince parşömen hale).
-/// - Performans: sınır kalınlıkları yalnızca zoom değiştiğinde, hover yalnızca fare konumu değiştiğinde güncellenir.
+/// - Tüm dünyada luminance (parlaklık) tabanlı otomatik kontrast etiket rengi (koyu ülkede krem, açık ülkede koyu mürekkep).
+/// - 5 kademeli yumuşatılmış sığ deniz halkaları, yumuşak gölgeli dağ sırtları (üçgen ikon yok), nehirler, pusula gülleri.
+/// - Topolojiyi koruyan global Chaikin kıyı yumuşatma ve çift tonlu belirgin iç vilayet sınırları (18 büyük devletin tamamı).
+/// - Zoom değiştikçe sınır kalınlıkları, başkent madalyon-yazı boşluğu (>= 6-8 px) ve LOD güncellenir.
 /// </summary>
 public partial class VectorMapController : Node2D
 {
@@ -43,14 +43,21 @@ public partial class VectorMapController : Node2D
     private readonly List<Line2D> _coastContourLines = new();
     private readonly List<(Line2D Shadow, Line2D Ink)> _innerCoastLines = new();
     private readonly List<(Line2D Halo, Line2D Line, int Tier)> _riverLines = new();
-    private readonly List<Line2D> _provinceBorderLines = new();
+    private readonly List<(Line2D Highlight, Line2D Ink)> _provinceBorderLines = new();
     private readonly List<(Line2D Shadow, Line2D Line, bool Major)> _countryBorderLines = new();
 
     private readonly List<(CurvedAtlasLabel Node, int Priority)> _curvedLabels = new();
     private readonly List<Label> _countryMinorLabels = new();
     private readonly List<Node2D> _capitalMarkers = new();
     private readonly List<Node2D> _cityMarkers = new();
-    private readonly List<(Label Lbl, bool IsCapital)> _cityLabels = new();
+
+    private struct CityLabelEntry
+    {
+        public Label Lbl;
+        public Vector2 Anchor;
+        public bool IsCapital;
+    }
+    private readonly List<CityLabelEntry> _cityLabels = new();
 
     private struct ProvinceEntry
     {
@@ -65,6 +72,7 @@ public partial class VectorMapController : Node2D
 
     private readonly List<ProvinceEntry> _provinces = new();
     private readonly Dictionary<int, List<int>> _groupToIndices = new();
+    private readonly Dictionary<string, Color> _countryColorLookup = new(StringComparer.OrdinalIgnoreCase);
 
     private int _selectedGroup = -1;
     private int _hoveredGroup = -1;
@@ -76,7 +84,7 @@ public partial class VectorMapController : Node2D
     private float _worldH = 5000f;
     private const float ArcticTopMargin = 280f;
 
-    // Kirli-durum (dirty tracking) alanları — her kare gereksiz CPU işi yapılmaz
+    // Kirli-durum (dirty tracking) — gereksiz kare-başı hesap yapılmaz
     private float _lastZoom = -1f;
     private Vector2 _lastMouseWorld = new(float.NaN, float.NaN);
 
@@ -105,6 +113,13 @@ public partial class VectorMapController : Node2D
 
     private static readonly Color HoverTintGold = new("d4a85a");
     private static readonly Color ParchmentRef = new("cfc0a2");
+    private static readonly Color DesertBaseColor = new("d6cab0");
+
+    // Kontrast etiket çiftleri (arka plan parlaklığına göre otomatik seçilir)
+    private static readonly Color LightTextOnDark = new("f3e8d2");
+    private static readonly Color DarkHaloOnDark = new(0.102f, 0.075f, 0.051f, 0.65f); // #1a130d alpha 0.65
+    private static readonly Color DarkTextOnLight = new("1e160f");
+    private static readonly Color LightHaloOnLight = new(0.961f, 0.922f, 0.839f, 0.45f); // #f5ebd6 alpha 0.45
 
     private static Color ResolveCountryColor(string country, Color rawCol)
     {
@@ -118,6 +133,28 @@ public partial class VectorMapController : Node2D
         Color washed = src.Lerp(ParchmentRef, 0.30f);
         float lum = washed.R * 0.299f + washed.G * 0.587f + washed.B * 0.114f;
         return washed.Lerp(new Color(lum, lum * 0.965f, lum * 0.90f), 0.18f);
+    }
+
+    private static float Luminance(Color c) => c.R * 0.299f + c.G * 0.587f + c.B * 0.114f;
+
+    private static (Color Ink, Color Halo, bool IsDarkBg) GetContrastPair(Color bg, float inkAlpha = 0.94f)
+    {
+        bool darkBg = Luminance(bg) < 0.52f;
+        if (darkBg)
+            return (LightTextOnDark with { A = inkAlpha }, DarkHaloOnDark, true);
+        return (DarkTextOnLight with { A = inkAlpha }, LightHaloOnLight, false);
+    }
+
+    private Color SampleBackgroundColorAt(Vector2 pt, Color fallback)
+    {
+        for (int i = _provinces.Count - 1; i >= 0; i--)
+        {
+            var p = _provinces[i];
+            if (!p.Bounds.HasPoint(pt)) continue;
+            if (Geometry2D.IsPointInPolygon(pt, p.Poly.Polygon))
+                return p.BaseColor;
+        }
+        return fallback;
     }
 
     private static Vector2 ProjectMiller(float lonDeg, float latDeg, float worldW, float worldH)
@@ -185,7 +222,6 @@ public partial class VectorMapController : Node2D
         _camera.Zoom = new Vector2(1.06f, 1.06f);
         _camera.ClampToBounds();
 
-        // İlk karede zoom-bağımlı kalınlık ve görünürlükleri uygula
         ApplyZoomDependentVisuals(_camera.Zoom.X);
         _lastZoom = _camera.Zoom.X;
         UpdateStatusBar();
@@ -213,23 +249,21 @@ public partial class VectorMapController : Node2D
         var grid = new NauticalGridNode(_worldW, _worldH, ArcticTopMargin);
         _nauticalOverlayLayer.AddChild(grid);
 
-        // Açık okyanuslarda 4 zarif 19. yüzyıl gravür pusula gülü
         (float lon, float lat, float radius)[] roses =
         {
-            (-36f,  32f, 128f), // Kuzey Atlantik
-            (-18f, -19f, 118f), // Güney Atlantik
-            ( 72f, -19f, 122f), // Hint Okyanusu
-            (-140f, 12f, 134f), // Pasifik
+            (-36f,  32f, 128f),
+            (-18f, -19f, 118f),
+            ( 72f, -19f, 122f),
+            (-140f, 12f, 134f),
         };
 
         foreach (var (lon, lat, radius) in roses)
         {
-            var rose = new CompassRoseNode
+            _nauticalOverlayLayer.AddChild(new CompassRoseNode
             {
                 Position = ProjectMiller(lon, lat, _worldW, _worldH),
                 Radius = radius
-            };
-            _nauticalOverlayLayer.AddChild(rose);
+            });
         }
     }
 
@@ -243,23 +277,25 @@ public partial class VectorMapController : Node2D
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
 
-        // 3 kademeli %100 vektör sığ deniz halkası (ArrayMesh — tek draw call / kademe!)
+        // 5 kademeli, çok yumuşak ve düşük opaklıklı sığ deniz geçişleri (sert banding kırıldı!)
         var bandColors = new Dictionary<string, Color>
         {
-            ["outer"] = new Color(0.24f, 0.39f, 0.47f, 0.30f),
-            ["mid"]   = new Color(0.32f, 0.49f, 0.56f, 0.42f),
-            ["inner"] = new Color(0.46f, 0.63f, 0.68f, 0.56f),
+            ["b5"] = new Color(0.27f, 0.42f, 0.50f, 0.10f),
+            ["b4"] = new Color(0.30f, 0.46f, 0.53f, 0.14f),
+            ["b3"] = new Color(0.34f, 0.50f, 0.58f, 0.18f),
+            ["b2"] = new Color(0.39f, 0.55f, 0.62f, 0.23f),
+            ["b1"] = new Color(0.45f, 0.61f, 0.67f, 0.29f),
         };
         var contourColors = new Dictionary<string, Color>
         {
-            ["outer"] = new Color(0.76f, 0.84f, 0.83f, 0.14f),
-            ["mid"]   = new Color(0.80f, 0.87f, 0.85f, 0.21f),
-            ["inner"] = new Color(0.84f, 0.89f, 0.86f, 0.30f),
+            ["b5"] = new Color(0.78f, 0.85f, 0.85f, 0.06f),
+            ["b3"] = new Color(0.81f, 0.87f, 0.86f, 0.09f),
+            ["b1"] = new Color(0.85f, 0.90f, 0.88f, 0.12f),
         };
 
         foreach (var band in root.GetProperty("bands").EnumerateArray())
         {
-            string id = band.GetProperty("id").GetString() ?? "outer";
+            string id = band.GetProperty("id").GetString() ?? "b5";
             var trisEl = band.GetProperty("tris");
             int triCount = trisEl.GetArrayLength();
             if (triCount > 0)
@@ -280,42 +316,42 @@ public partial class VectorMapController : Node2D
                 var mesh = new ArrayMesh();
                 mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
 
-                var mi = new MeshInstance2D
+                _coastShelfLayer.AddChild(new MeshInstance2D
                 {
                     Mesh = mesh,
-                    Modulate = bandColors.GetValueOrDefault(id, new Color(0.3f, 0.45f, 0.55f, 0.3f))
-                };
-                _coastShelfLayer.AddChild(mi);
+                    Modulate = bandColors.GetValueOrDefault(id, new Color(0.30f, 0.46f, 0.53f, 0.14f))
+                });
             }
 
-            // İnce kıyı tarama / izobat kontur çizgileri
-            Color cCol = contourColors.GetValueOrDefault(id, new Color(0.8f, 0.86f, 0.85f, 0.20f));
-            foreach (var ring in band.GetProperty("contours").EnumerateArray())
+            if (contourColors.TryGetValue(id, out Color cCol))
             {
-                int len = ring.GetArrayLength();
-                if (len < 3) continue;
-                var pts = new Vector2[len];
-                int k = 0;
-                foreach (var pt in ring.EnumerateArray())
-                    pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
-
-                var line = new Line2D
+                foreach (var ring in band.GetProperty("contours").EnumerateArray())
                 {
-                    Points = pts,
-                    Closed = true,
-                    Width = 0.8f,
-                    DefaultColor = cCol,
-                    JointMode = Line2D.LineJointMode.Round,
-                    Antialiased = true
-                };
-                _coastShelfLayer.AddChild(line);
-                _coastContourLines.Add(line);
+                    int len = ring.GetArrayLength();
+                    if (len < 3) continue;
+                    var pts = new Vector2[len];
+                    int k = 0;
+                    foreach (var pt in ring.EnumerateArray())
+                        pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
+
+                    var line = new Line2D
+                    {
+                        Points = pts,
+                        Closed = true,
+                        Width = 0.65f,
+                        DefaultColor = cCol,
+                        JointMode = Line2D.LineJointMode.Round,
+                        Antialiased = true
+                    };
+                    _coastShelfLayer.AddChild(line);
+                    _coastContourLines.Add(line);
+                }
             }
         }
 
-        // Kıyı içi hafif gölge + keskin gravür kıyı çizgisi
-        var innerShadowCol = new Color(0.10f, 0.08f, 0.05f, 0.17f);
-        var shorelineInkCol = new Color(0.14f, 0.11f, 0.08f, 0.68f);
+        // Kıyı içi çok hafif gölge + zarif gravür kıyı çizgisi
+        var innerShadowCol = new Color(0.09f, 0.07f, 0.05f, 0.13f);
+        var shorelineInkCol = new Color(0.13f, 0.10f, 0.07f, 0.58f);
 
         foreach (var ring in root.GetProperty("coastLines").EnumerateArray())
         {
@@ -330,7 +366,7 @@ public partial class VectorMapController : Node2D
             {
                 Points = pts,
                 Closed = true,
-                Width = 4.2f,
+                Width = 3.4f,
                 DefaultColor = innerShadowCol,
                 JointMode = Line2D.LineJointMode.Round,
                 Antialiased = true
@@ -339,7 +375,7 @@ public partial class VectorMapController : Node2D
             {
                 Points = pts,
                 Closed = true,
-                Width = 1.0f,
+                Width = 0.90f,
                 DefaultColor = shorelineInkCol,
                 JointMode = Line2D.LineJointMode.Round,
                 Antialiased = true
@@ -359,7 +395,6 @@ public partial class VectorMapController : Node2D
         string json = Godot.FileAccess.GetFileAsString(basePath);
         using var doc = JsonDocument.Parse(json);
 
-        var desertColor = new Color("d6cab0");
         foreach (var ring in doc.RootElement.GetProperty("rings").EnumerateArray())
         {
             var pts = new Vector2[ring.GetArrayLength()];
@@ -369,13 +404,12 @@ public partial class VectorMapController : Node2D
 
             if (pts.Length < 3) continue;
 
-            var poly = new Polygon2D
+            _baseLandLayer.AddChild(new Polygon2D
             {
                 Polygon = pts,
-                Color = desertColor,
+                Color = DesertBaseColor,
                 Antialiased = true
-            };
-            _baseLandLayer.AddChild(poly);
+            });
         }
     }
 
@@ -394,9 +428,12 @@ public partial class VectorMapController : Node2D
         _worldW = root.GetProperty("worldWidth").GetSingle();
         _worldH = root.GetProperty("worldHeight").GetSingle();
 
-        var provBorderCol = new Color(0.16f, 0.12f, 0.08f, 0.34f);
-        var countryShadowCol = new Color(0.11f, 0.08f, 0.05f, 0.22f);
-        var countryBorderCol = new Color(0.11f, 0.08f, 0.05f, 0.88f);
+        // Çift tonlu belirgin gravür iç vilayet sınırları (koyu ve açık ülkelerin tamamında net okunur)
+        var provHighlightCol = new Color(0.957f, 0.910f, 0.808f, 0.17f);
+        var provInkCol = new Color(0.094f, 0.067f, 0.043f, 0.58f);
+
+        var countryShadowCol = new Color(0.10f, 0.075f, 0.048f, 0.22f);
+        var countryBorderCol = new Color(0.10f, 0.075f, 0.048f, 0.88f);
 
         int groupId = 0;
         foreach (var p in root.GetProperty("provinces").EnumerateArray())
@@ -406,6 +443,7 @@ public partial class VectorMapController : Node2D
             string capital = p.GetProperty("capital").GetString() ?? "";
             Color rawCol = new Color(p.GetProperty("color").GetString() ?? "#8f8470");
             Color col = ResolveCountryColor(country, rawCol);
+            _countryColorLookup.TryAdd(country, col);
 
             var list = new List<int>();
             foreach (var ring in p.GetProperty("rings").EnumerateArray())
@@ -456,7 +494,7 @@ public partial class VectorMapController : Node2D
             }
         }
 
-        // Tekilleştirilmiş ortak organik iç vilayet sınırları (boşluksuz, örtüşmesiz, çift alfa yok!)
+        // Çift tonlu organik iç vilayet sınırları (18 büyük devletin tamamı)
         if (root.TryGetProperty("internalBorders", out var internalBorders))
         {
             foreach (var ib in internalBorders.EnumerateArray())
@@ -470,23 +508,35 @@ public partial class VectorMapController : Node2D
                 foreach (var pt in ptsEl.EnumerateArray())
                     pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
 
-                var pLine = new Line2D
+                var highlight = new Line2D
                 {
                     Points = pts,
                     Closed = false,
-                    Width = 0.72f,
-                    DefaultColor = provBorderCol,
+                    Width = 1.65f,
+                    DefaultColor = provHighlightCol,
                     JointMode = Line2D.LineJointMode.Round,
                     BeginCapMode = Line2D.LineCapMode.Round,
                     EndCapMode = Line2D.LineCapMode.Round,
                     Antialiased = true
                 };
-                _provinceBorderLayer.AddChild(pLine);
-                _provinceBorderLines.Add(pLine);
+                var ink = new Line2D
+                {
+                    Points = pts,
+                    Closed = false,
+                    Width = 0.85f,
+                    DefaultColor = provInkCol,
+                    JointMode = Line2D.LineJointMode.Round,
+                    BeginCapMode = Line2D.LineCapMode.Round,
+                    EndCapMode = Line2D.LineCapMode.Round,
+                    Antialiased = true
+                };
+                _provinceBorderLayer.AddChild(highlight);
+                _provinceBorderLayer.AddChild(ink);
+                _provinceBorderLines.Add((highlight, ink));
             }
         }
 
-        // Çift geçişli devlet sınırları (yumuşak mürekkep gölgesi + keskin gravür çizgi)
+        // Çift geçişli devlet sınırları
         foreach (var cb in root.GetProperty("countryBorders").EnumerateArray())
         {
             bool major = cb.GetProperty("major").GetBoolean();
@@ -503,7 +553,7 @@ public partial class VectorMapController : Node2D
             {
                 Points = pts,
                 Closed = true,
-                Width = major ? 5.2f : 3.0f,
+                Width = major ? 5.0f : 2.9f,
                 DefaultColor = countryShadowCol,
                 JointMode = Line2D.LineJointMode.Round,
                 Antialiased = true
@@ -523,16 +573,16 @@ public partial class VectorMapController : Node2D
             _countryBorderLines.Add((shadow, cLine, major));
         }
 
-        // Kartografik serif fontlar
+        // Daha dolgun gravür serif fontlar
         var atlasCountryFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
-            FontWeight = 600
+            FontWeight = 700
         };
         var atlasCityFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
-            FontWeight = 500,
+            FontWeight = 600,
             FontItalic = true
         };
         var atlasCapFont = new SystemFont
@@ -541,22 +591,28 @@ public partial class VectorMapController : Node2D
             FontWeight = 700
         };
 
-        // Başkent madalyonları ve şehir noktaları + zarif italik etiketler
+        // TÜM 155 başkent ve şehir — arka plan parlaklığına göre otomatik kontrast + rozet üstü temiz boşluk!
         foreach (var cap in root.GetProperty("capitals").EnumerateArray())
         {
             string city = cap.GetProperty("city").GetString() ?? "";
+            string country = cap.GetProperty("country").GetString() ?? "";
             float cx = cap.GetProperty("x").GetSingle();
             float cy = cap.GetProperty("y").GetSingle();
             bool isCountryCap = cap.GetProperty("isCountryCapital").GetBoolean();
 
+            var anchor = new Vector2(cx, cy);
             var marker = new CartographicMarker
             {
-                Position = new Vector2(cx, cy),
+                Position = anchor,
                 IsCapital = isCountryCap
             };
             _cityLayer.AddChild(marker);
             if (isCountryCap) _capitalMarkers.Add(marker);
             else _cityMarkers.Add(marker);
+
+            Color fallbackBg = _countryColorLookup.TryGetValue(country, out Color cBg) ? cBg : DesertBaseColor;
+            Color bg = SampleBackgroundColorAt(anchor, fallbackBg);
+            var (ink, halo, _) = GetContrastPair(bg, isCountryCap ? 0.96f : 0.92f);
 
             var cLbl = new Label
             {
@@ -566,19 +622,23 @@ public partial class VectorMapController : Node2D
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             cLbl.AddThemeFontOverride("font", isCountryCap ? atlasCapFont : atlasCityFont);
-            cLbl.AddThemeFontSizeOverride("font_size", isCountryCap ? 9 : 7);
-            cLbl.AddThemeColorOverride("font_color", isCountryCap
-                ? new Color(0.11f, 0.08f, 0.05f, 0.92f)
-                : new Color(0.15f, 0.11f, 0.08f, 0.84f));
-            cLbl.AddThemeColorOverride("font_outline_color", new Color(0.94f, 0.89f, 0.78f, 0.36f));
-            cLbl.AddThemeConstantOverride("outline_size", 1);
+            cLbl.AddThemeFontSizeOverride("font_size", isCountryCap ? 11 : 9);
+            cLbl.AddThemeColorOverride("font_color", ink);
+            cLbl.AddThemeColorOverride("font_outline_color", halo);
+            cLbl.AddThemeConstantOverride("outline_size", 2);
             cLbl.ResetSize();
-            cLbl.Position = new Vector2(cx, cy - (isCountryCap ? 10.5f : 7.5f)) - cLbl.GetMinimumSize() * 0.5f;
+            cLbl.PivotOffset = cLbl.GetMinimumSize() * 0.5f;
+
             _labelLayer.AddChild(cLbl);
-            _cityLabels.Add((cLbl, isCountryCap));
+            _cityLabels.Add(new CityLabelEntry
+            {
+                Lbl = cLbl,
+                Anchor = anchor,
+                IsCapital = isCountryCap
+            });
         }
 
-        // Kavisli (spline) büyük devlet ve bölge adları — gerçek Font.DrawChar kerning!
+        // Kavisli büyük devlet ve bölge başlıkları — arka plan parlaklığına göre otomatik kontrast!
         var curvedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (root.TryGetProperty("labelSpines", out var spinesEl))
         {
@@ -597,6 +657,11 @@ public partial class VectorMapController : Node2D
 
                 if (pts.Length < 2 || string.IsNullOrWhiteSpace(txt)) continue;
 
+                // Spine orta noktasındaki gerçek ülke renginden luminance örnekle
+                Vector2 midPt = pts[pts.Length / 2];
+                Color sampleBg = SampleBackgroundColorAt(midPt, DesertBaseColor);
+                var (ink, halo, _) = GetContrastPair(sampleBg, priority == 1 ? 0.92f : 0.80f);
+
                 var cNode = new CurvedAtlasLabel
                 {
                     LabelText = txt,
@@ -605,10 +670,8 @@ public partial class VectorMapController : Node2D
                     Font = atlasCountryFont,
                     PreferredSize = sizeHint,
                     IsMajor = priority == 1,
-                    InkColor = priority == 1
-                        ? new Color("1d160f") with { A = 0.84f }
-                        : new Color("241b13") with { A = 0.68f },
-                    HaloColor = new Color(0.94f, 0.89f, 0.78f, priority == 1 ? 0.28f : 0.20f)
+                    InkColor = ink,
+                    HaloColor = halo
                 };
                 _labelLayer.AddChild(cNode);
                 _curvedLabels.Add((cNode, priority));
@@ -616,7 +679,7 @@ public partial class VectorMapController : Node2D
             }
         }
 
-        // Küçük / ikincil devletler (yalnızca yakınlaşınca görünür, büyük isimlerle çakışmaz)
+        // İkincil / küçük devlet etiketleri — arka plan parlaklığına göre otomatik kontrast!
         var skipMinorDuplicates = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Cezayir", "Trablusgarp", "Brezilya", "La Plata"
@@ -624,7 +687,7 @@ public partial class VectorMapController : Node2D
         foreach (var l in root.GetProperty("labels").EnumerateArray())
         {
             bool major = l.GetProperty("major").GetBoolean();
-            if (major) continue; // Büyük devletlerin tamamı kavisli spline olarak çizildi
+            if (major) continue;
 
             if (l.TryGetProperty("hidden_low_zoom", out var hiddenEl) && hiddenEl.GetBoolean())
                 continue;
@@ -637,6 +700,9 @@ public partial class VectorMapController : Node2D
             float ly = l.GetProperty("y").GetSingle();
             int size = l.GetProperty("size").GetInt32();
 
+            Color bg = SampleBackgroundColorAt(new Vector2(lx, ly), DesertBaseColor);
+            var (ink, halo, _) = GetContrastPair(bg, 0.86f);
+
             var lbl = new Label
             {
                 Text = rawText,
@@ -645,10 +711,10 @@ public partial class VectorMapController : Node2D
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             lbl.AddThemeFontOverride("font", atlasCityFont);
-            lbl.AddThemeFontSizeOverride("font_size", Mathf.Clamp(size - 2, 7, 10));
-            lbl.AddThemeColorOverride("font_color", new Color(0.14f, 0.11f, 0.08f, 0.72f));
-            lbl.AddThemeColorOverride("font_outline_color", new Color(0.94f, 0.89f, 0.78f, 0.26f));
-            lbl.AddThemeConstantOverride("outline_size", 1);
+            lbl.AddThemeFontSizeOverride("font_size", Mathf.Clamp(size - 1, 8, 11));
+            lbl.AddThemeColorOverride("font_color", ink);
+            lbl.AddThemeColorOverride("font_outline_color", halo);
+            lbl.AddThemeConstantOverride("outline_size", 2);
             lbl.ResetSize();
             lbl.Position = new Vector2(lx, ly) - lbl.GetMinimumSize() * 0.5f;
             _labelLayer.AddChild(lbl);
@@ -665,21 +731,20 @@ public partial class VectorMapController : Node2D
         string json = Godot.FileAccess.GetFileAsString(mPath);
         using var doc = JsonDocument.Parse(json);
 
-        var node = new MountainHachureNode();
+        // Tekrarlayan üçgen ikonlar kaldırıldı -> yumuşak yönlü gölge kabartma sırt şeritleri (22 dağ sırası)
+        var node = new SoftMountainReliefNode();
         foreach (var rng in doc.RootElement.GetProperty("ranges").EnumerateArray())
         {
-            foreach (var pk in rng.GetProperty("peaks").EnumerateArray())
+            float scale = rng.GetProperty("scale").GetSingle();
+            foreach (var sp in rng.GetProperty("spines").EnumerateArray())
             {
-                var l = pk.GetProperty("l");
-                var p = pk.GetProperty("p");
-                var r = pk.GetProperty("r");
-                var m = pk.GetProperty("m");
-                node.Peaks.Add((
-                    new Vector2(l[0].GetSingle(), l[1].GetSingle()),
-                    new Vector2(p[0].GetSingle(), p[1].GetSingle()),
-                    new Vector2(r[0].GetSingle(), r[1].GetSingle()),
-                    new Vector2(m[0].GetSingle(), m[1].GetSingle())
-                ));
+                int len = sp.GetArrayLength();
+                if (len < 2) continue;
+                var pts = new Vector2[len];
+                int k = 0;
+                foreach (var pt in sp.EnumerateArray())
+                    pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
+                node.Spines.Add((pts, scale));
             }
         }
         _reliefLayer.AddChild(node);
@@ -694,9 +759,9 @@ public partial class VectorMapController : Node2D
         string json = Godot.FileAccess.GetFileAsString(rPath);
         using var doc = JsonDocument.Parse(json);
 
-        var riverHaloCol = new Color(0.86f, 0.82f, 0.72f, 0.22f);
-        var riverInkMajor = new Color(0.20f, 0.36f, 0.46f, 0.78f);
-        var riverInkMinor = new Color(0.23f, 0.39f, 0.48f, 0.62f);
+        var riverHaloCol = new Color(0.86f, 0.82f, 0.72f, 0.20f);
+        var riverInkMajor = new Color(0.19f, 0.35f, 0.45f, 0.80f);
+        var riverInkMinor = new Color(0.22f, 0.38f, 0.47f, 0.65f);
 
         foreach (var rv in doc.RootElement.GetProperty("rivers").EnumerateArray())
         {
@@ -713,7 +778,7 @@ public partial class VectorMapController : Node2D
             var halo = new Line2D
             {
                 Points = pts,
-                Width = tier == 1 ? 2.4f : 1.5f,
+                Width = tier == 1 ? 2.2f : 1.4f,
                 DefaultColor = riverHaloCol,
                 JointMode = Line2D.LineJointMode.Round,
                 BeginCapMode = Line2D.LineCapMode.Round,
@@ -723,7 +788,7 @@ public partial class VectorMapController : Node2D
             var line = new Line2D
             {
                 Points = pts,
-                Width = tier == 1 ? 1.25f : 0.78f,
+                Width = tier == 1 ? 1.2f : 0.76f,
                 DefaultColor = tier == 1 ? riverInkMajor : riverInkMinor,
                 JointMode = Line2D.LineJointMode.Round,
                 BeginCapMode = Line2D.LineCapMode.Round,
@@ -742,17 +807,16 @@ public partial class VectorMapController : Node2D
         var ovShader = GD.Load<Shader>("res://shaders/parchment_overlay.gdshader");
         var ovMat = new ShaderMaterial { Shader = ovShader };
         ovMat.SetShaderParameter("grain_tex", grainTex);
-        ovMat.SetShaderParameter("strength", 0.16f);
-        ovMat.SetShaderParameter("relief_strength", 0.14f);
+        ovMat.SetShaderParameter("strength", 0.14f);
+        ovMat.SetShaderParameter("relief_strength", 0.12f);
 
-        var rect = new ColorRect
+        _grainLayer.AddChild(new ColorRect
         {
             Position = new Vector2(0f, -ArcticTopMargin),
             Size = new Vector2(_worldW, _worldH + ArcticTopMargin),
             Material = ovMat,
             MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _grainLayer.AddChild(rect);
+        });
     }
 
     private void BuildVignette()
@@ -760,17 +824,16 @@ public partial class VectorMapController : Node2D
         _vignetteLayer = new CanvasLayer { Layer = 2 };
         var vigShader = GD.Load<Shader>("res://shaders/paper_vignette.gdshader");
         var vigMat = new ShaderMaterial { Shader = vigShader };
-        vigMat.SetShaderParameter("intensity", 0.24f);
+        vigMat.SetShaderParameter("intensity", 0.23f);
         vigMat.SetShaderParameter("softness", 0.62f);
 
-        var vigRect = new ColorRect
+        _vignetteLayer.AddChild(new ColorRect
         {
             AnchorRight = 1f,
             AnchorBottom = 1f,
             Material = vigMat,
             MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _vignetteLayer.AddChild(vigRect);
+        });
         AddChild(_vignetteLayer);
     }
 
@@ -811,25 +874,30 @@ public partial class VectorMapController : Node2D
             shadow.Width = w * 2.65f;
         }
 
-        float pw = Mathf.Clamp(0.66f / z, 0.14f, 1.05f);
-        foreach (var line in _provinceBorderLines)
-            line.Width = pw;
+        // Çift tonlu iç vilayet sınırları 1.2x+ zoom'da net okunacak şekilde ölçeklenir
+        float pwInk = Mathf.Clamp(0.95f / z, 0.22f, 1.38f);
+        float pwHi = pwInk * 1.95f;
+        foreach (var (highlight, ink) in _provinceBorderLines)
+        {
+            ink.Width = pwInk;
+            highlight.Width = pwHi;
+        }
 
-        float contourW = Mathf.Clamp(0.75f / z, 0.22f, 1.15f);
+        float contourW = Mathf.Clamp(0.65f / z, 0.18f, 1.0f);
         foreach (var line in _coastContourLines)
             line.Width = contourW;
 
-        float shoreInkW = Mathf.Clamp(1.05f / z, 0.28f, 1.65f);
-        float shoreShadW = shoreInkW * 3.8f;
+        float shoreInkW = Mathf.Clamp(0.92f / z, 0.25f, 1.45f);
+        float shoreShadW = shoreInkW * 3.5f;
         foreach (var (shadow, ink) in _innerCoastLines)
         {
             ink.Width = shoreInkW;
             shadow.Width = shoreShadW;
         }
 
-        float rMajorW = Mathf.Clamp(1.25f / z, 0.34f, 1.95f);
-        float rMinorW = Mathf.Clamp(0.78f / z, 0.20f, 1.25f);
-        bool showMinorRivers = z >= 0.72f;
+        float rMajorW = Mathf.Clamp(1.22f / z, 0.32f, 1.90f);
+        float rMinorW = Mathf.Clamp(0.76f / z, 0.20f, 1.22f);
+        bool showMinorRivers = z >= 0.70f;
         foreach (var (halo, line, tier) in _riverLines)
         {
             bool vis = tier == 1 || showMinorRivers;
@@ -838,10 +906,10 @@ public partial class VectorMapController : Node2D
             if (!vis) continue;
             float w = tier == 1 ? rMajorW : rMinorW;
             line.Width = w;
-            halo.Width = w * 1.9f;
+            halo.Width = w * 1.85f;
         }
 
-        float mScale = Mathf.Clamp(1.0f / Mathf.Sqrt(z), 0.50f, 1.32f);
+        float mScale = Mathf.Clamp(1.0f / Mathf.Sqrt(z), 0.50f, 1.30f);
         bool showCapitals = z >= 0.68f;
         foreach (var m in _capitalMarkers)
         {
@@ -849,28 +917,45 @@ public partial class VectorMapController : Node2D
             m.Scale = new Vector2(mScale, mScale);
         }
 
-        bool showCities = z >= 1.18f;
+        bool showCities = z >= 1.15f;
         foreach (var m in _cityMarkers)
         {
             m.Visible = showCities;
             m.Scale = new Vector2(mScale, mScale);
         }
 
-        foreach (var (lbl, isCap) in _cityLabels)
-            lbl.Visible = isCap ? z >= 0.85f : showCities;
+        // TÜM 155 şehir/başkent etiketi: madalyonun üstünde her zoom'da en az 7–9 ekran pikseli temiz boşluk!
+        float lblScale = Mathf.Clamp(1.0f / Mathf.Pow(z, 0.30f), 0.48f, 1.05f);
+        foreach (var entry in _cityLabels)
+        {
+            bool vis = entry.IsCapital ? z >= 0.78f : z >= 1.15f;
+            entry.Lbl.Visible = vis;
+            if (!vis) continue;
 
-        bool showMinorCountries = z >= 1.20f;
+            Vector2 minSz = entry.Lbl.GetMinimumSize();
+            entry.Lbl.Scale = new Vector2(lblScale, lblScale);
+            entry.Lbl.PivotOffset = minSz * 0.5f;
+
+            float markerR = (entry.IsCapital ? 5.0f : 2.3f) * mScale;
+            float screenGapWorld = (entry.IsCapital ? 9.0f : 7.0f) / z;
+            float visualHalfH = minSz.Y * 0.5f * lblScale;
+
+            float targetCenterY = entry.Anchor.Y - markerR - screenGapWorld - visualHalfH;
+            entry.Lbl.Position = new Vector2(entry.Anchor.X - minSz.X * 0.5f, targetCenterY - minSz.Y * 0.5f);
+        }
+
+        bool showMinorCountries = z >= 1.18f;
         foreach (var lbl in _countryMinorLabels)
             lbl.Visible = showMinorCountries;
 
-        // Kavisli başlıklar yaklaşınca zarifçe saydamlaşır, şehir/vilayet adlarına yer açar
-        float majorAlpha = z >= 1.45f ? Mathf.Clamp(1.0f - (z - 1.45f) * 0.58f, 0.14f, 1.0f) : 1.0f;
+        // Kavisli başlıklar yaklaşınca zarifçe yumuşayıp vilayet/şehir adlarına yer açar
+        float majorAlpha = z >= 1.55f ? Mathf.Clamp(1.0f - (z - 1.55f) * 0.55f, 0.18f, 1.0f) : 1.0f;
         float subAlpha = z < 0.75f
             ? Mathf.Clamp((z - 0.52f) / 0.23f, 0f, 1f)
-            : (z >= 1.75f ? Mathf.Clamp(1.0f - (z - 1.75f) * 0.55f, 0.20f, 1.0f) : 1.0f);
+            : (z >= 1.85f ? Mathf.Clamp(1.0f - (z - 1.85f) * 0.52f, 0.22f, 1.0f) : 1.0f);
         float p3Alpha = z < 0.95f
             ? Mathf.Clamp((z - 0.78f) / 0.17f, 0f, 1f)
-            : (z >= 2.0f ? Mathf.Clamp(1.0f - (z - 2.0f) * 0.50f, 0.25f, 1.0f) : 1.0f);
+            : (z >= 2.1f ? Mathf.Clamp(1.0f - (z - 2.1f) * 0.48f, 0.26f, 1.0f) : 1.0f);
 
         foreach (var (node, priority) in _curvedLabels)
         {
@@ -984,10 +1069,9 @@ public partial class NauticalGridNode : Node2D
 
     public override void _Draw()
     {
-        var minorCol = new Color(0.87f, 0.81f, 0.68f, 0.085f);
-        var majorCol = new Color(0.89f, 0.82f, 0.66f, 0.145f);
+        var minorCol = new Color(0.87f, 0.81f, 0.68f, 0.08f);
+        var majorCol = new Color(0.89f, 0.82f, 0.66f, 0.14f);
 
-        // Her 15 derecede bir boylam (meridyen)
         for (int lon = -165; lon <= 165; lon += 15)
         {
             float x = (lon + 180f) / 360f * _worldW;
@@ -996,7 +1080,6 @@ public partial class NauticalGridNode : Node2D
                 prime ? majorCol : minorCol, prime ? 1.15f : 0.85f, 18f, true, true);
         }
 
-        // Her 15 derecede bir enlem (paralel) + Ekvator + Dönenceler
         (float lat, bool major)[] lats =
         {
             (66.5f, false), (60f, false), (45f, false), (30f, false),
@@ -1027,12 +1110,11 @@ public partial class CompassRoseNode : Node2D
 
     public override void _Draw()
     {
-        var ink = new Color(0.86f, 0.79f, 0.65f, 0.24f);
-        var inkStrong = new Color(0.90f, 0.83f, 0.68f, 0.36f);
-        var shade = new Color(0.08f, 0.14f, 0.20f, 0.34f);
-        var rhumb = new Color(0.85f, 0.78f, 0.64f, 0.065f);
+        var ink = new Color(0.86f, 0.79f, 0.65f, 0.22f);
+        var inkStrong = new Color(0.90f, 0.83f, 0.68f, 0.34f);
+        var shade = new Color(0.08f, 0.14f, 0.20f, 0.32f);
+        var rhumb = new Color(0.85f, 0.78f, 0.64f, 0.055f);
 
-        // 16 ince kerteriz ışını
         for (int i = 0; i < 16; i++)
         {
             float a = i * Mathf.Tau / 16f;
@@ -1040,7 +1122,6 @@ public partial class CompassRoseNode : Node2D
             DrawLine(dir * (Radius * 0.25f), dir * (Radius * 4.6f), rhumb, 0.75f, true);
         }
 
-        // Dış derece halkaları
         DrawArc(Vector2.Zero, Radius, 0f, Mathf.Tau, 64, ink, 1.05f, true);
         DrawArc(Vector2.Zero, Radius * 0.91f, 0f, Mathf.Tau, 64, ink, 0.75f, true);
         DrawArc(Vector2.Zero, Radius * 0.44f, 0f, Mathf.Tau, 48, ink, 0.80f, true);
@@ -1053,7 +1134,6 @@ public partial class CompassRoseNode : Node2D
             DrawLine(dir * inner, dir * Radius, ink, (i % 4 == 0) ? 1.0f : 0.65f, true);
         }
 
-        // 8 ara/ana kol (klasik yarısı koyu yarısı açık gravür yıldız)
         for (int i = 0; i < 8; i++)
         {
             bool cardinal = (i % 2 == 0);
@@ -1076,32 +1156,47 @@ public partial class CompassRoseNode : Node2D
 }
 
 /// <summary>
-/// %100 vektör 19. yüzyıl gravür dağ sırası taramaları (Stieler's Handatlas / Victoria 3 stili).
+/// Tekrarlayan üçgen ikonlar yerine yumuşak yönlü gölge kabartma sırt şeritleri (22 dağ sırası).
 /// </summary>
-public partial class MountainHachureNode : Node2D
+public partial class SoftMountainReliefNode : Node2D
 {
-    public readonly List<(Vector2 L, Vector2 P, Vector2 R, Vector2 M)> Peaks = new();
+    public readonly List<(Vector2[] Pts, float Scale)> Spines = new();
 
     public override void _Draw()
     {
-        var shadeCol = new Color(0.18f, 0.13f, 0.08f, 0.17f);
-        var litCol = new Color(0.95f, 0.90f, 0.78f, 0.10f);
-        var strokeCol = new Color(0.19f, 0.14f, 0.09f, 0.28f);
+        var litOuter = new Color(0.965f, 0.933f, 0.859f, 0.065f);
+        var shadOuter = new Color(0.11f, 0.08f, 0.05f, 0.085f);
+        var shadInner = new Color(0.11f, 0.08f, 0.05f, 0.075f);
 
-        foreach (var (l, p, r, m) in Peaks)
+        foreach (var (pts, scale) in Spines)
         {
-            // Güneş sol-üstten: sol yamaç hafif aydınlık, sağ yamaç yumuşak sepya gölge
-            DrawColoredPolygon(new[] { l, p, m }, litCol);
-            DrawColoredPolygon(new[] { m, p, r }, shadeCol);
-            DrawPolyline(new[] { l, p, r }, strokeCol, 0.82f, true);
+            if (pts.Length < 2) continue;
+
+            // Güneş sol-üstten (NW): aydınlık geniş sırt şeridi + sağ-alt yumuşak gölge katmanı
+            float wBroad = 13.5f * scale;
+            float wMid = 7.2f * scale;
+            float off = 3.2f * scale;
+
+            var litPts = new Vector2[pts.Length];
+            var shadPts = new Vector2[pts.Length];
+            var innerPts = new Vector2[pts.Length];
+            for (int i = 0; i < pts.Length; i++)
+            {
+                litPts[i] = pts[i] + new Vector2(-off, -off * 0.85f);
+                shadPts[i] = pts[i] + new Vector2(off * 1.15f, off * 1.0f);
+                innerPts[i] = pts[i] + new Vector2(off * 0.45f, off * 0.40f);
+            }
+
+            DrawPolyline(litPts, litOuter, wBroad, true);
+            DrawPolyline(shadPts, shadOuter, wBroad * 1.12f, true);
+            DrawPolyline(innerPts, shadInner, wMid, true);
         }
     }
 }
 
 /// <summary>
 /// Gerçek Font kerning/glyph aralığıyla eğimli/kavisli (spline) kartografik metin çizici.
-/// TrackText boşluk hilesi kullanmaz; her harf yerel eğri teğetine oturtulur ve
-/// otomatik ölçeklenerek denizlere/komşulara taşması engellenir.
+/// Arka plan parlaklığına göre otomatik krem/koyu mürekkep + ince hale ile çizilir.
 /// </summary>
 public partial class CurvedAtlasLabel : Node2D
 {
@@ -1111,15 +1206,14 @@ public partial class CurvedAtlasLabel : Node2D
     public Font? Font;
     public int PreferredSize = 18;
     public bool IsMajor = true;
-    public Color InkColor = new(0.11f, 0.085f, 0.059f, 0.84f);
-    public Color HaloColor = new(0.94f, 0.89f, 0.78f, 0.26f);
+    public Color InkColor = new(0.118f, 0.086f, 0.059f, 0.90f);
+    public Color HaloColor = new(0.961f, 0.922f, 0.839f, 0.45f);
 
     public override void _Draw()
     {
         if (Font == null || Spine.Length < 2 || string.IsNullOrEmpty(LabelText))
             return;
 
-        // Kümülatif yay uzunluğu tablosu
         float[] cumLen = new float[Spine.Length];
         for (int i = 1; i < Spine.Length; i++)
             cumLen[i] = cumLen[i - 1] + Spine[i - 1].DistanceTo(Spine[i]);
@@ -1128,9 +1222,8 @@ public partial class CurvedAtlasLabel : Node2D
         if (totalLen < 12f)
             return;
 
-        // Harf başına gerçek advance genişliğini ölç ve yay uzunluğuna sığdır
         float trackingRatio = IsMajor ? 0.24f : 0.16f;
-        int fontSize = Mathf.Max(6, PreferredSize);
+        int fontSize = Mathf.Max(7, PreferredSize);
 
         float MeasureWidth(int sz, out float[] advances, out float trackingPx)
         {
@@ -1143,7 +1236,6 @@ public partial class CurvedAtlasLabel : Node2D
                 float adv = Font.GetCharSize(ch, sz).X;
                 if (i > 0)
                 {
-                    // Gerçek OpenType / HarfBuzz kerning çifti farkı
                     float pairW = Font.GetStringSize(LabelText.Substring(i - 1, 2), HorizontalAlignment.Left, -1, sz).X;
                     float prevW = Font.GetStringSize(LabelText.Substring(i - 1, 1), HorizontalAlignment.Left, -1, sz).X;
                     float kern = (pairW - prevW) - adv;
@@ -1163,15 +1255,14 @@ public partial class CurvedAtlasLabel : Node2D
         float maxSafeWidth = totalLen * 0.96f;
         if (totalWidth > maxSafeWidth && totalWidth > 0.01f)
         {
-            fontSize = Mathf.Max(6, Mathf.FloorToInt(fontSize * (maxSafeWidth / totalWidth)));
+            fontSize = Mathf.Max(7, Mathf.FloorToInt(fontSize * (maxSafeWidth / totalWidth)));
             totalWidth = MeasureWidth(fontSize, out advs, out tracking);
         }
 
-        // Geniş ülke yaylarında harfler arası zarif kartografik yayılım (tüm eğriyi taşmadan doldurur)
         float extraSpace = Mathf.Max(0f, totalLen * 0.90f - totalWidth);
         if (LabelText.Length > 1 && extraSpace > 0f)
         {
-            float maxExtraPerGap = fontSize * (IsMajor ? 0.95f : 0.50f);
+            float maxExtraPerGap = fontSize * (IsMajor ? 0.90f : 0.48f);
             float perGap = Mathf.Min(extraSpace / (LabelText.Length - 1), maxExtraPerGap);
             tracking += perGap;
             totalWidth += perGap * (LabelText.Length - 1);
@@ -1181,7 +1272,7 @@ public partial class CurvedAtlasLabel : Node2D
         float ascent = Font.GetAscent(fontSize);
         float descent = Font.GetDescent(fontSize);
         float baselineOffsetY = (ascent - descent) * 0.5f;
-        int outlineSize = IsMajor ? Mathf.Clamp(fontSize / 10, 1, 2) : 1;
+        int outlineSize = IsMajor ? Mathf.Clamp(fontSize / 8, 2, 3) : 2;
 
         float cursor = startDist;
         for (int i = 0; i < LabelText.Length; i++)
@@ -1226,7 +1317,6 @@ public partial class CurvedAtlasLabel : Node2D
         float t = l1 > l0 ? (clamped - l0) / (l1 - l0) : 0f;
         pos = Spine[seg].Lerp(Spine[seg + 1], t);
 
-        // Yumuşak yerel teğet açısı (komşu segmentlerle yumuşatılmış)
         Vector2 pBack = Spine[Mathf.Max(0, seg - 1)];
         Vector2 pFwd = Spine[Mathf.Min(Spine.Length - 1, seg + 2)];
         Vector2 tan = pFwd - pBack;
