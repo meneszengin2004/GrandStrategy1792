@@ -7,7 +7,6 @@ uniform float relief_strength : hint_range(0.0, 0.4) = 0.15;
 void fragment() {
     vec2 uv = UV;
 
-    // Üç ölçekli pamuklu parşömen dokusu (büyük kağıt lekesi + orta lif + ince greyn)
     vec2 uv0 = uv * vec2(3.8, 2.4) + vec2(0.17, 0.52);
     vec2 uv1 = uv * vec2(12.5, 7.8);
     vec2 uv2 = uv * vec2(36.0, 22.5) + vec2(0.41, 0.23);
@@ -16,7 +15,6 @@ void fragment() {
     float g2 = texture(grain_tex, uv2).r;
     float grain = mix(mix(g1, g2, 0.46), g0, 0.24);
 
-    // NW -> SE yönlü kağıt kabartması ve ince topografik mikro gölge
     vec2 eps = vec2(0.0020, 0.0032);
     float h_l = texture(grain_tex, uv * vec2(9.5, 6.0) - vec2(eps.x, 0.0)).r;
     float h_r = texture(grain_tex, uv * vec2(9.5, 6.0) + vec2(eps.x, 0.0)).r;
