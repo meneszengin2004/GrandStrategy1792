@@ -1,0 +1,5908 @@
+{
+  "worldWidth": 8000.0,
+  "worldHeight": 5000.0,
+  "topMargin": 280.0,
+  "texWidth": 4096,
+  "texHeight": 2703,
+  "coastRangePx": 64.0,
+  "countryRangePx": 28.0,
+  "provRangePx": 10.0,
+  "provinces": [
+    {
+      "id": 2,
+      "countryId": 2,
+      "country": "Luxembourg",
+      "name": "Luxembourg",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 3,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Dersaadet (İstanbul)",
+      "capital": "İstanbul",
+      "color": "#9f3b33"
+    },
+    {
+      "id": 4,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Edirne Eyaleti",
+      "capital": "Edirne",
+      "color": "#973931"
+    },
+    {
+      "id": 5,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Selanik Eyaleti",
+      "capital": "Selanik",
+      "color": "#a33d34"
+    },
+    {
+      "id": 6,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Sofya (Rumeli) Eyaleti",
+      "capital": "Sofya",
+      "color": "#963831"
+    },
+    {
+      "id": 7,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Belgrad / Niş Sancağı",
+      "capital": "Belgrad",
+      "color": "#91372f"
+    },
+    {
+      "id": 8,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Bosna Eyaleti",
+      "capital": "Saraybosna",
+      "color": "#a03c33"
+    },
+    {
+      "id": 9,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "İşkodra Sancağı",
+      "capital": "İşkodra",
+      "color": "#993931"
+    },
+    {
+      "id": 10,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Yanya Eyaleti",
+      "capital": "Yanya",
+      "color": "#9e3b33"
+    },
+    {
+      "id": 11,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Mora Eyaleti",
+      "capital": "Tripoliçe",
+      "color": "#9d3b33"
+    },
+    {
+      "id": 12,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Eflak Voyvodalığı",
+      "capital": "Bükreş",
+      "color": "#9d3b33"
+    },
+    {
+      "id": 13,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Boğdan Voyvodalığı",
+      "capital": "Yaş",
+      "color": "#9f3c33"
+    },
+    {
+      "id": 14,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Girit Eyaleti",
+      "capital": "Kandiye",
+      "color": "#9e3b33"
+    },
+    {
+      "id": 15,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Hüdâvendigâr (Bursa)",
+      "capital": "Bursa",
+      "color": "#9b3a32"
+    },
+    {
+      "id": 16,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Aydın Eyaleti",
+      "capital": "İzmir",
+      "color": "#953830"
+    },
+    {
+      "id": 17,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Ankara Eyaleti",
+      "capital": "Ankara",
+      "color": "#9d3b33"
+    },
+    {
+      "id": 18,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Kastamonu Sancağı",
+      "capital": "Kastamonu",
+      "color": "#963831"
+    },
+    {
+      "id": 19,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Konya (Karaman) Eyaleti",
+      "capital": "Konya",
+      "color": "#9e3b33"
+    },
+    {
+      "id": 20,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Sivas (Rum) Eyaleti",
+      "capital": "Sivas",
+      "color": "#a33d34"
+    },
+    {
+      "id": 21,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Trabzon Eyaleti",
+      "capital": "Trabzon",
+      "color": "#a13c34"
+    },
+    {
+      "id": 22,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Erzurum Eyaleti",
+      "capital": "Erzurum",
+      "color": "#9e3b33"
+    },
+    {
+      "id": 23,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Adana Eyaleti",
+      "capital": "Adana",
+      "color": "#90362f"
+    },
+    {
+      "id": 24,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Diyarbekir Eyaleti",
+      "capital": "Diyarbakır",
+      "color": "#a33d34"
+    },
+    {
+      "id": 25,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Van Eyaleti",
+      "capital": "Van",
+      "color": "#9f3b33"
+    },
+    {
+      "id": 26,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Halep Eyaleti",
+      "capital": "Halep",
+      "color": "#a03c33"
+    },
+    {
+      "id": 27,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Şam Eyaleti",
+      "capital": "Şam",
+      "color": "#983931"
+    },
+    {
+      "id": 28,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Musul Eyaleti",
+      "capital": "Musul",
+      "color": "#a03c34"
+    },
+    {
+      "id": 29,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Bağdat Eyaleti",
+      "capital": "Bağdat",
+      "color": "#a13c34"
+    },
+    {
+      "id": 30,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Basra Eyaleti",
+      "capital": "Basra",
+      "color": "#983931"
+    },
+    {
+      "id": 31,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Mısır Eyaleti",
+      "capital": "Kahire",
+      "color": "#8f362e"
+    },
+    {
+      "id": 32,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Hicaz Eyaleti",
+      "capital": "Mekke",
+      "color": "#a23d34"
+    },
+    {
+      "id": 33,
+      "countryId": 3,
+      "country": "Osmanlı İmparatorluğu",
+      "name": "Kıbrıs Sancağı",
+      "capital": "Lefkoşa",
+      "color": "#92372f"
+    },
+    {
+      "id": 34,
+      "countryId": 4,
+      "country": "Tokugawa Japonya",
+      "name": "Kanto (Edo)",
+      "capital": "Edo",
+      "color": "#a5625e"
+    },
+    {
+      "id": 35,
+      "countryId": 4,
+      "country": "Tokugawa Japonya",
+      "name": "Kansai (Kyoto)",
+      "capital": "Kyoto",
+      "color": "#a4615d"
+    },
+    {
+      "id": 36,
+      "countryId": 4,
+      "country": "Tokugawa Japonya",
+      "name": "Kyushu",
+      "capital": "Nagasaki",
+      "color": "#a6625e"
+    },
+    {
+      "id": 37,
+      "countryId": 4,
+      "country": "Tokugawa Japonya",
+      "name": "Tohoku",
+      "capital": "Sendai",
+      "color": "#945855"
+    },
+    {
+      "id": 38,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "Londra ve Güney",
+      "capital": "Londra",
+      "color": "#a44b51"
+    },
+    {
+      "id": 39,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "Batı İngiltere",
+      "capital": "Bristol",
+      "color": "#ae4f55"
+    },
+    {
+      "id": 40,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "Kuzey İngiltere",
+      "capital": "Manchester",
+      "color": "#a0494f"
+    },
+    {
+      "id": 41,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "Galler",
+      "capital": "Cardiff",
+      "color": "#a34a50"
+    },
+    {
+      "id": 42,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "İskoçya (Edinburgh)",
+      "capital": "Edinburgh",
+      "color": "#a54b51"
+    },
+    {
+      "id": 43,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "İskoç Yaylaları",
+      "capital": "Inverness",
+      "color": "#ac4e55"
+    },
+    {
+      "id": 44,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "İrlanda (Dublin)",
+      "capital": "Dublin",
+      "color": "#a94d53"
+    },
+    {
+      "id": 45,
+      "countryId": 5,
+      "country": "Büyük Britanya",
+      "name": "Ulster",
+      "capital": "Belfast",
+      "color": "#a94d53"
+    },
+    {
+      "id": 46,
+      "countryId": 6,
+      "country": "Philippines",
+      "name": "Philippines",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 47,
+      "countryId": 7,
+      "country": "İspanya Krallığı",
+      "name": "Kastilya (Madrid)",
+      "capital": "Madrid",
+      "color": "#b88c44"
+    },
+    {
+      "id": 48,
+      "countryId": 7,
+      "country": "İspanya Krallığı",
+      "name": "Endülüs (Sevilla)",
+      "capital": "Sevilla",
+      "color": "#ad8440"
+    },
+    {
+      "id": 49,
+      "countryId": 7,
+      "country": "İspanya Krallığı",
+      "name": "Katalonya",
+      "capital": "Barselona",
+      "color": "#c19347"
+    },
+    {
+      "id": 50,
+      "countryId": 7,
+      "country": "İspanya Krallığı",
+      "name": "Aragon",
+      "capital": "Zaragoza",
+      "color": "#b28842"
+    },
+    {
+      "id": 51,
+      "countryId": 7,
+      "country": "İspanya Krallığı",
+      "name": "Valensiya",
+      "capital": "Valensiya",
+      "color": "#af8541"
+    },
+    {
+      "id": 52,
+      "countryId": 7,
+      "country": "İspanya Krallığı",
+      "name": "Galiçya",
+      "capital": "Santiago",
+      "color": "#c59548"
+    },
+    {
+      "id": 53,
+      "countryId": 7,
+      "country": "İspanya Krallığı",
+      "name": "Bask & Navarra",
+      "capital": "Bilbao",
+      "color": "#af8641"
+    },
+    {
+      "id": 54,
+      "countryId": 8,
+      "country": "Madagascar",
+      "name": "Madagascar",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 55,
+      "countryId": 9,
+      "country": "Māori",
+      "name": "Māori",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 56,
+      "countryId": 10,
+      "country": "Avusturya Hollandası",
+      "name": "Avusturya Hollandası",
+      "capital": "",
+      "color": "#c6b486"
+    },
+    {
+      "id": 57,
+      "countryId": 11,
+      "country": "Portekiz Krallığı",
+      "name": "Lizbon & Güney",
+      "capital": "Lizbon",
+      "color": "#46775a"
+    },
+    {
+      "id": 58,
+      "countryId": 11,
+      "country": "Portekiz Krallığı",
+      "name": "Porto & Kuzey",
+      "capital": "Porto",
+      "color": "#457659"
+    },
+    {
+      "id": 59,
+      "countryId": 11,
+      "country": "Portekiz Krallığı",
+      "name": "Algarve / Alentejo",
+      "capital": "Évora",
+      "color": "#447457"
+    },
+    {
+      "id": 60,
+      "countryId": 12,
+      "country": "Malaya",
+      "name": "Malaya",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 61,
+      "countryId": 13,
+      "country": "Papua New Guinea",
+      "name": "Papua New Guinea",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 62,
+      "countryId": 14,
+      "country": "Aboriginal Tasmanians",
+      "name": "Aboriginal Tasmanians",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 63,
+      "countryId": 15,
+      "country": "Hollanda (Birleşik Eyal.)",
+      "name": "Hollanda (Amsterdam)",
+      "capital": "Amsterdam",
+      "color": "#b4723c"
+    },
+    {
+      "id": 64,
+      "countryId": 15,
+      "country": "Hollanda (Birleşik Eyal.)",
+      "name": "Brabant & Gelderland",
+      "capital": "Utrecht",
+      "color": "#c57c41"
+    },
+    {
+      "id": 65,
+      "countryId": 15,
+      "country": "Hollanda (Birleşik Eyal.)",
+      "name": "Frizya",
+      "capital": "Groningen",
+      "color": "#b1713b"
+    },
+    {
+      "id": 66,
+      "countryId": 16,
+      "country": "Viceroyalty of New Granada",
+      "name": "Viceroyalty of New Granada",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 67,
+      "countryId": 17,
+      "country": "British Guiana",
+      "name": "British Guiana",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 68,
+      "countryId": 18,
+      "country": "Viceroyalty of Brazil",
+      "name": "Viceroyalty of Brazil",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 69,
+      "countryId": 19,
+      "country": "Mapuche",
+      "name": "Mapuche",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 70,
+      "countryId": 20,
+      "country": "Shuar",
+      "name": "Shuar",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 71,
+      "countryId": 21,
+      "country": "Patagonian shellfish and marine mammal hunters",
+      "name": "Patagonian shellfish and marine mammal hunters",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 72,
+      "countryId": 22,
+      "country": "Pampas cultures",
+      "name": "Pampas cultures",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 73,
+      "countryId": 23,
+      "country": "Viceroyalty of the Río de la Plata",
+      "name": "Viceroyalty of the Río de la Plata",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 74,
+      "countryId": 24,
+      "country": "Viceroyalty of Peru",
+      "name": "Viceroyalty of Peru",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 75,
+      "countryId": 25,
+      "country": "Brunei",
+      "name": "Brunei",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 76,
+      "countryId": 26,
+      "country": "Dutch East Indies",
+      "name": "Dutch East Indies",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 77,
+      "countryId": 27,
+      "country": "Kingdom of the Two Sicilies",
+      "name": "Kingdom of the Two Sicilies",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 78,
+      "countryId": 28,
+      "country": "Hohenzollern",
+      "name": "Hohenzollern",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 79,
+      "countryId": 29,
+      "country": "Waldeck",
+      "name": "Waldeck",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 80,
+      "countryId": 30,
+      "country": "Lippe-Detmold",
+      "name": "Lippe-Detmold",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 81,
+      "countryId": 31,
+      "country": "Brunswick",
+      "name": "Brunswick",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 82,
+      "countryId": 32,
+      "country": "Anhalt",
+      "name": "Anhalt",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 83,
+      "countryId": 33,
+      "country": "Lübeck",
+      "name": "Lübeck",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 84,
+      "countryId": 34,
+      "country": "Oldenburg",
+      "name": "Oldenburg",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 85,
+      "countryId": 35,
+      "country": "Hannover Elektörlüğü",
+      "name": "Hannover Elektörlüğü",
+      "capital": "",
+      "color": "#a87268"
+    },
+    {
+      "id": 86,
+      "countryId": 36,
+      "country": "Bremen",
+      "name": "Bremen",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 87,
+      "countryId": 37,
+      "country": "Cuxhaven",
+      "name": "Cuxhaven",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 88,
+      "countryId": 38,
+      "country": "Holstein",
+      "name": "Holstein",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 89,
+      "countryId": 39,
+      "country": "Hamburg",
+      "name": "Hamburg",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 90,
+      "countryId": 40,
+      "country": "Schaumburg-Lippe",
+      "name": "Schaumburg-Lippe",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 91,
+      "countryId": 41,
+      "country": "Prusya Krallığı",
+      "name": "Brandenburg",
+      "capital": "Berlin",
+      "color": "#424e5e"
+    },
+    {
+      "id": 92,
+      "countryId": 41,
+      "country": "Prusya Krallığı",
+      "name": "Doğu Prusya",
+      "capital": "Königsberg",
+      "color": "#424e5e"
+    },
+    {
+      "id": 93,
+      "countryId": 41,
+      "country": "Prusya Krallığı",
+      "name": "Batı Prusya",
+      "capital": "Danzig",
+      "color": "#404c5b"
+    },
+    {
+      "id": 94,
+      "countryId": 41,
+      "country": "Prusya Krallığı",
+      "name": "Pomeranya",
+      "capital": "Stettin",
+      "color": "#475464"
+    },
+    {
+      "id": 95,
+      "countryId": 41,
+      "country": "Prusya Krallığı",
+      "name": "Silezya",
+      "capital": "Breslau",
+      "color": "#424e5e"
+    },
+    {
+      "id": 96,
+      "countryId": 41,
+      "country": "Prusya Krallığı",
+      "name": "Magdeburg",
+      "capital": "Magdeburg",
+      "color": "#475464"
+    },
+    {
+      "id": 97,
+      "countryId": 42,
+      "country": "Algiers",
+      "name": "Algiers",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 98,
+      "countryId": 43,
+      "country": "Tunus Eyaleti",
+      "name": "Tunus Eyaleti",
+      "capital": "",
+      "color": "#9c4c3e"
+    },
+    {
+      "id": 99,
+      "countryId": 44,
+      "country": "Hausa States",
+      "name": "Hausa States",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 100,
+      "countryId": 45,
+      "country": "Trablusgarp",
+      "name": "Trablusgarp",
+      "capital": "",
+      "color": "#a25242"
+    },
+    {
+      "id": 101,
+      "countryId": 46,
+      "country": "Cyrenaica",
+      "name": "Cyrenaica",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 102,
+      "countryId": 47,
+      "country": "Oman",
+      "name": "Oman",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 103,
+      "countryId": 48,
+      "country": "Nejd",
+      "name": "Nejd",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 104,
+      "countryId": 49,
+      "country": "Yemen",
+      "name": "Yemen",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 105,
+      "countryId": 50,
+      "country": "Cochin China",
+      "name": "Cochin China",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 106,
+      "countryId": 51,
+      "country": "Đại Việt",
+      "name": "Đại Việt",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 107,
+      "countryId": 52,
+      "country": "Fas Sultanlığı",
+      "name": "Fes",
+      "capital": "Fes",
+      "color": "#af7151"
+    },
+    {
+      "id": 108,
+      "countryId": 52,
+      "country": "Fas Sultanlığı",
+      "name": "Marakeş",
+      "capital": "Marakeş",
+      "color": "#a3694b"
+    },
+    {
+      "id": 109,
+      "countryId": 52,
+      "country": "Fas Sultanlığı",
+      "name": "Tanca & Rif",
+      "capital": "Tanca",
+      "color": "#a46a4c"
+    },
+    {
+      "id": 110,
+      "countryId": 53,
+      "country": "Arakan",
+      "name": "Arakan",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 111,
+      "countryId": 54,
+      "country": "Venetia",
+      "name": "Venetia",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 112,
+      "countryId": 55,
+      "country": "Parma",
+      "name": "Parma",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 113,
+      "countryId": 56,
+      "country": "Papalık Devleti",
+      "name": "Papalık Devleti",
+      "capital": "",
+      "color": "#ccc2a6"
+    },
+    {
+      "id": 114,
+      "countryId": 57,
+      "country": "Pontremoli",
+      "name": "Pontremoli",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 115,
+      "countryId": 58,
+      "country": "Fivizzano",
+      "name": "Fivizzano",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 116,
+      "countryId": 59,
+      "country": "Lucca",
+      "name": "Lucca",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 117,
+      "countryId": 60,
+      "country": "Tuscany",
+      "name": "Tuscany",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 118,
+      "countryId": 61,
+      "country": "Modena",
+      "name": "Modena",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 119,
+      "countryId": 62,
+      "country": "Massa",
+      "name": "Massa",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 120,
+      "countryId": 63,
+      "country": "Goa",
+      "name": "Goa",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 121,
+      "countryId": 64,
+      "country": "Cape Colony",
+      "name": "Cape Colony",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 122,
+      "countryId": 65,
+      "country": "Dutch settlements",
+      "name": "Dutch settlements",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 123,
+      "countryId": 66,
+      "country": "Xhosa",
+      "name": "Xhosa",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 124,
+      "countryId": 67,
+      "country": "Zulu",
+      "name": "Zulu",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 125,
+      "countryId": 68,
+      "country": "Delagoa Bay",
+      "name": "Delagoa Bay",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 126,
+      "countryId": 69,
+      "country": "Merina Kingdom",
+      "name": "Merina Kingdom",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 127,
+      "countryId": 70,
+      "country": "Senegal",
+      "name": "Senegal",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 128,
+      "countryId": 71,
+      "country": "Portuguese Guinea",
+      "name": "Portuguese Guinea",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 129,
+      "countryId": 72,
+      "country": "Afghanistan",
+      "name": "Afghanistan",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 130,
+      "countryId": 73,
+      "country": "Assam",
+      "name": "Assam",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 131,
+      "countryId": 74,
+      "country": "Acadian Peninsula (UK)",
+      "name": "Acadian Peninsula (UK)",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 132,
+      "countryId": 75,
+      "country": "Yeni İspanya",
+      "name": "Yeni İspanya",
+      "capital": "",
+      "color": "#b88c44"
+    },
+    {
+      "id": 133,
+      "countryId": 76,
+      "country": "Kanem-Bornu",
+      "name": "Kanem-Bornu",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 134,
+      "countryId": 77,
+      "country": "Air",
+      "name": "Air",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 135,
+      "countryId": 78,
+      "country": "Songhai",
+      "name": "Songhai",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 136,
+      "countryId": 79,
+      "country": "Kaarta",
+      "name": "Kaarta",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 137,
+      "countryId": 80,
+      "country": "Segu",
+      "name": "Segu",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 138,
+      "countryId": 81,
+      "country": "Mossi States",
+      "name": "Mossi States",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 139,
+      "countryId": 82,
+      "country": "Asante",
+      "name": "Asante",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 140,
+      "countryId": 83,
+      "country": "Kong Empire",
+      "name": "Kong Empire",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 141,
+      "countryId": 84,
+      "country": "Dahomey",
+      "name": "Dahomey",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 142,
+      "countryId": 85,
+      "country": "Oyo",
+      "name": "Oyo",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 143,
+      "countryId": 86,
+      "country": "Africa",
+      "name": "Africa",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 144,
+      "countryId": 87,
+      "country": "Sotho",
+      "name": "Sotho",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 145,
+      "countryId": 88,
+      "country": "Bagirmi",
+      "name": "Bagirmi",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 146,
+      "countryId": 89,
+      "country": "Wadai",
+      "name": "Wadai",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 147,
+      "countryId": 90,
+      "country": "Darfur",
+      "name": "Darfur",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 148,
+      "countryId": 91,
+      "country": "Lunda",
+      "name": "Lunda",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 149,
+      "countryId": 92,
+      "country": "Luba",
+      "name": "Luba",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 150,
+      "countryId": 93,
+      "country": "Congo",
+      "name": "Congo",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 151,
+      "countryId": 94,
+      "country": "Lozi",
+      "name": "Lozi",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 152,
+      "countryId": 95,
+      "country": "Rozwi",
+      "name": "Rozwi",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 153,
+      "countryId": 96,
+      "country": "Rift Valley States",
+      "name": "Rift Valley States",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 154,
+      "countryId": 97,
+      "country": "India",
+      "name": "India",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 155,
+      "countryId": 98,
+      "country": "Ambur",
+      "name": "Ambur",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 156,
+      "countryId": 99,
+      "country": "Malabar",
+      "name": "Malabar",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 157,
+      "countryId": 100,
+      "country": "Cochin",
+      "name": "Cochin",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 158,
+      "countryId": 101,
+      "country": "Travancore",
+      "name": "Travancore",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 159,
+      "countryId": 102,
+      "country": "Mysore",
+      "name": "Mysore",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 160,
+      "countryId": 103,
+      "country": "Kandy",
+      "name": "Kandy",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 161,
+      "countryId": 104,
+      "country": "Carnatic",
+      "name": "Carnatic",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 162,
+      "countryId": 105,
+      "country": "Madras",
+      "name": "Madras",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 163,
+      "countryId": 106,
+      "country": "Gooty",
+      "name": "Gooty",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 164,
+      "countryId": 107,
+      "country": "Golconda",
+      "name": "Golconda",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 165,
+      "countryId": 108,
+      "country": "Portuguese East Africa",
+      "name": "Portuguese East Africa",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 166,
+      "countryId": 109,
+      "country": "Zanzibar",
+      "name": "Zanzibar",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 167,
+      "countryId": 110,
+      "country": "Funj",
+      "name": "Funj",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 168,
+      "countryId": 111,
+      "country": "Awsa",
+      "name": "Awsa",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 169,
+      "countryId": 112,
+      "country": "Ethiopia",
+      "name": "Ethiopia",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 170,
+      "countryId": 113,
+      "country": "Oromo",
+      "name": "Oromo",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 171,
+      "countryId": 114,
+      "country": "Mecklenburg-Strelitz",
+      "name": "Mecklenburg-Strelitz",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 172,
+      "countryId": 115,
+      "country": "Bavyera Elektörlüğü",
+      "name": "Bavyera Elektörlüğü",
+      "capital": "",
+      "color": "#7092a6"
+    },
+    {
+      "id": 173,
+      "countryId": 116,
+      "country": "Mecklenburg-Schwerin",
+      "name": "Mecklenburg-Schwerin",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 174,
+      "countryId": 117,
+      "country": "Thuringia",
+      "name": "Thuringia",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 175,
+      "countryId": 118,
+      "country": "Saksonya Elektörlüğü",
+      "name": "Saksonya Elektörlüğü",
+      "capital": "",
+      "color": "#849676"
+    },
+    {
+      "id": 176,
+      "countryId": 119,
+      "country": "İran (Kaçar)",
+      "name": "Tahran / Rey",
+      "capital": "Tahran",
+      "color": "#3d7167"
+    },
+    {
+      "id": 177,
+      "countryId": 119,
+      "country": "İran (Kaçar)",
+      "name": "Azerbaycan (Tebriz)",
+      "capital": "Tebriz",
+      "color": "#3d7268"
+    },
+    {
+      "id": 178,
+      "countryId": 119,
+      "country": "İran (Kaçar)",
+      "name": "İsfahan",
+      "capital": "İsfahan",
+      "color": "#3d7067"
+    },
+    {
+      "id": 179,
+      "countryId": 119,
+      "country": "İran (Kaçar)",
+      "name": "Fars (Şiraz)",
+      "capital": "Şiraz",
+      "color": "#447d72"
+    },
+    {
+      "id": 180,
+      "countryId": 119,
+      "country": "İran (Kaçar)",
+      "name": "Horasan (Meşhed)",
+      "capital": "Meşhed",
+      "color": "#41786e"
+    },
+    {
+      "id": 181,
+      "countryId": 119,
+      "country": "İran (Kaçar)",
+      "name": "Kirman",
+      "capital": "Kirman",
+      "color": "#447d72"
+    },
+    {
+      "id": 182,
+      "countryId": 119,
+      "country": "İran (Kaçar)",
+      "name": "Huzistan",
+      "capital": "Şuşter",
+      "color": "#3c6f65"
+    },
+    {
+      "id": 183,
+      "countryId": 120,
+      "country": "central Asian khanates",
+      "name": "central Asian khanates",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 184,
+      "countryId": 121,
+      "country": "Lehistan-Litvanya Birliği",
+      "name": "Mazovya (Varşova)",
+      "capital": "Varşova",
+      "color": "#7a5166"
+    },
+    {
+      "id": 185,
+      "countryId": 121,
+      "country": "Lehistan-Litvanya Birliği",
+      "name": "Küçük Polonya",
+      "capital": "Kraków",
+      "color": "#7f546a"
+    },
+    {
+      "id": 186,
+      "countryId": 121,
+      "country": "Lehistan-Litvanya Birliği",
+      "name": "Büyük Polonya",
+      "capital": "Poznań",
+      "color": "#7f546a"
+    },
+    {
+      "id": 187,
+      "countryId": 121,
+      "country": "Lehistan-Litvanya Birliği",
+      "name": "Litvanya (Vilnius)",
+      "capital": "Vilnius",
+      "color": "#875970"
+    },
+    {
+      "id": 188,
+      "countryId": 121,
+      "country": "Lehistan-Litvanya Birliği",
+      "name": "Minsk Voyvodalığı",
+      "capital": "Minsk",
+      "color": "#795065"
+    },
+    {
+      "id": 189,
+      "countryId": 121,
+      "country": "Lehistan-Litvanya Birliği",
+      "name": "Volinya",
+      "capital": "Lutsk",
+      "color": "#86586f"
+    },
+    {
+      "id": 190,
+      "countryId": 121,
+      "country": "Lehistan-Litvanya Birliği",
+      "name": "Kiev (Podolya)",
+      "capital": "Jitomir",
+      "color": "#7a5166"
+    },
+    {
+      "id": 191,
+      "countryId": 122,
+      "country": "Maratha Konfederasyonu",
+      "name": "Poona (Merkez)",
+      "capital": "Poona",
+      "color": "#be8248"
+    },
+    {
+      "id": 192,
+      "countryId": 122,
+      "country": "Maratha Konfederasyonu",
+      "name": "Gwalior",
+      "capital": "Gwalior",
+      "color": "#b97f46"
+    },
+    {
+      "id": 193,
+      "countryId": 122,
+      "country": "Maratha Konfederasyonu",
+      "name": "Indore",
+      "capital": "Indore",
+      "color": "#b47b44"
+    },
+    {
+      "id": 194,
+      "countryId": 122,
+      "country": "Maratha Konfederasyonu",
+      "name": "Nagpur",
+      "capital": "Nagpur",
+      "color": "#a87340"
+    },
+    {
+      "id": 195,
+      "countryId": 122,
+      "country": "Maratha Konfederasyonu",
+      "name": "Baroda",
+      "capital": "Baroda",
+      "color": "#b87d46"
+    },
+    {
+      "id": 196,
+      "countryId": 123,
+      "country": "Bengal",
+      "name": "Bengal",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 197,
+      "countryId": 124,
+      "country": "Kingdom of Ireland",
+      "name": "Kingdom of Ireland",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 198,
+      "countryId": 125,
+      "country": "Guanches",
+      "name": "Guanches",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 199,
+      "countryId": 126,
+      "country": "Quebec",
+      "name": "Quebec",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 200,
+      "countryId": 127,
+      "country": "Dominica",
+      "name": "Dominica",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 201,
+      "countryId": 128,
+      "country": "Anguilla",
+      "name": "Anguilla",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 202,
+      "countryId": 129,
+      "country": "Netherlands Antilles",
+      "name": "Netherlands Antilles",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 203,
+      "countryId": 130,
+      "country": "Saint Martin",
+      "name": "Saint Martin",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 204,
+      "countryId": 131,
+      "country": "Saint Barthelemy",
+      "name": "Saint Barthelemy",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 205,
+      "countryId": 132,
+      "country": "Polynesians",
+      "name": "Polynesians",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 206,
+      "countryId": 133,
+      "country": "Suspiaq",
+      "name": "Suspiaq",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 207,
+      "countryId": 134,
+      "country": "Yup'ik & Cup'ik",
+      "name": "Yup'ik & Cup'ik",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 208,
+      "countryId": 135,
+      "country": "Inupiaq",
+      "name": "Inupiaq",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 209,
+      "countryId": 136,
+      "country": "Eyaq",
+      "name": "Eyaq",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 210,
+      "countryId": 137,
+      "country": "Rupert's Land",
+      "name": "Rupert's Land",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 211,
+      "countryId": 138,
+      "country": "Turks and Caicos Islands",
+      "name": "Turks and Caicos Islands",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 212,
+      "countryId": 139,
+      "country": "Bahamas",
+      "name": "Bahamas",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 213,
+      "countryId": 140,
+      "country": "Ceylon (Dutch)",
+      "name": "Ceylon (Dutch)",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 214,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "New England",
+      "capital": "Boston",
+      "color": "#40678c"
+    },
+    {
+      "id": 215,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "New York",
+      "capital": "New York",
+      "color": "#41688e"
+    },
+    {
+      "id": 216,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "Pennsylvania",
+      "capital": "Philadelphia",
+      "color": "#3f658a"
+    },
+    {
+      "id": 217,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "Virginia",
+      "capital": "Richmond",
+      "color": "#426a90"
+    },
+    {
+      "id": 218,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "Carolinas",
+      "capital": "Charleston",
+      "color": "#3d6286"
+    },
+    {
+      "id": 219,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "Georgia",
+      "capital": "Savannah",
+      "color": "#3f658a"
+    },
+    {
+      "id": 220,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "Kuzeybatı Bölgesi",
+      "capital": "Marietta",
+      "color": "#467098"
+    },
+    {
+      "id": 221,
+      "countryId": 141,
+      "country": "ABD (1792)",
+      "name": "Kentucky",
+      "capital": "Lexington",
+      "color": "#41698f"
+    },
+    {
+      "id": 222,
+      "countryId": 142,
+      "country": "Nepal Krallığı",
+      "name": "Nepal Krallığı",
+      "capital": "",
+      "color": "#846658"
+    },
+    {
+      "id": 223,
+      "countryId": 143,
+      "country": "Luisiana",
+      "name": "Luisiana",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 224,
+      "countryId": 144,
+      "country": "Geneva",
+      "name": "Geneva",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 225,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Île-de-France",
+      "capital": "Paris",
+      "color": "#375982"
+    },
+    {
+      "id": 226,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Normandiya",
+      "capital": "Rouen",
+      "color": "#385b84"
+    },
+    {
+      "id": 227,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Bretanya",
+      "capital": "Nantes",
+      "color": "#375a83"
+    },
+    {
+      "id": 228,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Flandre & Artois",
+      "capital": "Lille",
+      "color": "#375a83"
+    },
+    {
+      "id": 229,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Alsas-Loren",
+      "capital": "Strazburg",
+      "color": "#34557c"
+    },
+    {
+      "id": 230,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Burgunya",
+      "capital": "Dijon",
+      "color": "#365880"
+    },
+    {
+      "id": 231,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Lyonnais",
+      "capital": "Lyon",
+      "color": "#365981"
+    },
+    {
+      "id": 232,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Provence",
+      "capital": "Marsilya",
+      "color": "#33547b"
+    },
+    {
+      "id": 233,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Languedoc",
+      "capital": "Toulouse",
+      "color": "#395d88"
+    },
+    {
+      "id": 234,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Akitanya (Guyenne)",
+      "capital": "Bordeaux",
+      "color": "#385b84"
+    },
+    {
+      "id": 235,
+      "countryId": 145,
+      "country": "Fransa Krallığı",
+      "name": "Auvergne",
+      "capital": "Clermont",
+      "color": "#395c86"
+    },
+    {
+      "id": 236,
+      "countryId": 146,
+      "country": "Milano (Avusturya)",
+      "name": "Milano (Avusturya)",
+      "capital": "",
+      "color": "#c6b486"
+    },
+    {
+      "id": 237,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Aşağı Avusturya",
+      "capital": "Viyana",
+      "color": "#c1b083"
+    },
+    {
+      "id": 238,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Yukarı Avusturya",
+      "capital": "Linz",
+      "color": "#bfae82"
+    },
+    {
+      "id": 239,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Steiermark",
+      "capital": "Graz",
+      "color": "#c1af83"
+    },
+    {
+      "id": 240,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Tirol",
+      "capital": "Innsbruck",
+      "color": "#bbaa7f"
+    },
+    {
+      "id": 241,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Bohemya Krallığı",
+      "capital": "Prag",
+      "color": "#c4b284"
+    },
+    {
+      "id": 242,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Moravya",
+      "capital": "Brno",
+      "color": "#c3b184"
+    },
+    {
+      "id": 243,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Macaristan (Peşte)",
+      "capital": "Buda",
+      "color": "#d1bd8c"
+    },
+    {
+      "id": 244,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Erdel (Transilvanya)",
+      "capital": "Kolozsvár",
+      "color": "#c5b385"
+    },
+    {
+      "id": 245,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Galiçya ve Lodomerya",
+      "capital": "Lviv",
+      "color": "#c0af82"
+    },
+    {
+      "id": 246,
+      "countryId": 147,
+      "country": "Avusturya / Kutsal Roma",
+      "name": "Hırvatistan-Slavonya",
+      "capital": "Zagreb",
+      "color": "#c1b083"
+    },
+    {
+      "id": 247,
+      "countryId": 148,
+      "country": "Sardunya Krallığı",
+      "name": "Sardunya Krallığı",
+      "capital": "",
+      "color": "#5c8088"
+    },
+    {
+      "id": 248,
+      "countryId": 149,
+      "country": "Republic of the Seven Zenden",
+      "name": "Republic of the Seven Zenden",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 249,
+      "countryId": 150,
+      "country": "İsviçre Konfederasyonu",
+      "name": "İsviçre Konfederasyonu",
+      "capital": "",
+      "color": "#a05858"
+    },
+    {
+      "id": 250,
+      "countryId": 151,
+      "country": "Baden",
+      "name": "Baden",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 251,
+      "countryId": 152,
+      "country": "Württemberg",
+      "name": "Württemberg",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 252,
+      "countryId": 153,
+      "country": "Athabascan",
+      "name": "Athabascan",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 253,
+      "countryId": 154,
+      "country": "T'atsaot'ine",
+      "name": "T'atsaot'ine",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 254,
+      "countryId": 155,
+      "country": "Kalaako/Malpa",
+      "name": "Kalaako/Malpa",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 255,
+      "countryId": 156,
+      "country": "Kadjerong",
+      "name": "Kadjerong",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 256,
+      "countryId": 157,
+      "country": "Eora",
+      "name": "Eora",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 257,
+      "countryId": 158,
+      "country": "Gooniyandi",
+      "name": "Gooniyandi",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 258,
+      "countryId": 159,
+      "country": "Pinikura",
+      "name": "Pinikura",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 259,
+      "countryId": 160,
+      "country": "Yiiji",
+      "name": "Yiiji",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 260,
+      "countryId": 161,
+      "country": "Ganggalida",
+      "name": "Ganggalida",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 261,
+      "countryId": 162,
+      "country": "Umpila",
+      "name": "Umpila",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 262,
+      "countryId": 163,
+      "country": "Martuthunira",
+      "name": "Martuthunira",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 263,
+      "countryId": 164,
+      "country": "Awngthim",
+      "name": "Awngthim",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 264,
+      "countryId": 165,
+      "country": "Kuyani",
+      "name": "Kuyani",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 265,
+      "countryId": 166,
+      "country": "Yinhawangka",
+      "name": "Yinhawangka",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 266,
+      "countryId": 167,
+      "country": "Wangkumara",
+      "name": "Wangkumara",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 267,
+      "countryId": 168,
+      "country": "Nari Nari",
+      "name": "Nari Nari",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 268,
+      "countryId": 169,
+      "country": "Wambaya",
+      "name": "Wambaya",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 269,
+      "countryId": 170,
+      "country": "Wailwan",
+      "name": "Wailwan",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 270,
+      "countryId": 171,
+      "country": "Dainggatti",
+      "name": "Dainggatti",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 271,
+      "countryId": 172,
+      "country": "Andegerebenha",
+      "name": "Andegerebenha",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 272,
+      "countryId": 173,
+      "country": "Jabirrjabirr",
+      "name": "Jabirrjabirr",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 273,
+      "countryId": 174,
+      "country": "Kuwarra",
+      "name": "Kuwarra",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 274,
+      "countryId": 175,
+      "country": "Payungu",
+      "name": "Payungu",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 275,
+      "countryId": 176,
+      "country": "Wakaya",
+      "name": "Wakaya",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 276,
+      "countryId": 177,
+      "country": "Madi Madi",
+      "name": "Madi Madi",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 277,
+      "countryId": 178,
+      "country": "Gunu",
+      "name": "Gunu",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 278,
+      "countryId": 179,
+      "country": "Maya",
+      "name": "Maya",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 279,
+      "countryId": 180,
+      "country": "Dyungungoo (Gubbi Gubbi)",
+      "name": "Dyungungoo (Gubbi Gubbi)",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 280,
+      "countryId": 181,
+      "country": "Jawoyn",
+      "name": "Jawoyn",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 281,
+      "countryId": 182,
+      "country": "Nguburinji",
+      "name": "Nguburinji",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 282,
+      "countryId": 183,
+      "country": "Warumungu",
+      "name": "Warumungu",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 283,
+      "countryId": 184,
+      "country": "Luritja",
+      "name": "Luritja",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 284,
+      "countryId": 185,
+      "country": "Dja Dja Wurrung",
+      "name": "Dja Dja Wurrung",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 285,
+      "countryId": 186,
+      "country": "Kaytej",
+      "name": "Kaytej",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 286,
+      "countryId": 187,
+      "country": "Minang",
+      "name": "Minang",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 287,
+      "countryId": 188,
+      "country": "Malkana",
+      "name": "Malkana",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 288,
+      "countryId": 189,
+      "country": "Yir Yoront",
+      "name": "Yir Yoront",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 289,
+      "countryId": 190,
+      "country": "Yawuru",
+      "name": "Yawuru",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 290,
+      "countryId": 191,
+      "country": "Karangura",
+      "name": "Karangura",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 291,
+      "countryId": 192,
+      "country": "Kaniyang",
+      "name": "Kaniyang",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 292,
+      "countryId": 193,
+      "country": "Meru",
+      "name": "Meru",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 293,
+      "countryId": 194,
+      "country": "Yilba",
+      "name": "Yilba",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 294,
+      "countryId": 195,
+      "country": "Ngarinman",
+      "name": "Ngarinman",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 295,
+      "countryId": 196,
+      "country": "Yawarawarka",
+      "name": "Yawarawarka",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 296,
+      "countryId": 197,
+      "country": "Jukun",
+      "name": "Jukun",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 297,
+      "countryId": 198,
+      "country": "Nakara",
+      "name": "Nakara",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 298,
+      "countryId": 199,
+      "country": "Mara",
+      "name": "Mara",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 299,
+      "countryId": 200,
+      "country": "Maranunggu",
+      "name": "Maranunggu",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 300,
+      "countryId": 201,
+      "country": "Dharawala",
+      "name": "Dharawala",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 301,
+      "countryId": 202,
+      "country": "Thiin",
+      "name": "Thiin",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 302,
+      "countryId": 203,
+      "country": "Doolboong/Miriwoong",
+      "name": "Doolboong/Miriwoong",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 303,
+      "countryId": 204,
+      "country": "Warlpiri",
+      "name": "Warlpiri",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 304,
+      "countryId": 205,
+      "country": "Kuungkari",
+      "name": "Kuungkari",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 305,
+      "countryId": 206,
+      "country": "Kureinji",
+      "name": "Kureinji",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 306,
+      "countryId": 207,
+      "country": "Dadi Dadi",
+      "name": "Dadi Dadi",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 307,
+      "countryId": 208,
+      "country": "Kaurna Pangkarra",
+      "name": "Kaurna Pangkarra",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 308,
+      "countryId": 209,
+      "country": "Walmatjarri",
+      "name": "Walmatjarri",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 309,
+      "countryId": 210,
+      "country": "Waka Waka",
+      "name": "Waka Waka",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 310,
+      "countryId": 211,
+      "country": "Thaayorre",
+      "name": "Thaayorre",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 311,
+      "countryId": 212,
+      "country": "Jaburrara",
+      "name": "Jaburrara",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 312,
+      "countryId": 213,
+      "country": "Nyaki-nyaki",
+      "name": "Nyaki-nyaki",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 313,
+      "countryId": 214,
+      "country": "Yorta Yorta",
+      "name": "Yorta Yorta",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 314,
+      "countryId": 215,
+      "country": "Ngarigo",
+      "name": "Ngarigo",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 315,
+      "countryId": 216,
+      "country": "Muruwari",
+      "name": "Muruwari",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 316,
+      "countryId": 217,
+      "country": "Ngarluma",
+      "name": "Ngarluma",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 317,
+      "countryId": 218,
+      "country": "Mbara",
+      "name": "Mbara",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 318,
+      "countryId": 219,
+      "country": "Gumbainggir",
+      "name": "Gumbainggir",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 319,
+      "countryId": 220,
+      "country": "Yinwum",
+      "name": "Yinwum",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 320,
+      "countryId": 221,
+      "country": "Marramaninjsji",
+      "name": "Marramaninjsji",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 321,
+      "countryId": 222,
+      "country": "Barna",
+      "name": "Barna",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 322,
+      "countryId": 223,
+      "country": "Uutaalnganu",
+      "name": "Uutaalnganu",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 323,
+      "countryId": 224,
+      "country": "Wergaia",
+      "name": "Wergaia",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 324,
+      "countryId": 225,
+      "country": "Punuba",
+      "name": "Punuba",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 325,
+      "countryId": 226,
+      "country": "Warlmanpa",
+      "name": "Warlmanpa",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 326,
+      "countryId": 227,
+      "country": "Nguri",
+      "name": "Nguri",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 327,
+      "countryId": 228,
+      "country": "Gunggari",
+      "name": "Gunggari",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 328,
+      "countryId": 229,
+      "country": "Nganyaywana",
+      "name": "Nganyaywana",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 329,
+      "countryId": 230,
+      "country": "Worla",
+      "name": "Worla",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 330,
+      "countryId": 231,
+      "country": "Kalkadoon",
+      "name": "Kalkadoon",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 331,
+      "countryId": 232,
+      "country": "Tjupany",
+      "name": "Tjupany",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 332,
+      "countryId": 233,
+      "country": "Wunumara",
+      "name": "Wunumara",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 333,
+      "countryId": 234,
+      "country": "Yankuntjatjara",
+      "name": "Yankuntjatjara",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 334,
+      "countryId": 235,
+      "country": "Nakako",
+      "name": "Nakako",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 335,
+      "countryId": 236,
+      "country": "Jaitmatang",
+      "name": "Jaitmatang",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 336,
+      "countryId": 237,
+      "country": "Mandjindja",
+      "name": "Mandjindja",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 337,
+      "countryId": 238,
+      "country": "Ngalea",
+      "name": "Ngalea",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 338,
+      "countryId": 239,
+      "country": "Wurundjeri",
+      "name": "Wurundjeri",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 339,
+      "countryId": 240,
+      "country": "Kariyarra",
+      "name": "Kariyarra",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 340,
+      "countryId": 241,
+      "country": "Gadubanud",
+      "name": "Gadubanud",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 341,
+      "countryId": 242,
+      "country": "Ngurraiillam",
+      "name": "Ngurraiillam",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 342,
+      "countryId": 243,
+      "country": "Nyul Nyul",
+      "name": "Nyul Nyul",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 343,
+      "countryId": 244,
+      "country": "Taungurung",
+      "name": "Taungurung",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 344,
+      "countryId": 245,
+      "country": "Antakarinja",
+      "name": "Antakarinja",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 345,
+      "countryId": 246,
+      "country": "Karangpurru",
+      "name": "Karangpurru",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 346,
+      "countryId": 247,
+      "country": "Kurrama",
+      "name": "Kurrama",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 347,
+      "countryId": 248,
+      "country": "Karuwali",
+      "name": "Karuwali",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 348,
+      "countryId": 249,
+      "country": "Kunjen",
+      "name": "Kunjen",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 349,
+      "countryId": 250,
+      "country": "Gabalbara",
+      "name": "Gabalbara",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 350,
+      "countryId": 251,
+      "country": "Narangga",
+      "name": "Narangga",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 351,
+      "countryId": 252,
+      "country": "Nana",
+      "name": "Nana",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 352,
+      "countryId": 253,
+      "country": "Yuggera",
+      "name": "Yuggera",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 353,
+      "countryId": 254,
+      "country": "Barindji",
+      "name": "Barindji",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 354,
+      "countryId": 255,
+      "country": "Gunibidji",
+      "name": "Gunibidji",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 355,
+      "countryId": 256,
+      "country": "Mangarayi",
+      "name": "Mangarayi",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 356,
+      "countryId": 257,
+      "country": "Bundjalung",
+      "name": "Bundjalung",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 357,
+      "countryId": 258,
+      "country": "Yuat",
+      "name": "Yuat",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 358,
+      "countryId": 259,
+      "country": "Ngunawal",
+      "name": "Ngunawal",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 359,
+      "countryId": 260,
+      "country": "Mayi-Thakurti",
+      "name": "Mayi-Thakurti",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 360,
+      "countryId": 261,
+      "country": "Teppathiggi",
+      "name": "Teppathiggi",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 361,
+      "countryId": 262,
+      "country": "Binbinga",
+      "name": "Binbinga",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 362,
+      "countryId": 263,
+      "country": "Gunindiri",
+      "name": "Gunindiri",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 363,
+      "countryId": 264,
+      "country": "Yirandali",
+      "name": "Yirandali",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 364,
+      "countryId": 265,
+      "country": "Wargamaygan",
+      "name": "Wargamaygan",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 365,
+      "countryId": 266,
+      "country": "Bandjigali",
+      "name": "Bandjigali",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 366,
+      "countryId": 267,
+      "country": "Gangulu",
+      "name": "Gangulu",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 367,
+      "countryId": 268,
+      "country": "Wajuk",
+      "name": "Wajuk",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 368,
+      "countryId": 269,
+      "country": "Mayi-Kulan",
+      "name": "Mayi-Kulan",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 369,
+      "countryId": 270,
+      "country": "Jingili",
+      "name": "Jingili",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 370,
+      "countryId": 271,
+      "country": "Kuku-yalanji",
+      "name": "Kuku-yalanji",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 371,
+      "countryId": 272,
+      "country": "Mpalitjanh",
+      "name": "Mpalitjanh",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 372,
+      "countryId": 273,
+      "country": "Nhuwala",
+      "name": "Nhuwala",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 373,
+      "countryId": 274,
+      "country": "Yiman",
+      "name": "Yiman",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 374,
+      "countryId": 275,
+      "country": "Jaru",
+      "name": "Jaru",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 375,
+      "countryId": 276,
+      "country": "Ngan’gikurunggurr",
+      "name": "Ngan’gikurunggurr",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 376,
+      "countryId": 277,
+      "country": "Yitha Yitha",
+      "name": "Yitha Yitha",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 377,
+      "countryId": 278,
+      "country": "Mbeiwum",
+      "name": "Mbeiwum",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 378,
+      "countryId": 279,
+      "country": "Limilngan",
+      "name": "Limilngan",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 379,
+      "countryId": 280,
+      "country": "Kalaamaya",
+      "name": "Kalaamaya",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 380,
+      "countryId": 281,
+      "country": "Jiwarli",
+      "name": "Jiwarli",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 381,
+      "countryId": 282,
+      "country": "Wunambul",
+      "name": "Wunambul",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 382,
+      "countryId": 283,
+      "country": "Yalarrnga",
+      "name": "Yalarrnga",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 383,
+      "countryId": 284,
+      "country": "Mudburra",
+      "name": "Mudburra",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 384,
+      "countryId": 285,
+      "country": "Nawu",
+      "name": "Nawu",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 385,
+      "countryId": 286,
+      "country": "Ngalkbun",
+      "name": "Ngalkbun",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 386,
+      "countryId": 287,
+      "country": "Mithaka",
+      "name": "Mithaka",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 387,
+      "countryId": 288,
+      "country": "Wadjigu",
+      "name": "Wadjigu",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 388,
+      "countryId": 289,
+      "country": "Nukunu",
+      "name": "Nukunu",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 389,
+      "countryId": 290,
+      "country": "Barundji",
+      "name": "Barundji",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 390,
+      "countryId": 291,
+      "country": "Badtjala",
+      "name": "Badtjala",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 391,
+      "countryId": 292,
+      "country": "Ngalawangka",
+      "name": "Ngalawangka",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 392,
+      "countryId": 293,
+      "country": "Birria",
+      "name": "Birria",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 393,
+      "countryId": 294,
+      "country": "Mangala",
+      "name": "Mangala",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 394,
+      "countryId": 295,
+      "country": "Bukurnidja",
+      "name": "Bukurnidja",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 395,
+      "countryId": 296,
+      "country": "Wangkathaa",
+      "name": "Wangkathaa",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 396,
+      "countryId": 297,
+      "country": "Banggarla",
+      "name": "Banggarla",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 397,
+      "countryId": 298,
+      "country": "Ngambri",
+      "name": "Ngambri",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 398,
+      "countryId": 299,
+      "country": "Maiawali",
+      "name": "Maiawali",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 399,
+      "countryId": 300,
+      "country": "Waanyi",
+      "name": "Waanyi",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 400,
+      "countryId": 301,
+      "country": "Wadigali",
+      "name": "Wadigali",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 401,
+      "countryId": 302,
+      "country": "Guringai",
+      "name": "Guringai",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 402,
+      "countryId": 303,
+      "country": "Tharrgari",
+      "name": "Tharrgari",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 403,
+      "countryId": 304,
+      "country": "Mbabaram",
+      "name": "Mbabaram",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 404,
+      "countryId": 305,
+      "country": "Worora",
+      "name": "Worora",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 405,
+      "countryId": 306,
+      "country": "Gureng Gureng",
+      "name": "Gureng Gureng",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 406,
+      "countryId": 307,
+      "country": "Bularnu",
+      "name": "Bularnu",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 407,
+      "countryId": 308,
+      "country": "Nyikina",
+      "name": "Nyikina",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 408,
+      "countryId": 309,
+      "country": "Djabwurung",
+      "name": "Djabwurung",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 409,
+      "countryId": 310,
+      "country": "Unggarangi",
+      "name": "Unggarangi",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 410,
+      "countryId": 311,
+      "country": "Nimanburu",
+      "name": "Nimanburu",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 411,
+      "countryId": 312,
+      "country": "Garawa",
+      "name": "Garawa",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 412,
+      "countryId": 313,
+      "country": "Wandjiwalgu",
+      "name": "Wandjiwalgu",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 413,
+      "countryId": 314,
+      "country": "Wakabunga",
+      "name": "Wakabunga",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 414,
+      "countryId": 315,
+      "country": "Kokatha",
+      "name": "Kokatha",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 415,
+      "countryId": 316,
+      "country": "Winda Winda",
+      "name": "Winda Winda",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 416,
+      "countryId": 317,
+      "country": "Margany",
+      "name": "Margany",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 417,
+      "countryId": 318,
+      "country": "Gunbalang",
+      "name": "Gunbalang",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 418,
+      "countryId": 319,
+      "country": "Badimaya",
+      "name": "Badimaya",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 419,
+      "countryId": 320,
+      "country": "Kungarakany",
+      "name": "Kungarakany",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 420,
+      "countryId": 321,
+      "country": "Ngalakan",
+      "name": "Ngalakan",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 421,
+      "countryId": 322,
+      "country": "Mirning",
+      "name": "Mirning",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 422,
+      "countryId": 323,
+      "country": "Worimi",
+      "name": "Worimi",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 423,
+      "countryId": 324,
+      "country": "Kokomini",
+      "name": "Kokomini",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 424,
+      "countryId": 325,
+      "country": "Arabana",
+      "name": "Arabana",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 425,
+      "countryId": 326,
+      "country": "Nunggubuyu",
+      "name": "Nunggubuyu",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 426,
+      "countryId": 327,
+      "country": "Nungali",
+      "name": "Nungali",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 427,
+      "countryId": 328,
+      "country": "Wangan",
+      "name": "Wangan",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 428,
+      "countryId": 329,
+      "country": "Mandandanji",
+      "name": "Mandandanji",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 429,
+      "countryId": 330,
+      "country": "Bindjali",
+      "name": "Bindjali",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 430,
+      "countryId": 331,
+      "country": "Mayi-Kutuna",
+      "name": "Mayi-Kutuna",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 431,
+      "countryId": 332,
+      "country": "Yindjibarndi",
+      "name": "Yindjibarndi",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 432,
+      "countryId": 333,
+      "country": "Karajarri",
+      "name": "Karajarri",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 433,
+      "countryId": 334,
+      "country": "Darumbal",
+      "name": "Darumbal",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 434,
+      "countryId": 335,
+      "country": "Boonwurrung",
+      "name": "Boonwurrung",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 435,
+      "countryId": 336,
+      "country": "Yanda",
+      "name": "Yanda",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 436,
+      "countryId": 337,
+      "country": "Gugu-Badhun",
+      "name": "Gugu-Badhun",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 437,
+      "countryId": 338,
+      "country": "Wudjari",
+      "name": "Wudjari",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 438,
+      "countryId": 339,
+      "country": "Bilinara",
+      "name": "Bilinara",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 439,
+      "countryId": 340,
+      "country": "Tjerratj",
+      "name": "Tjerratj",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 440,
+      "countryId": 341,
+      "country": "Biripi",
+      "name": "Biripi",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 441,
+      "countryId": 342,
+      "country": "Karenggapa",
+      "name": "Karenggapa",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 442,
+      "countryId": 343,
+      "country": "Gungabula",
+      "name": "Gungabula",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 443,
+      "countryId": 344,
+      "country": "Kaantju",
+      "name": "Kaantju",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 444,
+      "countryId": 345,
+      "country": "Wiradjuri",
+      "name": "Wiradjuri",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 445,
+      "countryId": 346,
+      "country": "Wulgurukaba",
+      "name": "Wulgurukaba",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 446,
+      "countryId": 347,
+      "country": "Ngamini",
+      "name": "Ngamini",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 447,
+      "countryId": 348,
+      "country": "Giraiwurung",
+      "name": "Giraiwurung",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 448,
+      "countryId": 349,
+      "country": "Kuuku-ya’u",
+      "name": "Kuuku-ya’u",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 449,
+      "countryId": 350,
+      "country": "Mardu",
+      "name": "Mardu",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 450,
+      "countryId": 351,
+      "country": "Goreng",
+      "name": "Goreng",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 451,
+      "countryId": 352,
+      "country": "Gunwinggu",
+      "name": "Gunwinggu",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 452,
+      "countryId": 353,
+      "country": "Yinggarda",
+      "name": "Yinggarda",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 453,
+      "countryId": 354,
+      "country": "Yidinjdji",
+      "name": "Yidinjdji",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 454,
+      "countryId": 355,
+      "country": "Arrernte",
+      "name": "Arrernte",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 455,
+      "countryId": 356,
+      "country": "Yadhaigana",
+      "name": "Yadhaigana",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 456,
+      "countryId": 357,
+      "country": "Peramangk",
+      "name": "Peramangk",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 457,
+      "countryId": 358,
+      "country": "Wangkamana",
+      "name": "Wangkamana",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 458,
+      "countryId": 359,
+      "country": "Konbudj",
+      "name": "Konbudj",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 459,
+      "countryId": 360,
+      "country": "Gayiri",
+      "name": "Gayiri",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 460,
+      "countryId": 361,
+      "country": "Dhirari",
+      "name": "Dhirari",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 461,
+      "countryId": 362,
+      "country": "Ngaanyatjarra",
+      "name": "Ngaanyatjarra",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 462,
+      "countryId": 363,
+      "country": "Yuwi",
+      "name": "Yuwi",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 463,
+      "countryId": 364,
+      "country": "Ngarinyin",
+      "name": "Ngarinyin",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 464,
+      "countryId": 365,
+      "country": "Turrbal",
+      "name": "Turrbal",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 465,
+      "countryId": 366,
+      "country": "Kija",
+      "name": "Kija",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 466,
+      "countryId": 367,
+      "country": "Wagiman",
+      "name": "Wagiman",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 467,
+      "countryId": 368,
+      "country": "Yupangathi",
+      "name": "Yupangathi",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 468,
+      "countryId": 369,
+      "country": "Ngombur",
+      "name": "Ngombur",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 469,
+      "countryId": 370,
+      "country": "Alyawarre",
+      "name": "Alyawarre",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 470,
+      "countryId": 371,
+      "country": "Djabuganjdji",
+      "name": "Djabuganjdji",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 471,
+      "countryId": 372,
+      "country": "Geawegal",
+      "name": "Geawegal",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 472,
+      "countryId": 373,
+      "country": "Ngandji",
+      "name": "Ngandji",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 473,
+      "countryId": 374,
+      "country": "Wongaibon",
+      "name": "Wongaibon",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 474,
+      "countryId": 375,
+      "country": "Kooma",
+      "name": "Kooma",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 475,
+      "countryId": 376,
+      "country": "Anguthimri",
+      "name": "Anguthimri",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 476,
+      "countryId": 377,
+      "country": "Kunja",
+      "name": "Kunja",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 477,
+      "countryId": 378,
+      "country": "Iwaidja",
+      "name": "Iwaidja",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 478,
+      "countryId": 379,
+      "country": "Andyamathanha",
+      "name": "Andyamathanha",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 479,
+      "countryId": 380,
+      "country": "Mbukarla",
+      "name": "Mbukarla",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 480,
+      "countryId": 381,
+      "country": "Warriyangga",
+      "name": "Warriyangga",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 481,
+      "countryId": 382,
+      "country": "Yanga",
+      "name": "Yanga",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 482,
+      "countryId": 383,
+      "country": "Giya",
+      "name": "Giya",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 483,
+      "countryId": 384,
+      "country": "Gagudju",
+      "name": "Gagudju",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 484,
+      "countryId": 385,
+      "country": "Ngarrindjeri",
+      "name": "Ngarrindjeri",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 485,
+      "countryId": 386,
+      "country": "Bardi",
+      "name": "Bardi",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 486,
+      "countryId": 387,
+      "country": "Maung",
+      "name": "Maung",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 487,
+      "countryId": 388,
+      "country": "Nyamal",
+      "name": "Nyamal",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 488,
+      "countryId": 389,
+      "country": "Yarluyandi",
+      "name": "Yarluyandi",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 489,
+      "countryId": 390,
+      "country": "Yuru",
+      "name": "Yuru",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 490,
+      "countryId": 391,
+      "country": "Marringarr",
+      "name": "Marringarr",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 491,
+      "countryId": 392,
+      "country": "Wuli-wuli",
+      "name": "Wuli-wuli",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 492,
+      "countryId": 393,
+      "country": "Wadi Wadi",
+      "name": "Wadi Wadi",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 493,
+      "countryId": 394,
+      "country": "Bibbulman",
+      "name": "Bibbulman",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 494,
+      "countryId": 395,
+      "country": "Yambina",
+      "name": "Yambina",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 495,
+      "countryId": 396,
+      "country": "Gananggalinda",
+      "name": "Gananggalinda",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 496,
+      "countryId": 397,
+      "country": "Gamberre",
+      "name": "Gamberre",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 497,
+      "countryId": 398,
+      "country": "Ngatatjara",
+      "name": "Ngatatjara",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 498,
+      "countryId": 399,
+      "country": "Wawula",
+      "name": "Wawula",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 499,
+      "countryId": 400,
+      "country": "Nyangumarda",
+      "name": "Nyangumarda",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 500,
+      "countryId": 401,
+      "country": "Warluwarra",
+      "name": "Warluwarra",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 501,
+      "countryId": 402,
+      "country": "Mayi-Yapi",
+      "name": "Mayi-Yapi",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 502,
+      "countryId": 403,
+      "country": "Biri",
+      "name": "Biri",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 503,
+      "countryId": 404,
+      "country": "Kamilaroi",
+      "name": "Kamilaroi",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 504,
+      "countryId": 405,
+      "country": "Agwarmin",
+      "name": "Agwarmin",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 505,
+      "countryId": 406,
+      "country": "Yuin",
+      "name": "Yuin",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 506,
+      "countryId": 407,
+      "country": "Yangga",
+      "name": "Yangga",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 507,
+      "countryId": 408,
+      "country": "Bigambul",
+      "name": "Bigambul",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 508,
+      "countryId": 409,
+      "country": "Alawa",
+      "name": "Alawa",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 509,
+      "countryId": 410,
+      "country": "Gunditjmara",
+      "name": "Gunditjmara",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 510,
+      "countryId": 411,
+      "country": "Waveroo",
+      "name": "Waveroo",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 511,
+      "countryId": 412,
+      "country": "Wemba Wemba",
+      "name": "Wemba Wemba",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 512,
+      "countryId": 413,
+      "country": "Yangman",
+      "name": "Yangman",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 513,
+      "countryId": 414,
+      "country": "Barunggam",
+      "name": "Barunggam",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 514,
+      "countryId": 415,
+      "country": "Wirangu",
+      "name": "Wirangu",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 515,
+      "countryId": 416,
+      "country": "Bayali",
+      "name": "Bayali",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 516,
+      "countryId": 417,
+      "country": "Ngawun",
+      "name": "Ngawun",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 517,
+      "countryId": 418,
+      "country": "Kwini",
+      "name": "Kwini",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 518,
+      "countryId": 419,
+      "country": "Baradha",
+      "name": "Baradha",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 519,
+      "countryId": 420,
+      "country": "Budjari",
+      "name": "Budjari",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 520,
+      "countryId": 421,
+      "country": "Dieri",
+      "name": "Dieri",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 521,
+      "countryId": 422,
+      "country": "Wik",
+      "name": "Wik",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 522,
+      "countryId": 423,
+      "country": "Mutumui",
+      "name": "Mutumui",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 523,
+      "countryId": 424,
+      "country": "Tjungundji",
+      "name": "Tjungundji",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 524,
+      "countryId": 425,
+      "country": "Jardwadjali",
+      "name": "Jardwadjali",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 525,
+      "countryId": 426,
+      "country": "Luthigh",
+      "name": "Luthigh",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 526,
+      "countryId": 427,
+      "country": "Guugu-Yimidhirr",
+      "name": "Guugu-Yimidhirr",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 527,
+      "countryId": 428,
+      "country": "Walangama",
+      "name": "Walangama",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 528,
+      "countryId": 429,
+      "country": "Anggamudi",
+      "name": "Anggamudi",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 529,
+      "countryId": 430,
+      "country": "Larrakia",
+      "name": "Larrakia",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 530,
+      "countryId": 431,
+      "country": "Pitta-Pitta",
+      "name": "Pitta-Pitta",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 531,
+      "countryId": 432,
+      "country": "Ngarabal",
+      "name": "Ngarabal",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 532,
+      "countryId": 433,
+      "country": "Amangu",
+      "name": "Amangu",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 533,
+      "countryId": 434,
+      "country": "Djargurdwurung",
+      "name": "Djargurdwurung",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 534,
+      "countryId": 435,
+      "country": "Yanyuwa",
+      "name": "Yanyuwa",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 535,
+      "countryId": 436,
+      "country": "Gungurugoni",
+      "name": "Gungurugoni",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 536,
+      "countryId": 437,
+      "country": "Barkindji",
+      "name": "Barkindji",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 537,
+      "countryId": 438,
+      "country": "Gulidjan",
+      "name": "Gulidjan",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 538,
+      "countryId": 439,
+      "country": "Ngadjuri",
+      "name": "Ngadjuri",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 539,
+      "countryId": 440,
+      "country": "Ngatjumay",
+      "name": "Ngatjumay",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 540,
+      "countryId": 441,
+      "country": "Ngaliwuru",
+      "name": "Ngaliwuru",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 541,
+      "countryId": 442,
+      "country": "Thalanyji",
+      "name": "Thalanyji",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 542,
+      "countryId": 443,
+      "country": "Woolna",
+      "name": "Woolna",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 543,
+      "countryId": 444,
+      "country": "Rembarnga",
+      "name": "Rembarnga",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 544,
+      "countryId": 445,
+      "country": "Murrinh-patha",
+      "name": "Murrinh-patha",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 545,
+      "countryId": 446,
+      "country": "Pitjantjatjara",
+      "name": "Pitjantjatjara",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 546,
+      "countryId": 447,
+      "country": "Yandruwandha",
+      "name": "Yandruwandha",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 547,
+      "countryId": 448,
+      "country": "Yugambeh",
+      "name": "Yugambeh",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 548,
+      "countryId": 449,
+      "country": "Lamalama",
+      "name": "Lamalama",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 549,
+      "countryId": 450,
+      "country": "Wardandi",
+      "name": "Wardandi",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 550,
+      "countryId": 451,
+      "country": "Amarak",
+      "name": "Amarak",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 551,
+      "countryId": 452,
+      "country": "Umida",
+      "name": "Umida",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 552,
+      "countryId": 453,
+      "country": "Kundjey’mi",
+      "name": "Kundjey’mi",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 553,
+      "countryId": 454,
+      "country": "Kurnai",
+      "name": "Kurnai",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 554,
+      "countryId": 455,
+      "country": "Palyku",
+      "name": "Palyku",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 555,
+      "countryId": 456,
+      "country": "Watjarri",
+      "name": "Watjarri",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 556,
+      "countryId": 457,
+      "country": "Malyangaba",
+      "name": "Malyangaba",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 557,
+      "countryId": 458,
+      "country": "Kokowarra",
+      "name": "Kokowarra",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 558,
+      "countryId": 459,
+      "country": "Pirlatapa",
+      "name": "Pirlatapa",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 559,
+      "countryId": 460,
+      "country": "Ngarti",
+      "name": "Ngarti",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 560,
+      "countryId": 461,
+      "country": "Dharug",
+      "name": "Dharug",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 561,
+      "countryId": 462,
+      "country": "Wathaurong",
+      "name": "Wathaurong",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 562,
+      "countryId": 463,
+      "country": "Warwa",
+      "name": "Warwa",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 563,
+      "countryId": 464,
+      "country": "Kurtjar",
+      "name": "Kurtjar",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 564,
+      "countryId": 465,
+      "country": "Thul Garrie Waja (Bindal)",
+      "name": "Thul Garrie Waja (Bindal)",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 565,
+      "countryId": 466,
+      "country": "Dangbon",
+      "name": "Dangbon",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 566,
+      "countryId": 467,
+      "country": "Wardaman",
+      "name": "Wardaman",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 567,
+      "countryId": 468,
+      "country": "Kukatj",
+      "name": "Kukatj",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 568,
+      "countryId": 469,
+      "country": "Wiilman",
+      "name": "Wiilman",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 569,
+      "countryId": 470,
+      "country": "Yolngu",
+      "name": "Yolngu",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 570,
+      "countryId": 471,
+      "country": "Iningai",
+      "name": "Iningai",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 571,
+      "countryId": 472,
+      "country": "Warray",
+      "name": "Warray",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 572,
+      "countryId": 473,
+      "country": "Wuthathi",
+      "name": "Wuthathi",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 573,
+      "countryId": 474,
+      "country": "Kukatja",
+      "name": "Kukatja",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 574,
+      "countryId": 475,
+      "country": "Mingin",
+      "name": "Mingin",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 575,
+      "countryId": 476,
+      "country": "Wiljali",
+      "name": "Wiljali",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 576,
+      "countryId": 477,
+      "country": "Jurruru",
+      "name": "Jurruru",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 577,
+      "countryId": 478,
+      "country": "Latje Latje",
+      "name": "Latje Latje",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 578,
+      "countryId": 479,
+      "country": "Gundungurra",
+      "name": "Gundungurra",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 579,
+      "countryId": 480,
+      "country": "Bidwell",
+      "name": "Bidwell",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 580,
+      "countryId": 481,
+      "country": "Wangkangurru",
+      "name": "Wangkangurru",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 581,
+      "countryId": 482,
+      "country": "Purduna",
+      "name": "Purduna",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 582,
+      "countryId": 483,
+      "country": "Djirbalngan",
+      "name": "Djirbalngan",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 583,
+      "countryId": 484,
+      "country": "Koko-bera",
+      "name": "Koko-bera",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 584,
+      "countryId": 485,
+      "country": "Yagalingu",
+      "name": "Yagalingu",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 585,
+      "countryId": 486,
+      "country": "Ngargad",
+      "name": "Ngargad",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 586,
+      "countryId": 487,
+      "country": "Guwinmal",
+      "name": "Guwinmal",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 587,
+      "countryId": 488,
+      "country": "Tharawal",
+      "name": "Tharawal",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 588,
+      "countryId": 489,
+      "country": "Pintupi",
+      "name": "Pintupi",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 589,
+      "countryId": 490,
+      "country": "Miwa",
+      "name": "Miwa",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 590,
+      "countryId": 491,
+      "country": "Banjima",
+      "name": "Banjima",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 591,
+      "countryId": 492,
+      "country": "Kuwema",
+      "name": "Kuwema",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 592,
+      "countryId": 493,
+      "country": "Gurindji",
+      "name": "Gurindji",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 593,
+      "countryId": 494,
+      "country": "Bakanh",
+      "name": "Bakanh",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 594,
+      "countryId": 495,
+      "country": "Takalak",
+      "name": "Takalak",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 595,
+      "countryId": 496,
+      "country": "Anmatyerre",
+      "name": "Anmatyerre",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 596,
+      "countryId": 497,
+      "country": "Marrithiyel",
+      "name": "Marrithiyel",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 597,
+      "countryId": 498,
+      "country": "Malak malak",
+      "name": "Malak malak",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 598,
+      "countryId": 499,
+      "country": "Bidjara",
+      "name": "Bidjara",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 599,
+      "countryId": 500,
+      "country": "Burarra",
+      "name": "Burarra",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 600,
+      "countryId": 501,
+      "country": "Unggumi",
+      "name": "Unggumi",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 601,
+      "countryId": 502,
+      "country": "Tjalkanti",
+      "name": "Tjalkanti",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 602,
+      "countryId": 503,
+      "country": "Ngumbarl",
+      "name": "Ngumbarl",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 603,
+      "countryId": 504,
+      "country": "Nhanta",
+      "name": "Nhanta",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 604,
+      "countryId": 505,
+      "country": "Darkinung",
+      "name": "Darkinung",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 605,
+      "countryId": 506,
+      "country": "Kullilla",
+      "name": "Kullilla",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 606,
+      "countryId": 507,
+      "country": "Buandig",
+      "name": "Buandig",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 607,
+      "countryId": 508,
+      "country": "Koknar",
+      "name": "Koknar",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 608,
+      "countryId": 509,
+      "country": "Ngarla",
+      "name": "Ngarla",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 609,
+      "countryId": 510,
+      "country": "Jaminjung",
+      "name": "Jaminjung",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 610,
+      "countryId": 511,
+      "country": "Ballardong",
+      "name": "Ballardong",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 611,
+      "countryId": 512,
+      "country": "Umbindhamu",
+      "name": "Umbindhamu",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 612,
+      "countryId": 513,
+      "country": "Ngandi",
+      "name": "Ngandi",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 613,
+      "countryId": 514,
+      "country": "Kuuku-yani",
+      "name": "Kuuku-yani",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 614,
+      "countryId": 515,
+      "country": "Nyawaygi",
+      "name": "Nyawaygi",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 615,
+      "countryId": 516,
+      "country": "Miyan",
+      "name": "Miyan",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 616,
+      "countryId": 517,
+      "country": "Yulparitja",
+      "name": "Yulparitja",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 617,
+      "countryId": 518,
+      "country": "Garingbal",
+      "name": "Garingbal",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 618,
+      "countryId": 519,
+      "country": "Baraba Baraba",
+      "name": "Baraba Baraba",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 619,
+      "countryId": 520,
+      "country": "Kuthant",
+      "name": "Kuthant",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 620,
+      "countryId": 521,
+      "country": "Wonnarua",
+      "name": "Wonnarua",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 621,
+      "countryId": 522,
+      "country": "Wuningangk",
+      "name": "Wuningangk",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 622,
+      "countryId": 523,
+      "country": "Danggali",
+      "name": "Danggali",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 623,
+      "countryId": 524,
+      "country": "Barranbinya",
+      "name": "Barranbinya",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 624,
+      "countryId": 525,
+      "country": "Ngan’giwumirri",
+      "name": "Ngan’giwumirri",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 625,
+      "countryId": 526,
+      "country": "Awabakal",
+      "name": "Awabakal",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 626,
+      "countryId": 527,
+      "country": "Pinjarup",
+      "name": "Pinjarup",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 627,
+      "countryId": 528,
+      "country": "Guwa",
+      "name": "Guwa",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 628,
+      "countryId": 529,
+      "country": "Nyanganyatjara",
+      "name": "Nyanganyatjara",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 629,
+      "countryId": 530,
+      "country": "Australian aboriginal hunter-gatherers",
+      "name": "Australian aboriginal hunter-gatherers",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 630,
+      "countryId": 531,
+      "country": "İsveç Krallığı",
+      "name": "Svealand (Stockholm)",
+      "capital": "Stockholm",
+      "color": "#4d7890"
+    },
+    {
+      "id": 631,
+      "countryId": 531,
+      "country": "İsveç Krallığı",
+      "name": "Götaland",
+      "capital": "Göteborg",
+      "color": "#4e7992"
+    },
+    {
+      "id": 632,
+      "countryId": 531,
+      "country": "İsveç Krallığı",
+      "name": "Norrland",
+      "capital": "Umeå",
+      "color": "#4f7b94"
+    },
+    {
+      "id": 633,
+      "countryId": 531,
+      "country": "İsveç Krallığı",
+      "name": "Finlandiya (Turku)",
+      "capital": "Turku",
+      "color": "#517d96"
+    },
+    {
+      "id": 634,
+      "countryId": 531,
+      "country": "İsveç Krallığı",
+      "name": "Ostrobotniya",
+      "capital": "Oulu",
+      "color": "#4f7b94"
+    },
+    {
+      "id": 635,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "İngriya (St. Petersburg)",
+      "capital": "St. Petersburg",
+      "color": "#496c4d"
+    },
+    {
+      "id": 636,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Moskova Guberniyası",
+      "capital": "Moskova",
+      "color": "#4a6d4e"
+    },
+    {
+      "id": 637,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Kiev Guberniyası",
+      "capital": "Kiev",
+      "color": "#4d7251"
+    },
+    {
+      "id": 638,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Novgorod",
+      "capital": "Novgorod",
+      "color": "#4b6f4f"
+    },
+    {
+      "id": 639,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Kırım (Taurida)",
+      "capital": "Bahçesaray",
+      "color": "#496c4d"
+    },
+    {
+      "id": 640,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Novorossiya",
+      "capital": "Herson",
+      "color": "#47684b"
+    },
+    {
+      "id": 641,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Harkov (Sloboda)",
+      "capital": "Harkov",
+      "color": "#4c7050"
+    },
+    {
+      "id": 642,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Voronej",
+      "capital": "Voronej",
+      "color": "#496c4d"
+    },
+    {
+      "id": 643,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Kazan Guberniyası",
+      "capital": "Kazan",
+      "color": "#4a6d4e"
+    },
+    {
+      "id": 644,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Saratov",
+      "capital": "Saratov",
+      "color": "#4a6e4e"
+    },
+    {
+      "id": 645,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Astrahan",
+      "capital": "Astrahan",
+      "color": "#4a6d4e"
+    },
+    {
+      "id": 646,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Orenburg",
+      "capital": "Orenburg",
+      "color": "#4e7352"
+    },
+    {
+      "id": 647,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Perm / Ural",
+      "capital": "Perm",
+      "color": "#4e7352"
+    },
+    {
+      "id": 648,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Arhangelsk",
+      "capital": "Arhangelsk",
+      "color": "#517755"
+    },
+    {
+      "id": 649,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Baltık (Riga)",
+      "capital": "Riga",
+      "color": "#507654"
+    },
+    {
+      "id": 650,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Batı Sibirya",
+      "capital": "Tobolsk",
+      "color": "#4d7251"
+    },
+    {
+      "id": 651,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Tomsk",
+      "capital": "Tomsk",
+      "color": "#4e7352"
+    },
+    {
+      "id": 652,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Irkutsk",
+      "capital": "Irkutsk",
+      "color": "#46684a"
+    },
+    {
+      "id": 653,
+      "countryId": 532,
+      "country": "Rus İmparatorluğu",
+      "name": "Yakutsk",
+      "capital": "Yakutsk",
+      "color": "#507654"
+    },
+    {
+      "id": 654,
+      "countryId": 533,
+      "country": "Lombardy",
+      "name": "Lombardy",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 655,
+      "countryId": 534,
+      "country": "Danimarka-Norveç",
+      "name": "Zeland (Kopenhag)",
+      "capital": "Kopenhag",
+      "color": "#894a48"
+    },
+    {
+      "id": 656,
+      "countryId": 534,
+      "country": "Danimarka-Norveç",
+      "name": "Yutland",
+      "capital": "Aarhus",
+      "color": "#924f4d"
+    },
+    {
+      "id": 657,
+      "countryId": 534,
+      "country": "Danimarka-Norveç",
+      "name": "Doğu Norveç",
+      "capital": "Christiania",
+      "color": "#94504e"
+    },
+    {
+      "id": 658,
+      "countryId": 534,
+      "country": "Danimarka-Norveç",
+      "name": "Batı Norveç",
+      "capital": "Bergen",
+      "color": "#834745"
+    },
+    {
+      "id": 659,
+      "countryId": 534,
+      "country": "Danimarka-Norveç",
+      "name": "Kuzey Norveç",
+      "capital": "Trondheim",
+      "color": "#904e4b"
+    },
+    {
+      "id": 660,
+      "countryId": 535,
+      "country": "Bhutan",
+      "name": "Bhutan",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 661,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Zhili (Pekin)",
+      "capital": "Pekin",
+      "color": "#b59147"
+    },
+    {
+      "id": 662,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Mançurya (Mukden)",
+      "capital": "Mukden",
+      "color": "#c8a04d"
+    },
+    {
+      "id": 663,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Jiangsu (Nankin)",
+      "capital": "Nankin",
+      "color": "#b59147"
+    },
+    {
+      "id": 664,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Zhejiang",
+      "capital": "Hangzhou",
+      "color": "#c9a14e"
+    },
+    {
+      "id": 665,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Guangdong (Kanton)",
+      "capital": "Kanton",
+      "color": "#c8a04d"
+    },
+    {
+      "id": 666,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Sichuan",
+      "capital": "Chengdu",
+      "color": "#b79347"
+    },
+    {
+      "id": 667,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Shaanxi (Xi'an)",
+      "capital": "Xi'an",
+      "color": "#b49146"
+    },
+    {
+      "id": 668,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Shandong",
+      "capital": "Jinan",
+      "color": "#c29b4b"
+    },
+    {
+      "id": 669,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Hunan / Hubei",
+      "capital": "Wuchang",
+      "color": "#c19a4b"
+    },
+    {
+      "id": 670,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Yunnan",
+      "capital": "Kunming",
+      "color": "#b99448"
+    },
+    {
+      "id": 671,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Moğolistan",
+      "capital": "Urga",
+      "color": "#bb9549"
+    },
+    {
+      "id": 672,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "Sincan (Doğu Türkistan)",
+      "capital": "Kaşgar",
+      "color": "#bd9749"
+    },
+    {
+      "id": 673,
+      "countryId": 536,
+      "country": "Qing Hanedanı",
+      "name": "İli / Çungarya",
+      "capital": "Urumçi",
+      "color": "#c49d4c"
+    },
+    {
+      "id": 674,
+      "countryId": 537,
+      "country": "Korea",
+      "name": "Korea",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 675,
+      "countryId": 538,
+      "country": "Sind",
+      "name": "Sind",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 676,
+      "countryId": 539,
+      "country": "Oudh",
+      "name": "Oudh",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 677,
+      "countryId": 540,
+      "country": "Multan",
+      "name": "Multan",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 678,
+      "countryId": 541,
+      "country": "Lahore",
+      "name": "Lahore",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 679,
+      "countryId": 542,
+      "country": "Mahratta states",
+      "name": "Mahratta states",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 680,
+      "countryId": 543,
+      "country": "Cambodia",
+      "name": "Cambodia",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 681,
+      "countryId": 544,
+      "country": "Burma",
+      "name": "Burma",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 682,
+      "countryId": 545,
+      "country": "Rattanakosin Kingdom",
+      "name": "Rattanakosin Kingdom",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 683,
+      "countryId": 546,
+      "country": "Tuʻi Tonga Empire",
+      "name": "Tuʻi Tonga Empire",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 684,
+      "countryId": 547,
+      "country": "Hong Kong",
+      "name": "Hong Kong",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 685,
+      "countryId": 548,
+      "country": "Mayas",
+      "name": "Mayas",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 686,
+      "countryId": 549,
+      "country": "Navaho",
+      "name": "Navaho",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 687,
+      "countryId": 550,
+      "country": "Comanche",
+      "name": "Comanche",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 688,
+      "countryId": 551,
+      "country": "Yavapai",
+      "name": "Yavapai",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 689,
+      "countryId": 552,
+      "country": "Serano",
+      "name": "Serano",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 690,
+      "countryId": 553,
+      "country": "Riro",
+      "name": "Riro",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 691,
+      "countryId": 554,
+      "country": "Miwok",
+      "name": "Miwok",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 692,
+      "countryId": 555,
+      "country": "Kawahsu",
+      "name": "Kawahsu",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 693,
+      "countryId": 556,
+      "country": "Yokuts",
+      "name": "Yokuts",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 694,
+      "countryId": 557,
+      "country": "Shoshoni",
+      "name": "Shoshoni",
+      "capital": "",
+      "color": "#6e8288"
+    },
+    {
+      "id": 695,
+      "countryId": 558,
+      "country": "Pomo",
+      "name": "Pomo",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 696,
+      "countryId": 559,
+      "country": "Papago",
+      "name": "Papago",
+      "capital": "",
+      "color": "#a88e76"
+    },
+    {
+      "id": 697,
+      "countryId": 560,
+      "country": "Zuni",
+      "name": "Zuni",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 698,
+      "countryId": 561,
+      "country": "Mescalero",
+      "name": "Mescalero",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 699,
+      "countryId": 562,
+      "country": "Cahulia",
+      "name": "Cahulia",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 700,
+      "countryId": 563,
+      "country": "Walapai",
+      "name": "Walapai",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 701,
+      "countryId": 564,
+      "country": "Ute",
+      "name": "Ute",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 702,
+      "countryId": 565,
+      "country": "Modoc",
+      "name": "Modoc",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 703,
+      "countryId": 566,
+      "country": "Maiou",
+      "name": "Maiou",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 704,
+      "countryId": 567,
+      "country": "Northern Paiute",
+      "name": "Northern Paiute",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 705,
+      "countryId": 568,
+      "country": "Southern Paiute",
+      "name": "Southern Paiute",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 706,
+      "countryId": 569,
+      "country": "Havasupai",
+      "name": "Havasupai",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 707,
+      "countryId": 570,
+      "country": "Pima",
+      "name": "Pima",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 708,
+      "countryId": 571,
+      "country": "Chiricahua",
+      "name": "Chiricahua",
+      "capital": "",
+      "color": "#8a8462"
+    },
+    {
+      "id": 709,
+      "countryId": 572,
+      "country": "Yuma",
+      "name": "Yuma",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 710,
+      "countryId": 573,
+      "country": "Costanoan",
+      "name": "Costanoan",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 711,
+      "countryId": 574,
+      "country": "Patwin",
+      "name": "Patwin",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 712,
+      "countryId": 575,
+      "country": "Pawnee",
+      "name": "Pawnee",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 713,
+      "countryId": 576,
+      "country": "Cheyenne",
+      "name": "Cheyenne",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 714,
+      "countryId": 577,
+      "country": "Wichita",
+      "name": "Wichita",
+      "capital": "",
+      "color": "#946c6c"
+    },
+    {
+      "id": 715,
+      "countryId": 578,
+      "country": "Illinois",
+      "name": "Illinois",
+      "capital": "",
+      "color": "#9a7a62"
+    },
+    {
+      "id": 716,
+      "countryId": 579,
+      "country": "Kiowa",
+      "name": "Kiowa",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 717,
+      "countryId": 580,
+      "country": "Crow",
+      "name": "Crow",
+      "capital": "",
+      "color": "#747a8c"
+    },
+    {
+      "id": 718,
+      "countryId": 581,
+      "country": "Arapaho",
+      "name": "Arapaho",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 719,
+      "countryId": 582,
+      "country": "Yankton",
+      "name": "Yankton",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 720,
+      "countryId": 583,
+      "country": "Assiniboin",
+      "name": "Assiniboin",
+      "capital": "",
+      "color": "#708a70"
+    },
+    {
+      "id": 721,
+      "countryId": 584,
+      "country": "Blackfoot",
+      "name": "Blackfoot",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 722,
+      "countryId": 585,
+      "country": "Gros Ventre",
+      "name": "Gros Ventre",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 723,
+      "countryId": 586,
+      "country": "Yankontai",
+      "name": "Yankontai",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 724,
+      "countryId": 587,
+      "country": "Missouri",
+      "name": "Missouri",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 725,
+      "countryId": 588,
+      "country": "Omaha",
+      "name": "Omaha",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 726,
+      "countryId": 589,
+      "country": "Ponca",
+      "name": "Ponca",
+      "capital": "",
+      "color": "#7c9086"
+    },
+    {
+      "id": 727,
+      "countryId": 590,
+      "country": "Teton",
+      "name": "Teton",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 728,
+      "countryId": 591,
+      "country": "Caddo",
+      "name": "Caddo",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 729,
+      "countryId": 592,
+      "country": "Kansa",
+      "name": "Kansa",
+      "capital": "",
+      "color": "#a69672"
+    },
+    {
+      "id": 730,
+      "countryId": 593,
+      "country": "Osage",
+      "name": "Osage",
+      "capital": "",
+      "color": "#928068"
+    },
+    {
+      "id": 731,
+      "countryId": 594,
+      "country": "Quapaw",
+      "name": "Quapaw",
+      "capital": "",
+      "color": "#a0866c"
+    },
+    {
+      "id": 732,
+      "countryId": 595,
+      "country": "Oto",
+      "name": "Oto",
+      "capital": "",
+      "color": "#767062"
+    },
+    {
+      "id": 733,
+      "countryId": 596,
+      "country": "Iowa",
+      "name": "Iowa",
+      "capital": "",
+      "color": "#7a6e84"
+    },
+    {
+      "id": 734,
+      "countryId": 597,
+      "country": "Florida (İspanya)",
+      "name": "Florida (İspanya)",
+      "capital": "",
+      "color": "#b88c44"
+    },
+    {
+      "id": 735,
+      "countryId": 598,
+      "country": "Spanish Guinea",
+      "name": "Spanish Guinea",
+      "capital": "",
+      "color": "#808a6c"
+    },
+    {
+      "id": 736,
+      "countryId": 599,
+      "country": "Tunica",
+      "name": "Tunica",
+      "capital": "",
+      "color": "#688676"
+    },
+    {
+      "id": 737,
+      "countryId": 600,
+      "country": "Kwakwaka'wakw",
+      "name": "Kwakwaka'wakw",
+      "capital": "",
+      "color": "#90767e"
+    },
+    {
+      "id": 738,
+      "countryId": 601,
+      "country": "Saint-Domingue",
+      "name": "Saint-Domingue",
+      "capital": "",
+      "color": "#708a70"
+    }
+  ]
+}
