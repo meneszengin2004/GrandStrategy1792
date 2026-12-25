@@ -625,7 +625,7 @@ public partial class VectorMapController : Node2D
 
             Color fallbackBg = _countryColorLookup.TryGetValue(country, out Color cBg) ? cBg : DesertBaseColor;
             Color bg = SampleBackgroundColorAt(anchor, fallbackBg);
-            var (ink, halo, _) = GetContrastPair(bg, isCountryCap ? 0.96f : 0.92f);
+            var (ink, halo, _) = GetContrastPair(bg, isCountryCap ? 0.98f : 0.95f);
 
             var cLbl = new Label
             {
@@ -867,6 +867,19 @@ public partial class VectorMapController : Node2D
             ApplyZoomDependentVisuals(z);
         }
 
+        var vpRect = GetViewport().GetVisibleRect();
+        Vector2 screenMouse = GetViewport().GetMousePosition();
+        if (!vpRect.HasPoint(screenMouse))
+        {
+            if (_hoveredGroup >= 0)
+            {
+                if (_hoveredGroup != _selectedGroup) SetGroupTint(_hoveredGroup, 0);
+                _hoveredGroup = -1;
+                UpdateStatusBar();
+            }
+            return;
+        }
+
         Vector2 mp = GetGlobalMousePosition();
         bool mouseMoved = float.IsNaN(_lastMouseWorld.X) || mp.DistanceSquaredTo(_lastMouseWorld) > 0.04f;
         if (mouseMoved)
@@ -961,11 +974,12 @@ public partial class VectorMapController : Node2D
             entry.Lbl.Position = new Vector2(entry.Anchor.X - minSz.X * 0.5f, targetCenterY - minSz.Y * 0.5f);
         }
 
-        // Kalın düz dağ şeritleri yaklaşınca (1.6x -> 3.0x) nazikçe kaybolur ki boya lekesi gibi görünmesin
+        // Dağ sırt şeritleri yalnızca uzak/orta zoom'da hafif görünür; yaklaşınca (1.15x -> 2.0x) tamamen temizlenir
         if (_mountainNode != null)
         {
-            float mAlpha = Mathf.Clamp(1.0f - (z - 1.5f) / 1.5f, 0.0f, 0.65f);
+            float mAlpha = Mathf.Clamp((1.0f - (z - 1.15f) / 0.85f) * 0.38f, 0.0f, 0.38f);
             _mountainNode.Modulate = new Color(1f, 1f, 1f, mAlpha);
+            _mountainNode.Visible = mAlpha > 0.01f;
         }
 
         bool showMinorCountries = z >= 1.18f;
@@ -1292,11 +1306,14 @@ public partial class CurvedAtlasLabel : Node2D
             totalWidth += perGap * (LabelText.Length - 1);
         }
 
+        // 4x yüksek çözünürlüklü MSDF çizim — hiçbir zoom seviyesinde bulanıklık/pikselleşme olmaz
+        const float overSample = 4.0f;
+        int drawFontSize = Mathf.Max(28, Mathf.RoundToInt(fontSize * overSample));
         float startDist = (totalLen - totalWidth) * 0.5f;
-        float ascent = Font.GetAscent(fontSize);
-        float descent = Font.GetDescent(fontSize);
+        float ascent = Font.GetAscent(drawFontSize);
+        float descent = Font.GetDescent(drawFontSize);
         float baselineOffsetY = (ascent - descent) * 0.5f;
-        int outlineSize = IsMajor ? Mathf.Clamp(fontSize / 8, 2, 3) : 2;
+        int outlineSize = IsMajor ? Mathf.Clamp(drawFontSize / 12, 4, 8) : Mathf.Clamp(drawFontSize / 14, 3, 6);
 
         float cursor = startDist;
         for (int i = 0; i < LabelText.Length; i++)
@@ -1307,14 +1324,14 @@ public partial class CurvedAtlasLabel : Node2D
 
             SampleSpine(cumLen, midDist, out Vector2 pos, out float angle);
 
-            DrawSetTransform(pos, angle, Vector2.One);
-            Vector2 drawPos = new(-adv * 0.5f, baselineOffsetY);
+            DrawSetTransform(pos, angle, new Vector2(1.0f / overSample, 1.0f / overSample));
+            Vector2 drawPos = new(-adv * 0.5f * overSample, baselineOffsetY);
 
             if (ch != ' ')
             {
                 if (HaloColor.A > 0.01f)
-                    Font.DrawCharOutline(GetCanvasItem(), drawPos, ch, fontSize, outlineSize, HaloColor);
-                Font.DrawChar(GetCanvasItem(), drawPos, ch, fontSize, InkColor);
+                    Font.DrawCharOutline(GetCanvasItem(), drawPos, ch, drawFontSize, outlineSize, HaloColor);
+                Font.DrawChar(GetCanvasItem(), drawPos, ch, drawFontSize, InkColor);
             }
 
             cursor += adv + tracking;
