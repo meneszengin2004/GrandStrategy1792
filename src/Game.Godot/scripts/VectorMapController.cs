@@ -58,6 +58,7 @@ public partial class VectorMapController : Node2D
         public bool IsCapital;
     }
     private readonly List<CityLabelEntry> _cityLabels = new();
+    private SoftMountainReliefNode? _mountainNode;
 
     private struct ProvinceEntry
     {
@@ -573,22 +574,34 @@ public partial class VectorMapController : Node2D
             _countryBorderLines.Add((shadow, cLine, major));
         }
 
-        // Daha dolgun gravür serif fontlar
+        // Yüksek keskinlikli MSDF gravür serif fontlar (4.68x–12x zoom'da bile sıfır bulanıklık!)
         var atlasCountryFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
-            FontWeight = 700
+            FontWeight = 700,
+            MultichannelSignedDistanceField = true,
+            MsdfPixelRange = 16,
+            MsdfSize = 48,
+            GenerateMipmaps = true
         };
         var atlasCityFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
             FontWeight = 600,
-            FontItalic = true
+            FontItalic = true,
+            MultichannelSignedDistanceField = true,
+            MsdfPixelRange = 16,
+            MsdfSize = 48,
+            GenerateMipmaps = true
         };
         var atlasCapFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
-            FontWeight = 700
+            FontWeight = 700,
+            MultichannelSignedDistanceField = true,
+            MsdfPixelRange = 16,
+            MsdfSize = 48,
+            GenerateMipmaps = true
         };
 
         // TÜM 155 başkent ve şehir — arka plan parlaklığına göre otomatik kontrast + rozet üstü temiz boşluk!
@@ -622,10 +635,10 @@ public partial class VectorMapController : Node2D
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             cLbl.AddThemeFontOverride("font", isCountryCap ? atlasCapFont : atlasCityFont);
-            cLbl.AddThemeFontSizeOverride("font_size", isCountryCap ? 11 : 9);
+            cLbl.AddThemeFontSizeOverride("font_size", isCountryCap ? 44 : 36);
             cLbl.AddThemeColorOverride("font_color", ink);
             cLbl.AddThemeColorOverride("font_outline_color", halo);
-            cLbl.AddThemeConstantOverride("outline_size", 2);
+            cLbl.AddThemeConstantOverride("outline_size", isCountryCap ? 6 : 5);
             cLbl.ResetSize();
             cLbl.PivotOffset = cLbl.GetMinimumSize() * 0.5f;
 
@@ -711,12 +724,15 @@ public partial class VectorMapController : Node2D
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             lbl.AddThemeFontOverride("font", atlasCityFont);
-            lbl.AddThemeFontSizeOverride("font_size", Mathf.Clamp(size - 1, 8, 11));
+            lbl.AddThemeFontSizeOverride("font_size", Mathf.Clamp((size - 1) * 4, 32, 44));
             lbl.AddThemeColorOverride("font_color", ink);
             lbl.AddThemeColorOverride("font_outline_color", halo);
-            lbl.AddThemeConstantOverride("outline_size", 2);
+            lbl.AddThemeConstantOverride("outline_size", 5);
             lbl.ResetSize();
-            lbl.Position = new Vector2(lx, ly) - lbl.GetMinimumSize() * 0.5f;
+            Vector2 mSz = lbl.GetMinimumSize();
+            lbl.PivotOffset = mSz * 0.5f;
+            lbl.Scale = new Vector2(0.25f, 0.25f);
+            lbl.Position = new Vector2(lx, ly) - mSz * 0.5f;
             _labelLayer.AddChild(lbl);
             _countryMinorLabels.Add(lbl);
         }
@@ -733,6 +749,7 @@ public partial class VectorMapController : Node2D
 
         // Tekrarlayan üçgen ikonlar kaldırıldı -> yumuşak yönlü gölge kabartma sırt şeritleri (22 dağ sırası)
         var node = new SoftMountainReliefNode();
+        _mountainNode = node;
         foreach (var rng in doc.RootElement.GetProperty("ranges").EnumerateArray())
         {
             float scale = rng.GetProperty("scale").GetSingle();
@@ -924,8 +941,8 @@ public partial class VectorMapController : Node2D
             m.Scale = new Vector2(mScale, mScale);
         }
 
-        // TÜM 155 şehir/başkent etiketi: madalyonun üstünde her zoom'da en az 7–9 ekran pikseli temiz boşluk!
-        float lblScale = Mathf.Clamp(1.0f / Mathf.Pow(z, 0.30f), 0.48f, 1.05f);
+        // TÜM 155 şehir/başkent etiketi: 4x yüksek çözünürlüklü MSDF, madalyon üstünde temiz boşlukla!
+        float lblScale = Mathf.Clamp(1.0f / Mathf.Pow(z, 0.45f), 0.30f, 1.05f) * 0.25f;
         foreach (var entry in _cityLabels)
         {
             bool vis = entry.IsCapital ? z >= 0.78f : z >= 1.15f;
@@ -937,11 +954,18 @@ public partial class VectorMapController : Node2D
             entry.Lbl.PivotOffset = minSz * 0.5f;
 
             float markerR = (entry.IsCapital ? 5.0f : 2.3f) * mScale;
-            float screenGapWorld = (entry.IsCapital ? 9.0f : 7.0f) / z;
+            float screenGapWorld = (entry.IsCapital ? 8.0f : 6.0f) / z;
             float visualHalfH = minSz.Y * 0.5f * lblScale;
 
             float targetCenterY = entry.Anchor.Y - markerR - screenGapWorld - visualHalfH;
             entry.Lbl.Position = new Vector2(entry.Anchor.X - minSz.X * 0.5f, targetCenterY - minSz.Y * 0.5f);
+        }
+
+        // Kalın düz dağ şeritleri yaklaşınca (1.6x -> 3.0x) nazikçe kaybolur ki boya lekesi gibi görünmesin
+        if (_mountainNode != null)
+        {
+            float mAlpha = Mathf.Clamp(1.0f - (z - 1.5f) / 1.5f, 0.0f, 0.65f);
+            _mountainNode.Modulate = new Color(1f, 1f, 1f, mAlpha);
         }
 
         bool showMinorCountries = z >= 1.18f;
@@ -1164,17 +1188,17 @@ public partial class SoftMountainReliefNode : Node2D
 
     public override void _Draw()
     {
-        var litOuter = new Color(0.965f, 0.933f, 0.859f, 0.065f);
-        var shadOuter = new Color(0.11f, 0.08f, 0.05f, 0.085f);
-        var shadInner = new Color(0.11f, 0.08f, 0.05f, 0.075f);
+        var litOuter = new Color(0.965f, 0.933f, 0.859f, 0.042f);
+        var shadOuter = new Color(0.11f, 0.08f, 0.05f, 0.050f);
+        var shadInner = new Color(0.11f, 0.08f, 0.05f, 0.040f);
 
         foreach (var (pts, scale) in Spines)
         {
             if (pts.Length < 2) continue;
 
             // Güneş sol-üstten (NW): aydınlık geniş sırt şeridi + sağ-alt yumuşak gölge katmanı
-            float wBroad = 13.5f * scale;
-            float wMid = 7.2f * scale;
+            float wBroad = 8.5f * scale;
+            float wMid = 4.2f * scale;
             float off = 3.2f * scale;
 
             var litPts = new Vector2[pts.Length];
