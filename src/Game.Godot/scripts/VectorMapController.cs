@@ -7,12 +7,14 @@ using System.Text.Json;
 namespace GrandStrategy.GodotClient;
 
 /// <summary>
-/// Victoria 3 kağıt harita (19. yüzyıl gravür atlas) vektör harita kontrolcüsü (v4 — Ultra Yüksek FPS):
-/// - Tek draw-call ArrayMesh suluboya iç kenar şeridi: 2500+ Line2D yerine tek GPU mesh ile
-///   sıfır okyanus taşması, sıfır köşe kırılması ve 60-144 FPS akıcılık.
-/// - Tek draw-call ArrayMesh + DrawMultilineColors resimsel (painterly) dağ kabartmaları.
-/// - 4 yönlü akıllı başkent/şehir ve küçük devlet etiket çakışma önleyici + gerçek font kutulu kavisli başlıklar.
-/// - Birleşik 19. yüzyıl koyu sepya taşbaskı tipografi + O(1) uzamsal ızgara + altın gravür seçim çerçevesi.
+/// Victoria 3 kağıt harita (19. yüzyıl gravür atlas) — Faz 1.6 Sonsuz Çözünürlüklü Hibrit GPU Mimarisi:
+/// - 1 Draw Call Okyanus (ocean_gpu.gdshader): Sığ kıta sahanlığı, 1px anti-aliased gravür kıyı çizgileri, deniz ızgarası.
+/// - 1 Draw Call Sonsuz Çözünürlüklü Vektör Kara + Vilayet Mesh'i (land_vector_gpu.gdshader):
+///   Tüm kıtalar ve 737 vilayet gerçek vektör üçgenleridir (12x zoom'da bile sıfır pikselleşme!),
+///   renkler 256x16 GPU LUT'tan, suluboya kenar geçişleri SDF Atlas'tan gelir.
+/// - 2 Draw Call GPU Vektör Sınır Mesh'i (border_ribbon.gdshader): Kıyılar, devlet sınırları ve zoom'a göre
+///   yumuşakça beliren iç vilayet sınırları her zoom seviyesinde jilet gibi keskin!
+/// - 2 Draw Call Resimsel Dağ Kabartmaları (ArrayMesh + DrawMultilineColors) + O(1) hover/seçim.
 /// </summary>
 public partial class VectorMapController : Node2D
 {
@@ -23,35 +25,36 @@ public partial class VectorMapController : Node2D
 
     private Node2D _oceanLayer = null!;
     private Node2D _nauticalOverlayLayer = null!;
-    private Node2D _coastShelfLayer = null!;
-    private Node2D _baseLandLayer = null!;
-    private Node2D _landLayer = null!;
-    private Node2D _watercolorBandLayer = null!;
-    private Node2D _innerCoastLayer = null!;
+    private Node2D _vectorLandLayer = null!;
     private Node2D _reliefLayer = null!;
     private Node2D _riverLayer = null!;
-    private Node2D _grainLayer = null!;
-    private Node2D _provinceBorderLayer = null!;
-    private Node2D _countryShadowLayer = null!;
-    private Node2D _countryBorderLayer = null!;
+    private Node2D _vectorBorderLayer = null!;
     private Node2D _selectionOutlineLayer = null!;
     private Node2D _cityLayer = null!;
     private Node2D _labelLayer = null!;
     private CanvasLayer _vignetteLayer = null!;
 
+    // Faz 1.6 GPU harita kaynakları
     private ShaderMaterial? _oceanMat;
+    private ShaderMaterial? _landVectorMat;
+    private ShaderMaterial? _mainBorderMat;
+    private ShaderMaterial? _provBorderMat;
+    private Image? _idImage;
+    private Image? _lutImage;
+    private ImageTexture? _lutTexture;
+    private int _idTexW;
+    private int _idTexH;
     private double _elapsed;
 
-    private readonly List<Line2D> _coastContourLines = new();
-    private readonly List<(Line2D Shadow, Line2D Ink)> _innerCoastLines = new();
+    // Hafif üst katmanlar
     private readonly List<(Line2D Halo, Line2D Line, int Tier)> _riverLines = new();
-    private readonly List<(Line2D Highlight, Line2D Ink)> _provinceBorderLines = new();
-    private readonly List<(Line2D Shadow, Line2D Line, bool Major)> _countryBorderLines = new();
-
     private readonly List<(CurvedAtlasLabel Node, int Priority)> _curvedLabels = new();
     private readonly List<MinorCountryLabelEntry> _countryMinorLabels = new();
     private readonly List<Node2D> _capitalMarkers = new();
     private readonly List<Node2D> _cityMarkers = new();
+    private readonly List<CityLabelEntry> _cityLabels = new();
+    private Node2D? _mountainContainer;
+    private ProvinceOutlineNode _selectionOutlineNode = null!;
 
     private struct MinorCountryLabelEntry
     {
@@ -65,40 +68,31 @@ public partial class VectorMapController : Node2D
         public Vector2 Anchor;
         public bool IsCapital;
     }
-    private readonly List<CityLabelEntry> _cityLabels = new();
-    private Node2D? _mountainContainer;
-    private ProvinceOutlineNode _selectionOutlineNode = null!;
 
-    private struct ProvinceEntry
+    private struct ProvinceMeta
     {
-        public Polygon2D Poly;
-        public Rect2 Bounds;
+        public int Id;
+        public int CountryId;
         public string Country;
         public string Name;
         public string Capital;
-        public Color BaseColor;
-        public int GroupId;
+        public Color RichColor;
+        public Color InteriorColor;
     }
 
-    private readonly List<ProvinceEntry> _provinces = new();
-    private readonly Dictionary<int, List<int>> _groupToIndices = new();
+    private readonly Dictionary<int, ProvinceMeta> _provById = new();
+    private readonly Dictionary<int, List<Vector2[]>> _provRingsById = new();
     private readonly Dictionary<string, Color> _countryColorLookup = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Color> _countryRichColorLookup = new(StringComparer.OrdinalIgnoreCase);
 
-    // O(1) uzamsal vilayet tarama ızgarası
-    private const int GridCols = 64;
-    private const int GridRows = 40;
-    private readonly List<int>?[,] _spatialGrid = new List<int>?[GridCols, GridRows];
-
-    private int _selectedGroup = -1;
-    private int _hoveredGroup = -1;
+    private int _selectedProvId = -1;
+    private int _hoveredProvId = -1;
     private string _hoveredCountry = "";
     private string _hoveredName = "";
     private string _hoveredCap = "";
 
     private float _worldW = 8000f;
     private float _worldH = 5000f;
-    private const float ArcticTopMargin = 280f;
+    private float _topMargin = 280f;
 
     // Kirli-durum (dirty tracking)
     private float _lastZoom = -1f;
@@ -107,111 +101,60 @@ public partial class VectorMapController : Node2D
     // 19. yüzyıl taşbaskı (lithography) / Victoria 3 kağıt harita zengin sınır renk paleti
     private static readonly Dictionary<string, Color> MajorPalette = new()
     {
-        ["Osmanlı İmparatorluğu"]     = new Color("a64c40"),
-        ["Avusturya / Kutsal Roma"]   = new Color("d4be84"),
-        ["Rus İmparatorluğu"]         = new Color("5f7e58"),
-        ["Fransa Krallığı"]           = new Color("56779c"),
-        ["Büyük Britanya"]            = new Color("ad5d63"),
-        ["İran (Kaçar)"]              = new Color("52867c"),
-        ["İspanya Krallığı"]          = new Color("c69c52"),
-        ["Portekiz Krallığı"]         = new Color("5a8468"),
-        ["Prusya Krallığı"]           = new Color("5d6c7d"),
-        ["Lehistan-Litvanya Birliği"] = new Color("926579"),
-        ["İsveç Krallığı"]            = new Color("60869e"),
-        ["Danimarka-Norveç"]          = new Color("9c5e5a"),
-        ["Hollanda (Birleşik Eyal.)"] = new Color("c2834e"),
-        ["Fas Sultanlığı"]            = new Color("b57e5e"),
-        ["ABD (1792)"]                = new Color("587c9e"),
-        ["Qing Hanedanı"]             = new Color("c6a054"),
-        ["Tokugawa Japonya"]          = new Color("b0706a"),
-        ["Maratha Konfederasyonu"]    = new Color("c68d56"),
+        ["Osmanlı İmparatorluğu"]     = new Color("b05245"),
+        ["Avusturya / Kutsal Roma"]   = new Color("d9c388"),
+        ["Rus İmparatorluğu"]         = new Color("65885e"),
+        ["Fransa Krallığı"]           = new Color("5c7fa6"),
+        ["Büyük Britanya"]            = new Color("b86268"),
+        ["İran (Kaçar)"]              = new Color("568f84"),
+        ["İspanya Krallığı"]          = new Color("cfa458"),
+        ["Portekiz Krallığı"]         = new Color("5e8d6f"),
+        ["Prusya Krallığı"]           = new Color("647587"),
+        ["Lehistan-Litvanya Birliği"] = new Color("9c6c82"),
+        ["İsveç Krallığı"]            = new Color("668ea8"),
+        ["Danimarka-Norveç"]          = new Color("a6635e"),
+        ["Hollanda (Birleşik Eyal.)"] = new Color("cc8a52"),
+        ["Fas Sultanlığı"]            = new Color("bf8462"),
+        ["ABD (1792)"]                = new Color("5e84a8"),
+        ["Qing Hanedanı"]             = new Color("cfa85a"),
+        ["Tokugawa Japonya"]          = new Color("b87670"),
+        ["Maratha Konfederasyonu"]    = new Color("cf945c"),
     };
 
-    private static readonly Color HoverTintGold = new("dcb25e");
-    private static readonly Color ParchmentRef = new("dad0b6");
-    private static readonly Color DesertBaseColor = new("ddd3bc");
+    private static readonly Color ParchmentRef = new("e3dac4");
+    private static readonly Color DesertBaseColor = new("ddd4bc");
 
     // Kontrast etiket çiftleri — 19. yüzyıl taşbaskı koyu sepya mürekkep öncelikli
     private static readonly Color LightTextOnDark = new("f5ebd6");
     private static readonly Color DarkHaloOnDark = new(0.102f, 0.075f, 0.051f, 0.72f);
     private static readonly Color DarkTextOnLight = new("1c140d");
-    private static readonly Color LightHaloOnLight = new(0.968f, 0.935f, 0.858f, 0.62f);
+    private static readonly Color LightHaloOnLight = new(0.968f, 0.935f, 0.858f, 0.65f);
 
     private static Color ResolveRichCountryColor(string country, Color rawCol)
     {
         if (MajorPalette.TryGetValue(country, out Color curated))
             return curated;
-        return ToPaperWash(rawCol, 0.22f);
+        return ToPaperWash(rawCol, 0.18f);
     }
 
-    private static Color ResolveInteriorCountryColor(string country, Color rawCol)
-    {
-        Color rich = ResolveRichCountryColor(country, rawCol);
-        return rich.Lerp(ParchmentRef, 0.32f);
-    }
+    private static Color ResolveInteriorCountryColor(Color richCol)
+        => richCol.Lerp(ParchmentRef, 0.44f);
 
-    private static Color ToPaperWash(Color src, float parchmentMix = 0.30f)
+    private static Color ToPaperWash(Color src, float parchmentMix = 0.25f)
     {
         Color washed = src.Lerp(ParchmentRef, parchmentMix);
         float lum = washed.R * 0.299f + washed.G * 0.587f + washed.B * 0.114f;
-        return washed.Lerp(new Color(lum, lum * 0.965f, lum * 0.90f), 0.18f);
+        return washed.Lerp(new Color(lum, lum * 0.965f, lum * 0.90f), 0.16f);
     }
 
     private static float Luminance(Color c) => c.R * 0.299f + c.G * 0.587f + c.B * 0.114f;
 
     private static (Color Ink, Color Halo, bool IsDarkBg) GetContrastPair(Color bg, float inkAlpha = 0.94f)
     {
-        bool darkBg = Luminance(bg) < 0.38f;
+        bool darkBg = Luminance(bg) < 0.36f;
         if (darkBg)
             return (LightTextOnDark with { A = inkAlpha }, DarkHaloOnDark, true);
         return (DarkTextOnLight with { A = inkAlpha }, LightHaloOnLight, false);
-    }
-
-    private bool TrySampleProvinceAt(Vector2 pt, out ProvinceEntry hit)
-    {
-        hit = default;
-        if (_worldW <= 0f || _worldH <= 0f) return false;
-
-        int gx = Mathf.Clamp((int)(pt.X / _worldW * GridCols), 0, GridCols - 1);
-        int gy = Mathf.Clamp((int)(pt.Y / _worldH * GridRows), 0, GridRows - 1);
-        var cell = _spatialGrid[gx, gy];
-        if (cell == null) return false;
-
-        for (int i = cell.Count - 1; i >= 0; i--)
-        {
-            var p = _provinces[cell[i]];
-            if (!p.Bounds.HasPoint(pt)) continue;
-            if (Geometry2D.IsPointInPolygon(pt, p.Poly.Polygon))
-            {
-                hit = p;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private Color SampleBackgroundColorAt(Vector2 pt, Color fallback)
-    {
-        if (TrySampleProvinceAt(pt, out var hit))
-            return hit.BaseColor;
-        return fallback;
-    }
-
-    private void IndexProvinceInGrid(int provIndex, Rect2 bounds)
-    {
-        int x0 = Mathf.Clamp((int)(bounds.Position.X / _worldW * GridCols), 0, GridCols - 1);
-        int x1 = Mathf.Clamp((int)((bounds.Position.X + bounds.Size.X) / _worldW * GridCols), 0, GridCols - 1);
-        int y0 = Mathf.Clamp((int)(bounds.Position.Y / _worldH * GridRows), 0, GridRows - 1);
-        int y1 = Mathf.Clamp((int)((bounds.Position.Y + bounds.Size.Y) / _worldH * GridRows), 0, GridRows - 1);
-
-        for (int gx = x0; gx <= x1; gx++)
-        {
-            for (int gy = y0; gy <= y1; gy++)
-            {
-                _spatialGrid[gx, gy] ??= new List<int>(4);
-                _spatialGrid[gx, gy]!.Add(provIndex);
-            }
-        }
     }
 
     private static Vector2 ProjectMiller(float lonDeg, float latDeg, float worldW, float worldH)
@@ -229,43 +172,82 @@ public partial class VectorMapController : Node2D
         return 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * lat));
     }
 
+    private static Image? LoadLosslessPng(string resPath)
+    {
+        if (!Godot.FileAccess.FileExists(resPath))
+            return null;
+
+        byte[] bytes = Godot.FileAccess.GetFileAsBytes(resPath);
+        if (bytes == null || bytes.Length == 0)
+            return null;
+
+        var img = new Image();
+        Error err = img.LoadPngFromBuffer(bytes);
+        if (err != Error.Ok)
+        {
+            GD.PushError($"PNG yüklenemedi: {resPath} ({err})");
+            return null;
+        }
+        return img;
+    }
+
+    private int SampleProvinceIdAt(Vector2 worldPt)
+    {
+        if (_idImage == null || _idTexW <= 0 || _idTexH <= 0)
+            return 0;
+
+        float totalH = _worldH + _topMargin;
+        float u = worldPt.X / _worldW;
+        float v = (worldPt.Y + _topMargin) / totalH;
+        if (u < 0f || u >= 1f || v < 0f || v >= 1f)
+            return 0;
+
+        int px = Mathf.Clamp((int)(u * _idTexW), 0, _idTexW - 1);
+        int py = Mathf.Clamp((int)(v * _idTexH), 0, _idTexH - 1);
+        Color c = _idImage.GetPixel(px, py);
+        return c.R8 + (c.G8 << 8);
+    }
+
+    private Color SampleBackgroundColorAt(Vector2 pt, Color fallback)
+    {
+        int id = SampleProvinceIdAt(pt);
+        if (id >= 2 && _provById.TryGetValue(id, out var meta))
+            return meta.InteriorColor;
+        return fallback;
+    }
+
+    /// <summary>
+    /// Canlı oyun içi fetih veya harita modu değişimi için tek vilayetin GPU LUT rengini 0 ms'de günceller.
+    /// </summary>
+    public void SetProvinceRichColor(int provId, Color richColor)
+    {
+        if (_lutImage == null || _lutTexture == null || provId < 0 || provId >= 4096)
+            return;
+        _lutImage.SetPixel(provId % 256, provId / 256, richColor);
+        _lutTexture.Update(_lutImage);
+    }
+
     public override void _Ready()
     {
         _camera = GetNode<MapCamera>("MapCamera");
         _statusLabel = GetNode<Label>("HUD/InfoPanel/StatusLabel");
 
-        LoadWorldDimensions();
-
         _oceanLayer = new Node2D { Name = "OceanLayer" };
         _nauticalOverlayLayer = new Node2D { Name = "NauticalOverlayLayer" };
-        _coastShelfLayer = new Node2D { Name = "CoastShelfLayer" };
-        _baseLandLayer = new Node2D { Name = "BaseLandLayer" };
-        _landLayer = new Node2D { Name = "LandLayer" };
-        _watercolorBandLayer = new Node2D { Name = "WatercolorBandLayer" };
-        _innerCoastLayer = new Node2D { Name = "InnerCoastLayer" };
+        _vectorLandLayer = new Node2D { Name = "VectorLandLayer" };
         _reliefLayer = new Node2D { Name = "ReliefLayer" };
         _riverLayer = new Node2D { Name = "RiverLayer" };
-        _grainLayer = new Node2D { Name = "GrainLayer" };
-        _provinceBorderLayer = new Node2D { Name = "ProvinceBorderLayer" };
-        _countryShadowLayer = new Node2D { Name = "CountryShadowLayer" };
-        _countryBorderLayer = new Node2D { Name = "CountryBorderLayer" };
+        _vectorBorderLayer = new Node2D { Name = "VectorBorderLayer" };
         _selectionOutlineLayer = new Node2D { Name = "SelectionOutlineLayer" };
         _cityLayer = new Node2D { Name = "CityLayer" };
         _labelLayer = new Node2D { Name = "LabelLayer" };
 
         AddChild(_oceanLayer);
         AddChild(_nauticalOverlayLayer);
-        AddChild(_coastShelfLayer);
-        AddChild(_baseLandLayer);
-        AddChild(_landLayer);
-        AddChild(_watercolorBandLayer);
-        AddChild(_innerCoastLayer);
+        AddChild(_vectorLandLayer);
         AddChild(_reliefLayer);
         AddChild(_riverLayer);
-        AddChild(_grainLayer);
-        AddChild(_provinceBorderLayer);
-        AddChild(_countryShadowLayer);
-        AddChild(_countryBorderLayer);
+        AddChild(_vectorBorderLayer);
         AddChild(_selectionOutlineLayer);
         AddChild(_cityLayer);
         AddChild(_labelLayer);
@@ -273,17 +255,19 @@ public partial class VectorMapController : Node2D
         _selectionOutlineNode = new ProvinceOutlineNode();
         _selectionOutlineLayer.AddChild(_selectionOutlineNode);
 
-        BuildOcean();
-        BuildNauticalGuides();
-        BuildCoastEffects();
-        BuildBaseContinentsClean();
-        BuildProvincesWorld();
+        if (!InitGpuTexturesAndOcean())
+        {
+            _statusLabel.Text = "GPU harita dokuları bulunamadı! Önce 'python tools/bake_gpu_map.py' çalıştırın.";
+            return;
+        }
+
+        BuildCompassRoses();
+        BuildVectorLandBordersAndLabels();
         BuildMountains();
         BuildRivers();
-        BuildParchmentOverlay();
         BuildVignette();
 
-        _camera.SetWorldBounds(_worldW, _worldH, ArcticTopMargin);
+        _camera.SetWorldBounds(_worldW, _worldH, _topMargin);
         _camera.Position = new Vector2(_worldW * 0.585f, _worldH * 0.345f);
         _camera.Zoom = new Vector2(1.06f, 1.06f);
         _camera.ClampToBounds();
@@ -293,43 +277,100 @@ public partial class VectorMapController : Node2D
         UpdateStatusBar();
     }
 
-    private void LoadWorldDimensions()
+    private bool InitGpuTexturesAndOcean()
     {
-        const string path = "res://assets/map/world_1792_provinces.json";
-        if (!Godot.FileAccess.FileExists(path))
-            return;
+        const string metaPath = "res://assets/map/gpu/gpu_map_meta.json";
+        const string idPath   = "res://assets/map/gpu/province_id_map.png";
+        const string sdfPath  = "res://assets/map/gpu/map_sdf_atlas.png";
 
-        string json = Godot.FileAccess.GetFileAsString(path);
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
-        if (root.TryGetProperty("worldWidth", out var wEl))
-            _worldW = wEl.GetSingle();
-        if (root.TryGetProperty("worldHeight", out var hEl))
-            _worldH = hEl.GetSingle();
-    }
+        if (!Godot.FileAccess.FileExists(metaPath))
+            return false;
 
-    private void BuildOcean()
-    {
+        _idImage = LoadLosslessPng(idPath);
+        Image? sdfImage = LoadLosslessPng(sdfPath);
+        if (_idImage == null || sdfImage == null)
+            return false;
+
+        _idTexW = _idImage.GetWidth();
+        _idTexH = _idImage.GetHeight();
+
+        var sdfTex = ImageTexture.CreateFromImage(sdfImage);
+
+        _lutImage = Image.CreateEmpty(256, 16, false, Image.Format.Rgba8);
+        _lutImage.Fill(DesertBaseColor);
+
+        string metaJson = Godot.FileAccess.GetFileAsString(metaPath);
+        using (var doc = JsonDocument.Parse(metaJson))
+        {
+            var root = doc.RootElement;
+            if (root.TryGetProperty("worldWidth", out var wEl)) _worldW = wEl.GetSingle();
+            if (root.TryGetProperty("worldHeight", out var hEl)) _worldH = hEl.GetSingle();
+            if (root.TryGetProperty("topMargin", out var mEl)) _topMargin = mEl.GetSingle();
+
+            foreach (var p in root.GetProperty("provinces").EnumerateArray())
+            {
+                int id = p.GetProperty("id").GetInt32();
+                int countryId = p.GetProperty("countryId").GetInt32();
+                string country = p.GetProperty("country").GetString() ?? "";
+                string name = p.GetProperty("name").GetString() ?? "";
+                string capital = p.GetProperty("capital").GetString() ?? "";
+                Color rawCol = new Color(p.GetProperty("color").GetString() ?? "#8f8470");
+
+                Color richCol = ResolveRichCountryColor(country, rawCol);
+                Color interiorCol = ResolveInteriorCountryColor(richCol);
+
+                _provById[id] = new ProvinceMeta
+                {
+                    Id = id,
+                    CountryId = countryId,
+                    Country = country,
+                    Name = name,
+                    Capital = capital,
+                    RichColor = richCol,
+                    InteriorColor = interiorCol
+                };
+                _countryColorLookup.TryAdd(country, interiorCol);
+
+                if (id >= 0 && id < 4096)
+                    _lutImage.SetPixel(id % 256, id / 256, richCol);
+            }
+        }
+
+        _lutTexture = ImageTexture.CreateFromImage(_lutImage);
+
         var grainTex = GD.Load<Texture2D>("res://assets/map/parchment_grain.png");
-        var oceanShader = GD.Load<Shader>("res://shaders/ocean_bg.gdshader");
+
+        // 1. Okyanus (1 Draw Call)
+        var oceanShader = GD.Load<Shader>("res://shaders/ocean_gpu.gdshader");
         _oceanMat = new ShaderMaterial { Shader = oceanShader };
+        _oceanMat.SetShaderParameter("sdf_atlas_tex", sdfTex);
         _oceanMat.SetShaderParameter("grain_tex", grainTex);
 
-        var rect = new ColorRect
+        _oceanLayer.AddChild(new ColorRect
         {
-            Position = new Vector2(0f, -ArcticTopMargin),
-            Size = new Vector2(_worldW, _worldH + ArcticTopMargin),
+            Name = "OceanGpuRect",
+            Position = new Vector2(0f, -_topMargin),
+            Size = new Vector2(_worldW, _worldH + _topMargin),
             Material = _oceanMat,
             MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _oceanLayer.AddChild(rect);
+        });
+
+        // 2. Sonsuz çözünürlüklü vektör kara shader materyali (1 Draw Call için hazırla)
+        var landShader = GD.Load<Shader>("res://shaders/land_vector_gpu.gdshader");
+        _landVectorMat = new ShaderMaterial { Shader = landShader };
+        _landVectorMat.SetShaderParameter("sdf_atlas_tex", sdfTex);
+        _landVectorMat.SetShaderParameter("country_lut_tex", _lutTexture);
+        _landVectorMat.SetShaderParameter("grain_tex", grainTex);
+        _landVectorMat.SetShaderParameter("world_size", new Vector2(_worldW, _worldH));
+        _landVectorMat.SetShaderParameter("top_margin", _topMargin);
+        _landVectorMat.SetShaderParameter("hovered_id", -1);
+        _landVectorMat.SetShaderParameter("selected_id", -1);
+
+        return true;
     }
 
-    private void BuildNauticalGuides()
+    private void BuildCompassRoses()
     {
-        var grid = new NauticalGridNode(_worldW, _worldH, ArcticTopMargin);
-        _nauticalOverlayLayer.AddChild(grid);
-
         (float lon, float lat, float radius)[] roses =
         {
             (-36f,  32f, 128f),
@@ -348,241 +389,91 @@ public partial class VectorMapController : Node2D
         }
     }
 
-    private void BuildCoastEffects()
-    {
-        const string coastPath = "res://assets/map/coast_rings_1792.json";
-        if (!Godot.FileAccess.FileExists(coastPath))
-            return;
-
-        string json = Godot.FileAccess.GetFileAsString(coastPath);
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
-
-        var bandColors = new Dictionary<string, Color>
-        {
-            ["b5"] = new Color(0.36f, 0.46f, 0.48f, 0.050f),
-            ["b4"] = new Color(0.41f, 0.51f, 0.52f, 0.070f),
-            ["b3"] = new Color(0.48f, 0.56f, 0.56f, 0.095f),
-            ["b2"] = new Color(0.56f, 0.62f, 0.60f, 0.120f),
-            ["b1"] = new Color(0.66f, 0.69f, 0.63f, 0.160f),
-        };
-        var contourColors = new Dictionary<string, Color>
-        {
-            ["b5"] = new Color(0.85f, 0.82f, 0.73f, 0.075f),
-            ["b4"] = new Color(0.85f, 0.82f, 0.73f, 0.100f),
-            ["b3"] = new Color(0.87f, 0.84f, 0.75f, 0.135f),
-            ["b2"] = new Color(0.88f, 0.85f, 0.76f, 0.175f),
-            ["b1"] = new Color(0.18f, 0.14f, 0.10f, 0.220f),
-        };
-
-        foreach (var band in root.GetProperty("bands").EnumerateArray())
-        {
-            string id = band.GetProperty("id").GetString() ?? "b5";
-            var trisEl = band.GetProperty("tris");
-            int triCount = trisEl.GetArrayLength();
-            if (triCount > 0)
-            {
-                var verts = new Vector2[triCount * 3];
-                int vi = 0;
-                foreach (var t in trisEl.EnumerateArray())
-                {
-                    verts[vi++] = new Vector2(t[0].GetSingle(), t[1].GetSingle());
-                    verts[vi++] = new Vector2(t[2].GetSingle(), t[3].GetSingle());
-                    verts[vi++] = new Vector2(t[4].GetSingle(), t[5].GetSingle());
-                }
-
-                var arrays = new Godot.Collections.Array();
-                arrays.Resize((int)Mesh.ArrayType.Max);
-                arrays[(int)Mesh.ArrayType.Vertex] = verts;
-
-                var mesh = new ArrayMesh();
-                mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-
-                _coastShelfLayer.AddChild(new MeshInstance2D
-                {
-                    Mesh = mesh,
-                    Modulate = bandColors.GetValueOrDefault(id, new Color(0.41f, 0.51f, 0.52f, 0.075f))
-                });
-            }
-
-            if (contourColors.TryGetValue(id, out Color cCol))
-            {
-                foreach (var ring in band.GetProperty("contours").EnumerateArray())
-                {
-                    int len = ring.GetArrayLength();
-                    if (len < 3) continue;
-                    var pts = new Vector2[len];
-                    int k = 0;
-                    foreach (var pt in ring.EnumerateArray())
-                        pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
-
-                    var line = new Line2D
-                    {
-                        Points = pts,
-                        Closed = true,
-                        Width = 0.62f,
-                        DefaultColor = cCol,
-                        JointMode = Line2D.LineJointMode.Round,
-                        RoundPrecision = 3,
-                        Antialiased = true
-                    };
-                    _coastShelfLayer.AddChild(line);
-                    _coastContourLines.Add(line);
-                }
-            }
-        }
-
-        var innerShadowCol = new Color(0.11f, 0.08f, 0.05f, 0.16f);
-        var shorelineInkCol = new Color(0.14f, 0.10f, 0.07f, 0.72f);
-
-        foreach (var ring in root.GetProperty("coastLines").EnumerateArray())
-        {
-            int len = ring.GetArrayLength();
-            if (len < 3) continue;
-            var pts = new Vector2[len];
-            int k = 0;
-            foreach (var pt in ring.EnumerateArray())
-                pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
-
-            var shadow = new Line2D
-            {
-                Points = pts,
-                Closed = true,
-                Width = 3.0f,
-                DefaultColor = innerShadowCol,
-                JointMode = Line2D.LineJointMode.Round,
-                RoundPrecision = 3,
-                Antialiased = true
-            };
-            var ink = new Line2D
-            {
-                Points = pts,
-                Closed = true,
-                Width = 0.96f,
-                DefaultColor = shorelineInkCol,
-                JointMode = Line2D.LineJointMode.Round,
-                RoundPrecision = 3,
-                Antialiased = true
-            };
-            _innerCoastLayer.AddChild(shadow);
-            _innerCoastLayer.AddChild(ink);
-            _innerCoastLines.Add((shadow, ink));
-        }
-    }
-
-    private void BuildBaseContinentsClean()
-    {
-        const string basePath = "res://assets/map/base_land_vector.json";
-        if (!Godot.FileAccess.FileExists(basePath))
-            return;
-
-        string json = Godot.FileAccess.GetFileAsString(basePath);
-        using var doc = JsonDocument.Parse(json);
-
-        foreach (var ring in doc.RootElement.GetProperty("rings").EnumerateArray())
-        {
-            var pts = new Vector2[ring.GetArrayLength()];
-            int k = 0;
-            foreach (var pt in ring.EnumerateArray())
-                pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
-
-            if (pts.Length < 3) continue;
-
-            _baseLandLayer.AddChild(new Polygon2D
-            {
-                Polygon = pts,
-                Color = DesertBaseColor,
-                Antialiased = true
-            });
-        }
-    }
-
-    private void BuildProvincesWorld()
+    /// <summary>
+    /// 1. Tüm kıtaları ve 737 vilayeti TEK sonsuz çözünürlüklü GPU ArrayMesh'te üçgenler (1 Draw Call).
+    /// 2. Tüm kıyı, devlet ve vilayet sınırlarını 2 GPU Vektör Şerit Mesh'inde birleştirir (2 Draw Call).
+    /// 3. MSDF tipografi + akıllı başkent/şehir etiketlerini kurar.
+    /// </summary>
+    private void BuildVectorLandBordersAndLabels()
     {
         const string path = "res://assets/map/world_1792_provinces.json";
         if (!Godot.FileAccess.FileExists(path))
-        {
-            _statusLabel.Text = "Hata: world_1792_provinces.json bulunamadı.";
             return;
+
+        // --- A. SONSUZ ÇÖZÜNÜRLÜKLÜ VEKTÖR KARA & VİLAYET MESH'İ (1 DRAW CALL) ---
+        var landVerts = new List<Vector2>(262144);
+        var landUvs   = new List<Vector2>(262144);
+
+        // A1. Sahipsiz kıta toprakları (ID = 1)
+        const string basePath = "res://assets/map/base_land_vector.json";
+        if (Godot.FileAccess.FileExists(basePath))
+        {
+            string bJson = Godot.FileAccess.GetFileAsString(basePath);
+            using var bDoc = JsonDocument.Parse(bJson);
+            foreach (var ring in bDoc.RootElement.GetProperty("rings").EnumerateArray())
+            {
+                int len = ring.GetArrayLength();
+                if (len < 3) continue;
+                var pts = new Vector2[len];
+                int k = 0;
+                foreach (var pt in ring.EnumerateArray())
+                    pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
+
+                AppendTriangulatedRing(pts, 1, landVerts, landUvs);
+            }
         }
 
         string json = Godot.FileAccess.GetFileAsString(path);
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        _worldW = root.GetProperty("worldWidth").GetSingle();
-        _worldH = root.GetProperty("worldHeight").GetSingle();
 
-        var provHighlightCol = new Color(0.970f, 0.928f, 0.835f, 0.24f);
-        var provInkCol = new Color(0.115f, 0.082f, 0.052f, 0.48f);
-
-        var countryShadowCol = new Color(0.11f, 0.080f, 0.050f, 0.24f);
-        var countryBorderCol = new Color(0.11f, 0.080f, 0.050f, 0.90f);
-
-        int groupId = 0;
+        // A2. Tüm 737 vilayet (ID = 2..738) — tam vektör keskinliğinde!
+        int pid = 2;
         foreach (var p in root.GetProperty("provinces").EnumerateArray())
         {
-            string country = p.GetProperty("country").GetString() ?? "";
-            string name = p.GetProperty("name").GetString() ?? "";
-            string capital = p.GetProperty("capital").GetString() ?? "";
-            Color rawCol = new Color(p.GetProperty("color").GetString() ?? "#8f8470");
-            Color richCol = ResolveRichCountryColor(country, rawCol);
-            Color interiorCol = ResolveInteriorCountryColor(country, rawCol);
-
-            _countryRichColorLookup.TryAdd(country, richCol);
-            _countryColorLookup.TryAdd(country, interiorCol);
-
-            var list = new List<int>();
+            var rings = new List<Vector2[]>();
             foreach (var ring in p.GetProperty("rings").EnumerateArray())
             {
-                var pts = new Vector2[ring.GetArrayLength()];
-                float minX = float.MaxValue, minY = float.MaxValue;
-                float maxX = float.MinValue, maxY = float.MinValue;
+                int len = ring.GetArrayLength();
+                if (len < 3) continue;
+                var pts = new Vector2[len];
                 int k = 0;
                 foreach (var pt in ring.EnumerateArray())
-                {
-                    float px = pt[0].GetSingle();
-                    float py = pt[1].GetSingle();
-                    pts[k++] = new Vector2(px, py);
-                    if (px < minX) minX = px;
-                    if (py < minY) minY = py;
-                    if (px > maxX) maxX = px;
-                    if (py > maxY) maxY = py;
-                }
+                    pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
 
-                if (pts.Length < 3) continue;
-
-                var poly = new Polygon2D
-                {
-                    Polygon = pts,
-                    Color = interiorCol,
-                    Antialiased = true
-                };
-                _landLayer.AddChild(poly);
-
-                var bounds = new Rect2(minX, minY, maxX - minX, maxY - minY);
-                int idx = _provinces.Count;
-                _provinces.Add(new ProvinceEntry
-                {
-                    Poly = poly,
-                    Bounds = bounds,
-                    Country = country,
-                    Name = name,
-                    Capital = capital,
-                    BaseColor = interiorCol,
-                    GroupId = groupId
-                });
-                IndexProvinceInGrid(idx, bounds);
-                list.Add(idx);
+                rings.Add(pts);
+                AppendTriangulatedRing(pts, pid, landVerts, landUvs);
             }
-
-            if (list.Count > 0)
-            {
-                _groupToIndices[groupId] = list;
-                groupId++;
-            }
+            _provRingsById[pid] = rings;
+            pid++;
         }
 
-        // Çift tonlu organik iç vilayet sınırları
+        if (landVerts.Count >= 3 && _landVectorMat != null)
+        {
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = landVerts.ToArray();
+            arrays[(int)Mesh.ArrayType.TexUV]  = landUvs.ToArray();
+
+            var landMesh = new ArrayMesh();
+            landMesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+
+            _vectorLandLayer.AddChild(new MeshInstance2D
+            {
+                Name = "AllProvincesVectorMesh",
+                Mesh = landMesh,
+                Material = _landVectorMat
+            });
+        }
+
+        // --- B. JİLET GİBİ VEKTÖR SINIR ŞERİTLERİ (2 DRAW CALL: İÇ VİLAYET + KIYI/DEVLET) ---
+        var ribbonShader = GD.Load<Shader>("res://shaders/border_ribbon.gdshader");
+
+        // B1. İç vilayet sınırları (zoom'a göre yumuşakça belirir)
+        var pVerts = new List<Vector2>(65536);
+        var pUvs   = new List<Vector2>(65536);
+        var pCols  = new List<Color>(65536);
+
         if (root.TryGetProperty("internalBorders", out var internalBorders))
         {
             foreach (var ib in internalBorders.EnumerateArray())
@@ -596,104 +487,111 @@ public partial class VectorMapController : Node2D
                 foreach (var pt in ptsEl.EnumerateArray())
                     pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
 
-                var highlight = new Line2D
-                {
-                    Points = pts,
-                    Closed = false,
-                    Width = 1.55f,
-                    DefaultColor = provHighlightCol,
-                    JointMode = Line2D.LineJointMode.Round,
-                    BeginCapMode = Line2D.LineCapMode.Round,
-                    EndCapMode = Line2D.LineCapMode.Round,
-                    RoundPrecision = 3,
-                    Antialiased = true
-                };
-                var ink = new Line2D
-                {
-                    Points = pts,
-                    Closed = false,
-                    Width = 0.78f,
-                    DefaultColor = provInkCol,
-                    JointMode = Line2D.LineJointMode.Round,
-                    BeginCapMode = Line2D.LineCapMode.Round,
-                    EndCapMode = Line2D.LineCapMode.Round,
-                    RoundPrecision = 3,
-                    Antialiased = true
-                };
-                _provinceBorderLayer.AddChild(highlight);
-                _provinceBorderLayer.AddChild(ink);
-                _provinceBorderLines.Add((highlight, ink));
+                AppendRibbonPolyline(pts, false, 0.78f, 0.22f, 1.0f, pVerts, pUvs, pCols);
+                AppendRibbonPolyline(pts, false, 0.36f, 0.42f, 0.0f, pVerts, pUvs, pCols);
             }
         }
 
-        // Tüm suluboya iç kenar şeritlerini TEK bir GPU ArrayMesh'te topla (1 draw call!)
-        var wcVerts = new List<Vector2>(65536);
-        var wcCols = new List<Color>(65536);
-
-        foreach (var cb in root.GetProperty("countryBorders").EnumerateArray())
-        {
-            bool major = cb.GetProperty("major").GetBoolean();
-            var ring = cb.GetProperty("ring");
-            int len = ring.GetArrayLength();
-            if (len < 3) continue;
-
-            var pts = new Vector2[len];
-            float minX = float.MaxValue, minY = float.MaxValue;
-            float maxX = float.MinValue, maxY = float.MinValue;
-            int k = 0;
-            foreach (var pt in ring.EnumerateArray())
-            {
-                float px = pt[0].GetSingle();
-                float py = pt[1].GetSingle();
-                pts[k++] = new Vector2(px, py);
-                if (px < minX) minX = px;
-                if (py < minY) minY = py;
-                if (px > maxX) maxX = px;
-                if (py > maxY) maxY = py;
-            }
-
-            var bounds = new Rect2(minX, minY, maxX - minX, maxY - minY);
-            AppendMorphologicalWatercolorToMesh(pts, bounds, major, wcVerts, wcCols);
-
-            var shadow = new Line2D
-            {
-                Points = pts,
-                Closed = true,
-                Width = major ? 4.4f : 2.6f,
-                DefaultColor = countryShadowCol,
-                JointMode = Line2D.LineJointMode.Round,
-                RoundPrecision = 3,
-                Antialiased = true
-            };
-            _countryShadowLayer.AddChild(shadow);
-
-            var cLine = new Line2D
-            {
-                Points = pts,
-                Closed = true,
-                Width = major ? 1.80f : 1.05f,
-                DefaultColor = countryBorderCol,
-                JointMode = Line2D.LineJointMode.Round,
-                RoundPrecision = 3,
-                Antialiased = true
-            };
-            _countryBorderLayer.AddChild(cLine);
-            _countryBorderLines.Add((shadow, cLine, major));
-        }
-
-        if (wcVerts.Count >= 3)
+        if (pVerts.Count >= 3)
         {
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
-            arrays[(int)Mesh.ArrayType.Vertex] = wcVerts.ToArray();
-            arrays[(int)Mesh.ArrayType.Color] = wcCols.ToArray();
+            arrays[(int)Mesh.ArrayType.Vertex] = pVerts.ToArray();
+            arrays[(int)Mesh.ArrayType.TexUV]  = pUvs.ToArray();
+            arrays[(int)Mesh.ArrayType.Color]  = pCols.ToArray();
 
             var mesh = new ArrayMesh();
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-            _watercolorBandLayer.AddChild(new MeshInstance2D { Mesh = mesh });
+
+            _provBorderMat = new ShaderMaterial { Shader = ribbonShader };
+            _provBorderMat.SetShaderParameter("width_scale", 1.0f);
+            _provBorderMat.SetShaderParameter("opacity_scale", 1.0f);
+
+            _vectorBorderLayer.AddChild(new MeshInstance2D
+            {
+                Name = "InternalBordersMesh",
+                Mesh = mesh,
+                Material = _provBorderMat
+            });
         }
 
-        // Yüksek keskinlikli MSDF gravür serif fontlar
+        // B2. Kıyı çizgisi + Devlet sınırları (major / minor)
+        var mVerts = new List<Vector2>(131072);
+        var mUvs   = new List<Vector2>(131072);
+        var mCols  = new List<Color>(131072);
+
+        const string coastPath = "res://assets/map/coast_rings_1792.json";
+        if (Godot.FileAccess.FileExists(coastPath))
+        {
+            string cJson = Godot.FileAccess.GetFileAsString(coastPath);
+            using var cDoc = JsonDocument.Parse(cJson);
+            if (cDoc.RootElement.TryGetProperty("coastLines", out var coastLines))
+            {
+                foreach (var ring in coastLines.EnumerateArray())
+                {
+                    int len = ring.GetArrayLength();
+                    if (len < 3) continue;
+                    var pts = new Vector2[len];
+                    int k = 0;
+                    foreach (var pt in ring.EnumerateArray())
+                        pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
+
+                    AppendRibbonPolyline(pts, true, 0.56f, 0.74f, 0.0f, mVerts, mUvs, mCols);
+                }
+            }
+        }
+
+        if (root.TryGetProperty("countryBorders", out var countryBorders))
+        {
+            foreach (var cb in countryBorders.EnumerateArray())
+            {
+                bool major = cb.GetProperty("major").GetBoolean();
+                var ring = cb.GetProperty("ring");
+                int len = ring.GetArrayLength();
+                if (len < 3) continue;
+
+                var pts = new Vector2[len];
+                int k = 0;
+                foreach (var pt in ring.EnumerateArray())
+                    pts[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
+
+                if (major)
+                {
+                    AppendRibbonPolyline(pts, true, 2.00f, 0.16f, 0.0f, mVerts, mUvs, mCols);
+                    AppendRibbonPolyline(pts, true, 0.86f, 0.88f, 0.0f, mVerts, mUvs, mCols);
+                }
+                else
+                {
+                    AppendRibbonPolyline(pts, true, 1.12f, 0.10f, 0.0f, mVerts, mUvs, mCols);
+                    AppendRibbonPolyline(pts, true, 0.52f, 0.74f, 0.0f, mVerts, mUvs, mCols);
+                }
+            }
+        }
+
+        if (mVerts.Count >= 3)
+        {
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = mVerts.ToArray();
+            arrays[(int)Mesh.ArrayType.TexUV]  = mUvs.ToArray();
+            arrays[(int)Mesh.ArrayType.Color]  = mCols.ToArray();
+
+            var mesh = new ArrayMesh();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+
+            _mainBorderMat = new ShaderMaterial { Shader = ribbonShader };
+            _mainBorderMat.SetShaderParameter("width_scale", 1.0f);
+            _mainBorderMat.SetShaderParameter("opacity_scale", 1.0f);
+
+            _vectorBorderLayer.AddChild(new MeshInstance2D
+            {
+                Name = "CountryAndCoastBordersMesh",
+                Mesh = mesh,
+                Material = _mainBorderMat
+            });
+        }
+
+        // --- C. YÜKSEK KESKİNLİKLİ MSDF TİPOGRAFİ VE ŞEHİR İŞARETÇİLERİ ---
         var atlasCountryFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
@@ -723,7 +621,6 @@ public partial class VectorMapController : Node2D
             GenerateMipmaps = true
         };
 
-        // Başkent ve şehir işaretçileri + etiketleri
         foreach (var cap in root.GetProperty("capitals").EnumerateArray())
         {
             string city = cap.GetProperty("city").GetString() ?? "";
@@ -772,7 +669,6 @@ public partial class VectorMapController : Node2D
 
         _cityLabels.Sort((a, b) => b.IsCapital.CompareTo(a.IsCapital));
 
-        // Kavisli büyük devlet ve bölge başlıkları
         var curvedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (root.TryGetProperty("labelSpines", out var spinesEl))
         {
@@ -816,7 +712,6 @@ public partial class VectorMapController : Node2D
             }
         }
 
-        // İkincil / küçük devlet etiketleri (çakışma sistemine entegre)
         var skipMinorDuplicates = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Cezayir", "Trablusgarp", "Brezilya", "La Plata"
@@ -867,95 +762,122 @@ public partial class VectorMapController : Node2D
         }
     }
 
-    /// <summary>
-    /// Morfolojik erozyonla (OffsetPolygon(-r, Square)) hesaplanan suluboya iç şeritlerini
-    /// tek GPU ArrayMesh içine üçgen şeridi olarak yazar. Sıfır okyanus taşması, tek draw call.
-    /// </summary>
-    private void AppendMorphologicalWatercolorToMesh(
+    private static void AppendTriangulatedRing(
         Vector2[] rawPts,
-        Rect2 bounds,
-        bool major,
+        int provId,
         List<Vector2> outVerts,
-        List<Color> outCols)
+        List<Vector2> outUvs)
     {
-        float minDim = Mathf.Min(bounds.Size.X, bounds.Size.Y);
-        if (minDim < 5.0f) return;
-
-        string owner = ResolveRingOwnerCountry(rawPts, bounds);
-        if (string.IsNullOrEmpty(owner)) return;
-
-        Color richCol = _countryRichColorLookup.TryGetValue(owner, out Color rc)
-            ? rc
-            : DesertBaseColor.Darkened(0.20f);
-        Color pigment = richCol.Darkened(0.24f);
-
-        Vector2[] simplified = SimplifyRing(rawPts, 2.2f);
-        if (simplified.Length < 3) return;
-
-        float origBoxArea = bounds.Size.X * bounds.Size.Y;
-
-        // 2 kademeli erozyon şeridi: geniş yumuşak yıkama + keskin koyu sınır bandı
-        (float r, Color col)[] bands = major
-            ? new[]
-            {
-                (6.5f, pigment with { A = 0.16f }),
-                (2.4f, pigment.Darkened(0.08f) with { A = 0.27f })
-            }
-            : new[]
-            {
-                (3.8f, pigment with { A = 0.13f }),
-                (1.5f, pigment.Darkened(0.08f) with { A = 0.22f })
-            };
-
-        foreach (var (r, col) in bands)
+        var clean = new List<Vector2>(rawPts.Length);
+        for (int i = 0; i < rawPts.Length; i++)
         {
-            if (minDim < r * 2.2f) continue;
+            if (clean.Count == 0 || clean[^1].DistanceSquaredTo(rawPts[i]) > 1e-4f)
+                clean.Add(rawPts[i]);
+        }
+        if (clean.Count >= 2 && clean[0].DistanceSquaredTo(clean[^1]) < 1e-4f)
+            clean.RemoveAt(clean.Count - 1);
 
-            var erodedRings = Geometry2D.OffsetPolygon(simplified, -r, Geometry2D.PolyJoinType.Square);
-            if (erodedRings == null || erodedRings.Count == 0) continue;
+        if (clean.Count < 3) return;
 
-            foreach (Vector2[] sub in erodedRings)
-            {
-                if (sub == null || sub.Length < 3) continue;
-                if (ComputeBoundsArea(sub) > origBoxArea * 1.02f) continue;
+        Vector2[] pts = clean.ToArray();
+        int[] tris = Geometry2D.TriangulatePolygon(pts);
+        if (tris == null || tris.Length < 3) return;
 
-                Vector2[] clean = SimplifyRing(sub, 2.5f);
-                if (clean.Length < 3) continue;
-
-                AppendClosedRibbonTriangles(clean, r, col, outVerts, outCols);
-            }
+        var idUv = new Vector2(provId, 0f);
+        for (int i = 0; i < tris.Length; i++)
+        {
+            outVerts.Add(pts[tris[i]]);
+            outUvs.Add(idUv);
         }
     }
 
-    private static void AppendClosedRibbonTriangles(
-        Vector2[] ring,
+    private static void AppendRibbonPolyline(
+        Vector2[] rawPts,
+        bool closed,
         float halfWidth,
-        Color col,
+        float alpha,
+        float tint,
         List<Vector2> verts,
+        List<Vector2> uvs,
         List<Color> cols)
     {
-        int n = ring.Length;
+        int n = rawPts.Length;
+        if (n < (closed ? 3 : 2)) return;
+
+        var pts = new List<Vector2>(n);
         for (int i = 0; i < n; i++)
         {
-            Vector2 p0 = ring[i];
-            Vector2 p1 = ring[(i + 1) % n];
-            Vector2 d = p1 - p0;
-            float lenSq = d.LengthSquared();
-            if (lenSq < 1e-4f) continue;
+            if (pts.Count == 0 || pts[^1].DistanceSquaredTo(rawPts[i]) > 1e-4f)
+                pts.Add(rawPts[i]);
+        }
+        if (closed && pts.Count >= 2 && pts[0].DistanceSquaredTo(pts[^1]) < 1e-4f)
+            pts.RemoveAt(pts.Count - 1);
 
-            float invLen = 1.0f / Mathf.Sqrt(lenSq);
-            Vector2 normal = new Vector2(-d.Y * invLen, d.X * invLen) * halfWidth;
+        int count = pts.Count;
+        if (count < (closed ? 3 : 2)) return;
 
-            Vector2 a = p0 + normal;
-            Vector2 b = p0 - normal;
-            Vector2 c = p1 + normal;
-            Vector2 e = p1 - normal;
+        var miters = new Vector2[count];
+        for (int i = 0; i < count; i++)
+        {
+            bool hasPrev = closed || i > 0;
+            bool hasNext = closed || i < count - 1;
 
-            verts.Add(a); verts.Add(b); verts.Add(c);
-            verts.Add(b); verts.Add(e); verts.Add(c);
+            Vector2 n0 = Vector2.Zero;
+            Vector2 n1 = Vector2.Zero;
 
-            for (int k = 0; k < 6; k++)
-                cols.Add(col);
+            if (hasPrev)
+            {
+                Vector2 d0 = (pts[i] - pts[(i - 1 + count) % count]).Normalized();
+                n0 = new Vector2(-d0.Y, d0.X);
+            }
+            if (hasNext)
+            {
+                Vector2 d1 = (pts[(i + 1) % count] - pts[i]).Normalized();
+                n1 = new Vector2(-d1.Y, d1.X);
+            }
+
+            Vector2 m;
+            if (hasPrev && hasNext)
+            {
+                Vector2 sum = n0 + n1;
+                if (sum.LengthSquared() < 1e-4f)
+                {
+                    m = n0;
+                }
+                else
+                {
+                    m = sum.Normalized();
+                    float denom = Mathf.Max(m.Dot(n0), 0.45f);
+                    m *= Mathf.Min(1.0f / denom, 1.85f);
+                }
+            }
+            else
+            {
+                m = hasNext ? n1 : n0;
+            }
+
+            miters[i] = m * halfWidth;
+        }
+
+        Color colLeft  = new Color(0f, alpha, tint, 1f);
+        Color colRight = new Color(1f, alpha, tint, 1f);
+
+        int segCount = closed ? count : count - 1;
+        for (int i = 0; i < segCount; i++)
+        {
+            int j = (i + 1) % count;
+            Vector2 p0 = pts[i];
+            Vector2 p1 = pts[j];
+            Vector2 m0 = miters[i];
+            Vector2 m1 = miters[j];
+
+            verts.Add(p0); uvs.Add(m0);  cols.Add(colLeft);
+            verts.Add(p0); uvs.Add(-m0); cols.Add(colRight);
+            verts.Add(p1); uvs.Add(m1);  cols.Add(colLeft);
+
+            verts.Add(p0); uvs.Add(-m0); cols.Add(colRight);
+            verts.Add(p1); uvs.Add(-m1); cols.Add(colRight);
+            verts.Add(p1); uvs.Add(m1);  cols.Add(colLeft);
         }
     }
 
@@ -990,82 +912,6 @@ public partial class VectorMapController : Node2D
         }
     }
 
-    private static Vector2[] SimplifyRing(Vector2[] raw, float minStep)
-    {
-        float minSq = minStep * minStep;
-        var list = new List<Vector2>(raw.Length);
-        for (int i = 0; i < raw.Length; i++)
-        {
-            Vector2 p = raw[i];
-            if (list.Count == 0 || list[^1].DistanceSquaredTo(p) >= minSq)
-                list.Add(p);
-        }
-        if (list.Count >= 2 && list[0].DistanceSquaredTo(list[^1]) < minSq)
-            list.RemoveAt(list.Count - 1);
-        return list.ToArray();
-    }
-
-    private static float ComputeBoundsArea(Vector2[] pts)
-    {
-        float minX = float.MaxValue, minY = float.MaxValue;
-        float maxX = float.MinValue, maxY = float.MinValue;
-        for (int i = 0; i < pts.Length; i++)
-        {
-            Vector2 p = pts[i];
-            if (p.X < minX) minX = p.X;
-            if (p.Y < minY) minY = p.Y;
-            if (p.X > maxX) maxX = p.X;
-            if (p.Y > maxY) maxY = p.Y;
-        }
-        return Mathf.Max(0f, maxX - minX) * Mathf.Max(0f, maxY - minY);
-    }
-
-    private string ResolveRingOwnerCountry(Vector2[] pts, Rect2 bounds)
-    {
-        var votes = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
-
-        int[] tris = Geometry2D.TriangulatePolygon(pts);
-        if (tris != null && tris.Length >= 3)
-        {
-            int triCount = tris.Length / 3;
-            int step = Math.Max(1, triCount / 20);
-            for (int t = 0; t < triCount; t += step)
-            {
-                Vector2 a = pts[tris[t * 3]];
-                Vector2 b = pts[tris[t * 3 + 1]];
-                Vector2 c = pts[tris[t * 3 + 2]];
-                float area = Mathf.Abs((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y)) * 0.5f;
-                if (area < 0.05f) continue;
-
-                Vector2 centroid = (a + b + c) / 3.0f;
-                if (TrySampleProvinceAt(centroid, out var hit))
-                    votes[hit.Country] = votes.GetValueOrDefault(hit.Country) + area;
-            }
-        }
-
-        if (votes.Count == 0)
-        {
-            Vector2 center = bounds.GetCenter();
-            if (TrySampleProvinceAt(center, out var hit))
-                return hit.Country;
-        }
-
-        string best = "";
-        float bestScore = 0f;
-        foreach (var kv in votes)
-        {
-            if (kv.Value > bestScore)
-            {
-                bestScore = kv.Value;
-                best = kv.Key;
-            }
-        }
-        return best;
-    }
-
-    /// <summary>
-    /// 19. yüzyıl resimsel dağ kabartmalarını TEK GPU ArrayMesh + TEK DrawMultilineColors ile çizer (2 draw call!).
-    /// </summary>
     private void BuildMountains()
     {
         const string mPath = "res://assets/map/mountains_1792.json";
@@ -1099,7 +945,6 @@ public partial class VectorMapController : Node2D
         var linePts = new List<Vector2>(16384);
         var lineCols = new List<Color>(8192);
 
-        // 1. Katman: Yumuşak sırt ışık/gölge yıkaması (ArrayMesh içine)
         var litWide = new Color(0.975f, 0.945f, 0.875f, 0.048f);
         var shWide  = new Color(0.16f, 0.11f, 0.065f, 0.045f);
         var shCore  = new Color(0.14f, 0.095f, 0.055f, 0.055f);
@@ -1121,7 +966,6 @@ public partial class VectorMapController : Node2D
             AppendOpenRibbonTriangles(shPts2, 4.2f * scale, shCore, triVerts, triCols);
         }
 
-        // 2. Katman: Yönlü ışıklı tepe siluetleri (ArrayMesh + tek DrawMultilineColors)
         var mounds = new List<(Vector2 BaseCenter, float HalfWidth, float Height, float PeakSkew, float Scale)>(2048);
         int spineIdx = 0;
         foreach (var (pts, scale) in spines)
@@ -1186,17 +1030,14 @@ public partial class VectorMapController : Node2D
             Vector2 rightMid  = peak.Lerp(rightBase, 0.48f) + new Vector2(hw * 0.03f, hh * 0.04f);
             Vector2 ridgeBase = c + new Vector2(hw * (m.PeakSkew - 0.14f), hh * 0.05f);
 
-            // Aydınlık sol yamaç (2 üçgen)
             triVerts.Add(leftBase); triVerts.Add(leftMid);   triVerts.Add(ridgeBase);
             triVerts.Add(leftMid);  triVerts.Add(peak);      triVerts.Add(ridgeBase);
             for (int k = 0; k < 6; k++) triCols.Add(litSlopeCol);
 
-            // Gölgeli sağ yamaç (2 üçgen)
             triVerts.Add(ridgeBase); triVerts.Add(peak);     triVerts.Add(rightMid);
             triVerts.Add(ridgeBase); triVerts.Add(rightMid); triVerts.Add(rightBase);
             for (int k = 0; k < 6; k++) triCols.Add(shadSlopeCol);
 
-            // Zarif sırt mürekkebi ve tek gölge taraması (tek DrawMultilineColors için)
             linePts.Add(leftBase); linePts.Add(leftMid);   lineCols.Add(ridgeInkLit);
             linePts.Add(leftMid);  linePts.Add(peak);      lineCols.Add(ridgeInkLit);
             linePts.Add(peak);     linePts.Add(rightMid);  lineCols.Add(ridgeInkShad);
@@ -1315,31 +1156,13 @@ public partial class VectorMapController : Node2D
         }
     }
 
-    private void BuildParchmentOverlay()
-    {
-        var grainTex = GD.Load<Texture2D>("res://assets/map/parchment_grain.png");
-        var ovShader = GD.Load<Shader>("res://shaders/parchment_overlay.gdshader");
-        var ovMat = new ShaderMaterial { Shader = ovShader };
-        ovMat.SetShaderParameter("grain_tex", grainTex);
-        ovMat.SetShaderParameter("strength", 0.16f);
-        ovMat.SetShaderParameter("relief_strength", 0.14f);
-
-        _grainLayer.AddChild(new ColorRect
-        {
-            Position = new Vector2(0f, -ArcticTopMargin),
-            Size = new Vector2(_worldW, _worldH + ArcticTopMargin),
-            Material = ovMat,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        });
-    }
-
     private void BuildVignette()
     {
         _vignetteLayer = new CanvasLayer { Layer = 2 };
         var vigShader = GD.Load<Shader>("res://shaders/paper_vignette.gdshader");
         var vigMat = new ShaderMaterial { Shader = vigShader };
-        vigMat.SetShaderParameter("intensity", 0.25f);
-        vigMat.SetShaderParameter("softness", 0.61f);
+        vigMat.SetShaderParameter("intensity", 0.23f);
+        vigMat.SetShaderParameter("softness", 0.62f);
 
         _vignetteLayer.AddChild(new ColorRect
         {
@@ -1368,10 +1191,10 @@ public partial class VectorMapController : Node2D
         Vector2 screenMouse = GetViewport().GetMousePosition();
         if (!vpRect.HasPoint(screenMouse))
         {
-            if (_hoveredGroup >= 0)
+            if (_hoveredProvId >= 0)
             {
-                if (_hoveredGroup != _selectedGroup) SetGroupTint(_hoveredGroup, 0);
-                _hoveredGroup = -1;
+                _hoveredProvId = -1;
+                _landVectorMat?.SetShaderParameter("hovered_id", -1);
                 RefreshSelectionOutlines();
                 UpdateStatusBar();
             }
@@ -1393,34 +1216,17 @@ public partial class VectorMapController : Node2D
 
     private void ApplyZoomDependentVisuals(float z)
     {
-        float cwMajor = Mathf.Clamp(1.80f / z, 0.38f, 2.70f);
-        float cwMinor = Mathf.Clamp(1.05f / z, 0.25f, 1.70f);
-        foreach (var (shadow, line, major) in _countryBorderLines)
+        float borderScale = Mathf.Clamp(1.0f / Mathf.Pow(z, 0.88f), 0.22f, 1.60f);
+        _mainBorderMat?.SetShaderParameter("width_scale", borderScale);
+
+        if (_provBorderMat != null)
         {
-            float w = major ? cwMajor : cwMinor;
-            line.Width = w;
-            shadow.Width = w * 2.50f;
+            _provBorderMat.SetShaderParameter("width_scale", borderScale);
+            float provOp = Mathf.Clamp((z - 0.55f) / 0.50f, 0.15f, 1.0f);
+            _provBorderMat.SetShaderParameter("opacity_scale", provOp);
         }
 
-        float pwInk = Mathf.Clamp(0.86f / z, 0.22f, 1.30f);
-        float pwHi = pwInk * 1.90f;
-        foreach (var (highlight, ink) in _provinceBorderLines)
-        {
-            ink.Width = pwInk;
-            highlight.Width = pwHi;
-        }
-
-        float contourW = Mathf.Clamp(0.62f / z, 0.16f, 0.96f);
-        foreach (var line in _coastContourLines)
-            line.Width = contourW;
-
-        float shoreInkW = Mathf.Clamp(0.96f / z, 0.26f, 1.48f);
-        float shoreShadW = shoreInkW * 3.1f;
-        foreach (var (shadow, ink) in _innerCoastLines)
-        {
-            ink.Width = shoreInkW;
-            shadow.Width = shoreShadW;
-        }
+        _selectionOutlineNode.SetZoom(z);
 
         float rMajorW = Mathf.Clamp(1.22f / z, 0.32f, 1.90f);
         float rMinorW = Mathf.Clamp(0.76f / z, 0.20f, 1.22f);
@@ -1435,8 +1241,6 @@ public partial class VectorMapController : Node2D
             line.Width = w;
             halo.Width = w * 1.85f;
         }
-
-        _selectionOutlineNode.SetZoom(z);
 
         float majorAlpha = z >= 1.22f ? Mathf.Clamp(1.0f - (z - 1.22f) * 0.72f, 0.16f, 1.0f) : 1.0f;
         float subAlpha = z < 0.75f
@@ -1585,34 +1389,20 @@ public partial class VectorMapController : Node2D
         return false;
     }
 
-    private void SetGroupTint(int groupId, int mode)
-    {
-        if (groupId < 0 || !_groupToIndices.TryGetValue(groupId, out var indices))
-            return;
-
-        foreach (int idx in indices)
-        {
-            var e = _provinces[idx];
-            if (mode == 0) e.Poly.Color = e.BaseColor;
-            else if (mode == 1) e.Poly.Color = e.BaseColor.Lightened(0.08f);
-            else e.Poly.Color = e.BaseColor.Lerp(HoverTintGold, 0.28f);
-        }
-    }
-
     private void RefreshSelectionOutlines()
     {
         _selectionOutlineNode.ClearRings();
 
-        if (_hoveredGroup >= 0 && _hoveredGroup != _selectedGroup && _groupToIndices.TryGetValue(_hoveredGroup, out var hIndices))
+        if (_hoveredProvId >= 2 && _hoveredProvId != _selectedProvId && _provRingsById.TryGetValue(_hoveredProvId, out var hRings))
         {
-            foreach (int idx in hIndices)
-                _selectionOutlineNode.AddHoverRing(_provinces[idx].Poly.Polygon);
+            foreach (var r in hRings)
+                _selectionOutlineNode.AddHoverRing(r);
         }
 
-        if (_selectedGroup >= 0 && _groupToIndices.TryGetValue(_selectedGroup, out var sIndices))
+        if (_selectedProvId >= 2 && _provRingsById.TryGetValue(_selectedProvId, out var sRings))
         {
-            foreach (int idx in sIndices)
-                _selectionOutlineNode.AddSelectedRing(_provinces[idx].Poly.Polygon);
+            foreach (var r in sRings)
+                _selectionOutlineNode.AddSelectedRing(r);
         }
 
         _selectionOutlineNode.QueueRedraw();
@@ -1620,32 +1410,26 @@ public partial class VectorMapController : Node2D
 
     private void UpdateHover(Vector2 mp)
     {
-        int foundGroup = -1;
-        string foundCountry = "";
-        string foundName = "";
-        string foundCap = "";
+        int id = SampleProvinceIdAt(mp);
+        int foundId = (id >= 2 && _provById.ContainsKey(id)) ? id : -1;
 
-        if (TrySampleProvinceAt(mp, out var hit))
+        if (foundId != _hoveredProvId)
         {
-            foundGroup = hit.GroupId;
-            foundCountry = hit.Country;
-            foundName = hit.Name;
-            foundCap = hit.Capital;
-        }
+            _hoveredProvId = foundId;
+            if (foundId >= 2 && _provById.TryGetValue(foundId, out var meta))
+            {
+                _hoveredCountry = meta.Country;
+                _hoveredName = meta.Name;
+                _hoveredCap = meta.Capital;
+            }
+            else
+            {
+                _hoveredCountry = "";
+                _hoveredName = "";
+                _hoveredCap = "";
+            }
 
-        if (foundGroup != _hoveredGroup)
-        {
-            if (_hoveredGroup >= 0 && _hoveredGroup != _selectedGroup)
-                SetGroupTint(_hoveredGroup, 0);
-
-            _hoveredGroup = foundGroup;
-            _hoveredCountry = foundCountry;
-            _hoveredName = foundName;
-            _hoveredCap = foundCap;
-
-            if (_hoveredGroup >= 0 && _hoveredGroup != _selectedGroup)
-                SetGroupTint(_hoveredGroup, 1);
-
+            _landVectorMat?.SetShaderParameter("hovered_id", _hoveredProvId);
             RefreshSelectionOutlines();
             UpdateStatusBar();
         }
@@ -1653,12 +1437,12 @@ public partial class VectorMapController : Node2D
 
     private void UpdateStatusBar()
     {
-        if (_hoveredGroup >= 0)
+        if (_hoveredProvId >= 2)
         {
             if (!string.IsNullOrEmpty(_hoveredCap))
-                _statusLabel.Text = $"{_hoveredCountry}  •  {_hoveredName} ({_hoveredCap})  |  Yakınlaştırma: {_camera.Zoom.X:F2}x  |  1792 Gravür Atlas";
+                _statusLabel.Text = $"{_hoveredCountry}  •  {_hoveredName} ({_hoveredCap})  |  Yakınlaştırma: {_camera.Zoom.X:F2}x  |  1792 Vektör GPU Atlas";
             else
-                _statusLabel.Text = $"{_hoveredCountry}  |  Yakınlaştırma: {_camera.Zoom.X:F2}x  |  1792 Gravür Atlas";
+                _statusLabel.Text = $"{_hoveredCountry}  |  Yakınlaştırma: {_camera.Zoom.X:F2}x  |  1792 Vektör GPU Atlas";
         }
         else
         {
@@ -1670,35 +1454,15 @@ public partial class VectorMapController : Node2D
     {
         if (@event is InputEventMouseButton mb && mb.ButtonIndex == MouseButton.Left && mb.Pressed)
         {
-            if (_selectedGroup >= 0)
-                SetGroupTint(_selectedGroup, 0);
-
-            _selectedGroup = _hoveredGroup;
-            if (_selectedGroup >= 0)
-                SetGroupTint(_selectedGroup, 2);
-
+            _selectedProvId = _hoveredProvId;
+            _landVectorMat?.SetShaderParameter("selected_id", _selectedProvId);
             RefreshSelectionOutlines();
         }
     }
 }
 
 /// <summary>
-/// Tüm dağ sırt çizgilerini TEK DrawMultilineColors çağrısıyla çizer (sıfır FPS kaybı).
-/// </summary>
-public partial class BatchedMountainLinesNode : Node2D
-{
-    public Vector2[] Points = Array.Empty<Vector2>();
-    public Color[] Colors = Array.Empty<Color>();
-
-    public override void _Draw()
-    {
-        if (Points.Length >= 2 && Colors.Length == Points.Length / 2)
-            DrawMultilineColors(Points, Colors, 0.55f);
-    }
-}
-
-/// <summary>
-/// Üzerine gelinen ve seçilen vilayetler için Victoria 3 tarzı altın/mürekkep gravür seçim çerçevesi.
+/// Üzerine gelinen ve seçilen vilayetler için jilet gibi vektör altın gravür seçim çerçevesi.
 /// </summary>
 public partial class ProvinceOutlineNode : Node2D
 {
@@ -1724,13 +1488,13 @@ public partial class ProvinceOutlineNode : Node2D
 
     public override void _Draw()
     {
-        float wHover = Mathf.Clamp(1.35f / _zoom, 0.35f, 2.2f);
-        float wSelOuter = Mathf.Clamp(3.10f / _zoom, 0.80f, 4.6f);
-        float wSelInner = Mathf.Clamp(1.55f / _zoom, 0.45f, 2.4f);
+        float wHover = Mathf.Clamp(1.30f / _zoom, 0.35f, 2.1f);
+        float wSelOuter = Mathf.Clamp(3.00f / _zoom, 0.78f, 4.4f);
+        float wSelInner = Mathf.Clamp(1.50f / _zoom, 0.42f, 2.3f);
 
-        var hoverCol = new Color(0.96f, 0.90f, 0.72f, 0.60f);
-        var selGlow = new Color(0.16f, 0.11f, 0.06f, 0.50f);
-        var selGold = new Color(0.91f, 0.74f, 0.36f, 0.95f);
+        var hoverCol = new Color(0.96f, 0.90f, 0.72f, 0.65f);
+        var selGlow = new Color(0.16f, 0.11f, 0.06f, 0.52f);
+        var selGold = new Color(0.92f, 0.76f, 0.38f, 0.96f);
 
         foreach (var pts in _hoverRings)
         {
@@ -1754,52 +1518,17 @@ public partial class ProvinceOutlineNode : Node2D
 }
 
 /// <summary>
-/// Kesikli enlem/boylam deniz atlası çizgileri (ekvator ve dönenceler vurgulu).
+/// Tüm dağ sırt çizgilerini TEK DrawMultilineColors çağrısıyla çizer (sıfır FPS kaybı).
 /// </summary>
-public partial class NauticalGridNode : Node2D
+public partial class BatchedMountainLinesNode : Node2D
 {
-    private readonly float _worldW;
-    private readonly float _worldH;
-    private readonly float _topMargin;
-
-    public NauticalGridNode(float worldW, float worldH, float topMargin)
-    {
-        _worldW = worldW;
-        _worldH = worldH;
-        _topMargin = topMargin;
-    }
+    public Vector2[] Points = Array.Empty<Vector2>();
+    public Color[] Colors = Array.Empty<Color>();
 
     public override void _Draw()
     {
-        var minorCol = new Color(0.89f, 0.83f, 0.70f, 0.09f);
-        var majorCol = new Color(0.91f, 0.84f, 0.68f, 0.16f);
-
-        for (int lon = -165; lon <= 165; lon += 15)
-        {
-            float x = (lon + 180f) / 360f * _worldW;
-            bool prime = lon == 0;
-            DrawDashedLine(new Vector2(x, -_topMargin), new Vector2(x, _worldH),
-                prime ? majorCol : minorCol, prime ? 1.15f : 0.85f, 18f, true, true);
-        }
-
-        (float lat, bool major)[] lats =
-        {
-            (66.5f, false), (60f, false), (45f, false), (30f, false),
-            (23.5f, true),  (15f, false), (0f, true),   (-15f, false),
-            (-23.5f, true), (-30f, false), (-45f, false)
-        };
-        float myTop = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(78f)));
-        float myBot = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(-56f)));
-        foreach (var (lat, major) in lats)
-        {
-            float my = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(lat)));
-            float y = (myTop - my) / (myTop - myBot) * _worldH;
-            bool isEquator = Mathf.IsZeroApprox(lat);
-            DrawDashedLine(new Vector2(0f, y), new Vector2(_worldW, y),
-                major ? majorCol : minorCol,
-                isEquator ? 1.35f : (major ? 1.0f : 0.80f),
-                isEquator ? 26f : 16f, true, true);
-        }
+        if (Points.Length >= 2 && Colors.Length == Points.Length / 2)
+            DrawMultilineColors(Points, Colors, 0.55f);
     }
 }
 
@@ -1869,7 +1598,7 @@ public partial class CurvedAtlasLabel : Node2D
     public int PreferredSize = 18;
     public bool IsMajor = true;
     public Color InkColor = new(0.110f, 0.078f, 0.051f, 0.93f);
-    public Color HaloColor = new(0.968f, 0.935f, 0.858f, 0.60f);
+    public Color HaloColor = new(0.968f, 0.935f, 0.858f, 0.62f);
 
     public readonly List<Rect2> ExclusionRects = new();
 
