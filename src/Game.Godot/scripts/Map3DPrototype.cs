@@ -343,6 +343,16 @@ public partial class Map3DPrototype : Node3D
             : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
         bdrImg.GenerateMipmaps();
         _land.SetShaderParameter("borders_tex", ImageTexture.CreateFromImage(bdrImg));
+        var rivImg = ResourceLoader.Exists(Dir + "rivers_overlay.png")
+            ? Load(Dir + "rivers_overlay.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
+        rivImg.GenerateMipmaps();
+        _land.SetShaderParameter("rivers_tex", ImageTexture.CreateFromImage(rivImg));
+        var ocdImg = ResourceLoader.Exists(Dir + "ocean_details_overlay.png")
+            ? Load(Dir + "ocean_details_overlay.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
+        ocdImg.GenerateMipmaps();
+        _land.SetShaderParameter("ocean_details_tex", ImageTexture.CreateFromImage(ocdImg));
         _land.SetShaderParameter("map_size", size);
         _land.SetShaderParameter("map_mode", _mapMode);
         _land.SetShaderParameter("atlas_blend", _atlasBlend);

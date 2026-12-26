@@ -12,6 +12,8 @@ uniform sampler2D parchment_tex : source_color, filter_linear_mipmap, repeat_ena
 uniform sampler2D labels_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D seas_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D borders_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D rivers_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D ocean_details_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 map_size = vec2(800.0, 528.0);
 uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
@@ -130,6 +132,14 @@ void fragment() {
 		vec3 sea_shelf   = vec3(0.69, 0.79, 0.81);
 		vec3 paper_sea   = sea_mid * sea_grain + h_hatch * 0.35;
 		paper_sea        = mix(paper_sea, sea_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.30) * 0.72);
+		// Tasbaski 3'lu kiyi kontur / dalga halkalari + yumusak kiyi golgesi
+		float r1 = exp(-pow((coast_raw - 0.31) / 0.011, 2.0));
+		float r2 = exp(-pow((coast_raw - 0.23) / 0.012, 2.0));
+		float r3 = exp(-pow((coast_raw - 0.14) / 0.014, 2.0));
+		float ring_ink = clamp(r1 * 0.46 + r2 * 0.32 + r3 * 0.20, 0.0, 0.58);
+		paper_sea        = mix(paper_sea, vec3(0.24, 0.35, 0.42), ring_ink);
+		float shore_ao   = smoothstep(0.28, 0.36, coast_raw) * 0.18;
+		paper_sea        *= (1.0 - shore_ao);
 		paper_sea        = mix(paper_sea, paper_sea * 0.88, smoothstep(0.35, 0.95, depth) * 0.32);
 
 		// Gercek NOAA ETOPO 2022 kita sahanligi, sirtlar ve cukurlar
@@ -150,7 +160,7 @@ void fragment() {
 		vec2 g_uv = muv * vec2(18.0, 12.0);
 		vec2 g_f = abs(fract(g_uv - 0.5) - 0.5) / fwidth(g_uv);
 		float grid_line = 1.0 - min(min(g_f.x, g_f.y), 1.0);
-		float grid_alpha = mix(0.085, 0.16, atlas_blend);
+		float grid_alpha = mix(0.095, 0.24, atlas_blend);
 		vec3 grid_col = mix(vec3(0.76, 0.66, 0.45), vec3(0.26, 0.22, 0.17), atlas_blend);
 		ocean = mix(ocean, grid_col, grid_line * grid_alpha * (1.0 - shallow * 0.65));
 
@@ -203,9 +213,12 @@ void fragment() {
 			// 1836 tasbaski: ferah pastel guaj + notr kagit lifi (sari/kahverengi camurlasma yok)
 			vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.28) * 1.10;
 			vec3 pastel = mix(pol, vec3(0.94, 0.92, 0.88), 0.32);
+			// Cift kademeli suluboya ic kenar yikamasi (Victoria 3 kabartmali sinir hissi)
+			float rim_wide  = 1.0 - smoothstep(0.0, 0.36, rim_dist);
 			float rim_tight = 1.0 - smoothstep(0.0, 0.12, rim_dist);
 			col = pastel * clamp(parch_neutral, vec3(0.76), vec3(1.06));
-			col = mix(col, col * vec3(0.72, 0.67, 0.63), rim_tight * 0.24);
+			col = mix(col, col * vec3(0.78, 0.72, 0.68), rim_wide * 0.24);
+			col = mix(col, col * vec3(0.60, 0.54, 0.50), rim_tight * 0.42);
 		} else {
 			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
 			float far = smoothstep(55.0, 300.0, cam_dist);
@@ -226,6 +239,14 @@ void fragment() {
 		SPECULAR = 0.04;
 		ROUGHNESS = 0.92;
 	}
+
+	// Okyanus kartografi (pusula gulu, yon cizgileri, kesikli 1792 deniz ticaret rotalari)
+	vec4 ocd = texture(ocean_details_tex, muv);
+	col = mix(col, ocd.rgb, ocd.a * mix(0.65, 0.94, atlas_blend) * (1.0 - smoothstep(0.24, 0.42, coast_raw)));
+
+	// Gercek Natural Earth 50m ince murekkep nehir katmani (Z-fighting yok)
+	vec4 riv = texture(rivers_tex, muv);
+	col = mix(col, riv.rgb, riv.a * mix(0.70, 0.86, atlas_blend));
 
 	// Onceden cizilmis 4K sabit kalinlikli bakir-baski kiyi ve sinir katmani (Z-fighting yok)
 	vec4 bdr = texture(borders_tex, muv);
