@@ -76,26 +76,26 @@ public partial class Map3DPrototype : Node3D
         "Rupert's Land"
     };
 
-    private static readonly Dictionary<string, (string Display, float YawDeg, int Size)> CountryLabelMeta = new()
+    private static readonly Dictionary<string, (string Display, float YawDeg, int Size, float OffX, float OffY)> CountryLabelMeta = new()
     {
-        ["OSMANLI\nİMPARATORLUĞU"] = ("OSMANLI\nİMPARATORLUĞU", 8f, 44),
-        ["AVUSTURYA\nKUTSAL ROMA"] = ("AVUSTURYA\nKUTSAL ROMA", 10f, 28),
-        ["BÜYÜK\nBRİTANYA"] = ("BÜYÜK\nBRİTANYA", 70f, 26),
-        ["DANİMARKA\nNORVEÇ"] = ("DANİMARKA\nNORVEÇ", 48f, 22),
-        ["İSVEÇ"] = ("İSVEÇ", 54f, 28),
-        ["FRANSA"] = ("FRANSA", 4f, 34),
-        ["İSPANYA"] = ("İSPANYA", 3f, 32),
-        ["PORTEKİZ"] = ("PORTEKİZ", 80f, 18),
-        ["PRUSYA"] = ("PRUSYA", 8f, 24),
-        ["LEHİSTAN\nLİTVANYA"] = ("LEHİSTAN\nLİTVANYA", 7f, 28),
-        ["RUS\nİMPARATORLUĞU"] = ("RUS İMPARATORLUĞU", 5f, 52),
-        ["İRAN"] = ("İRAN", -10f, 34),
-        ["FAS"] = ("FAS", 28f, 22),
-        ["HOLLANDA"] = ("HOLLANDA", 12f, 16),
-        ["ABD (1792)"] = ("ABD (1792)", 12f, 34),
-        ["QING\nHANEDANI"] = ("QING HANEDANI", 4f, 48),
-        ["TOKUGAWA\nJAPONYA"] = ("TOKUGAWA\nJAPONYA", 42f, 24),
-        ["MARATHA"] = ("MARATHA", -8f, 28),
+        ["OSMANLI\nİMPARATORLUĞU"] = ("OSMANLI\nİMPARATORLUĞU", 5f, 30, 12f, 22f),
+        ["AVUSTURYA\nKUTSAL ROMA"] = ("AVUSTURYA", 8f, 24, 0f, 8f),
+        ["BÜYÜK\nBRİTANYA"] = ("BRİTANYA", 72f, 20, 0f, 0f),
+        ["DANİMARKA\nNORVEÇ"] = ("DANİMARKA-\nNORVEÇ", 48f, 18, 0f, 0f),
+        ["İSVEÇ"] = ("İSVEÇ", 56f, 24, 0f, 0f),
+        ["FRANSA"] = ("FRANSA", 4f, 28, 0f, 0f),
+        ["İSPANYA"] = ("İSPANYA", 3f, 26, 0f, 0f),
+        ["PORTEKİZ"] = ("PORTEKİZ", 82f, 13, 0f, 0f),
+        ["PRUSYA"] = ("PRUSYA", 6f, 19, 10f, -6f),
+        ["LEHİSTAN\nLİTVANYA"] = ("LEHİSTAN\nLİTVANYA", 5f, 22, 6f, 0f),
+        ["RUS\nİMPARATORLUĞU"] = ("RUS İMPARATORLUĞU", 4f, 40, 20f, 10f),
+        ["İRAN"] = ("İRAN", -10f, 26, 0f, 0f),
+        ["FAS"] = ("FAS", 28f, 18, 0f, 0f),
+        ["HOLLANDA"] = ("HOLLANDA", 12f, 12, 0f, 0f),
+        ["ABD (1792)"] = ("ABD (1792)", 10f, 28, 0f, 0f),
+        ["QING\nHANEDANI"] = ("QING HANEDANI", 4f, 40, 0f, 0f),
+        ["TOKUGAWA\nJAPONYA"] = ("JAPONYA", 42f, 20, 0f, 0f),
+        ["MARATHA"] = ("MARATHA", -8f, 24, 0f, 0f),
     };
 
     private static Image Load(string p) => ResourceLoader.Load<Texture2D>(p).GetImage();
@@ -135,7 +135,7 @@ public partial class Map3DPrototype : Node3D
 
                 lut.SetPixel(id % 256, id / 256, col);
                 _provColors[id] = col;
-                _names[id] = !string.IsNullOrEmpty(cap) ? $"{cname}  •  {pname} ({cap})" : $"{cname}  •  {pname}";
+                _names[id] = (!string.IsNullOrEmpty(cap) && !pname.Contains(cap, StringComparison.OrdinalIgnoreCase)) ? $"{cname}  •  {pname} ({cap})" : $"{cname}  •  {pname}";
 
                 if (activeIds.Contains(id) && !string.IsNullOrEmpty(cap))
                 {
@@ -423,24 +423,30 @@ public partial class Map3DPrototype : Node3D
 
             string display = rawText;
             float yaw = 0f;
-            int sz = 28;
+            int sz = 22;
+            float ox = 0f, oy = 0f;
             if (CountryLabelMeta.TryGetValue(rawText, out var meta))
             {
                 display = meta.Display;
                 yaw = meta.YawDeg;
                 sz = meta.Size;
+                ox = meta.OffX;
+                oy = meta.OffY;
             }
+            var adjPt = new Vector2(lx + ox, ly + oy);
 
+            // Victoria 3 kagit harita: koyu sepya murekkep + ince acik parsomen hale (sticker konturu YOK!)
             var lbl3d = new Label3D
             {
                 Text = display,
                 Font = serifFont,
-                FontSize = sz * 2,
-                PixelSize = 0.085f,
-                OutlineSize = 6,
-                Modulate = new Color(0.96f, 0.91f, 0.80f, 0.92f),
-                OutlineModulate = new Color(0.10f, 0.075f, 0.05f, 0.88f),
-                Position = new Vector3(lx * S, HeightAt(worldPt) + 1.8f, (ly + Top) * S),
+                FontSize = sz * 3,
+                PixelSize = 0.036f,
+                OutlineSize = 3,
+                LineSpacing = 4f,
+                Modulate = new Color(0.11f, 0.082f, 0.055f, 0.88f),
+                OutlineModulate = new Color(0.94f, 0.89f, 0.78f, 0.42f),
+                Position = new Vector3(adjPt.X * S, HeightAt(adjPt) + 0.36f, (adjPt.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yaw, 0f),
                 DoubleSided = false,
                 RenderPriority = 10,
@@ -485,12 +491,12 @@ public partial class Map3DPrototype : Node3D
             {
                 Text = isCap ? $"★ {city.ToUpper(TrCulture)}" : city,
                 Font = isCap ? capFont : cityFont,
-                FontSize = isCap ? 34 : 26,
-                PixelSize = 0.048f,
-                OutlineSize = isCap ? 5 : 4,
+                FontSize = isCap ? 44 : 34,
+                PixelSize = 0.022f,
+                OutlineSize = isCap ? 4 : 3,
                 Modulate = ink,
                 OutlineModulate = halo,
-                Position = new Vector3(wp.X * S, HeightAt(wp) + 1.05f, (wp.Y + Top) * S),
+                Position = new Vector3(wp.X * S, HeightAt(wp) + 0.28f, (wp.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, 0f, 0f),
                 DoubleSided = false,
                 RenderPriority = 11,
@@ -527,14 +533,14 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        // Ulke isimleri yaklasinca nazikce seffaflasir
-        float cAlpha = Distance < 140f ? Mathf.Clamp((Distance - 65f) / 75f, 0.22f, 1.0f) : 1.0f;
+        // Ulke isimleri koyu murekkep olarak kalir, cok yaklasinca nazikce soluklasir
+        float cAlpha = Distance < 120f ? Mathf.Clamp((Distance - 52f) / 68f, 0.22f, 1.0f) : 1.0f;
         foreach (var l in _countryLabels)
-            l.Modulate = new Color(0.96f, 0.91f, 0.80f, 0.92f * cAlpha);
+            l.Modulate = new Color(0.11f, 0.082f, 0.055f, 0.88f * cAlpha);
 
-        // Sehir/vilayet isimleri zoom LOD
-        bool showCaps = Distance < 290f;
-        bool showCities = Distance < 165f;
+        // Sehir/vilayet isimleri yalnizca yeterince yaklasinca acilir (kalabalik olmaz!)
+        bool showCaps = Distance < 185f;
+        bool showCities = Distance < 102f;
         foreach (var (lbl, isCap) in _cityLabels)
             lbl.Visible = isCap ? showCaps : showCities;
 
