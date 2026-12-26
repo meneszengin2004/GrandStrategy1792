@@ -105,8 +105,10 @@ void fragment() {
 
 	// Gercek kesintisiz 2048x2048 parsomen dokusu (lif, cay lekesi, ince kat izi)
 	vec3 parch_a = texture(parchment_tex, muv * vec2(7.0, 4.6)).rgb;
-	vec3 parch_b = texture(parchment_tex, muv * vec2(17.5, 11.5) + vec2(0.37, 0.21)).rgb;
-	vec3 parch = mix(parch_a, parch_b, 0.36);
+	vec3 parch_b = texture(parchment_tex, muv * vec2(18.0, 11.8) + vec2(0.37, 0.21)).rgb;
+	vec3 parch_c = texture(parchment_tex, muv * vec2(54.0, 35.5) + vec2(0.13, 0.67)).rgb;
+	float close_detail = 1.0 - smoothstep(32.0, 130.0, cam_dist);
+	vec3 parch = mix(mix(parch_a, parch_b, 0.38), parch_c, 0.26 + close_detail * 0.24);
 	float parch_luma = dot(parch, vec3(0.299, 0.587, 0.114));
 	vec3 parch_norm = parch / max(parch_luma, 0.05);
 	float grain = (parch_luma - 0.80) * 0.16;
@@ -137,13 +139,11 @@ void fragment() {
 		vec3 paper_sea   = sea_mid * sea_grain + h_hatch * 0.35;
 		paper_sea        = mix(paper_sea, sea_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.30) * 0.72);
 		// Tasbaski 3'lu kiyi kontur / dalga halkalari + yumusak kiyi golgesi
-		float d1 = (coast_raw - 0.31) / 0.011;
-		float d2 = (coast_raw - 0.23) / 0.012;
-		float d3 = (coast_raw - 0.14) / 0.014;
-		float r1 = exp(-(d1 * d1));
-		float r2 = exp(-(d2 * d2));
-		float r3 = exp(-(d3 * d3));
-		float ring_ink = clamp(r1 * 0.46 + r2 * 0.32 + r3 * 0.20, 0.0, 0.58);
+		float fw_c = max(fwidth(coast_raw), 0.0018);
+		float r1 = 1.0 - smoothstep(0.0, fw_c * 1.45, abs(coast_raw - 0.31));
+		float r2 = 1.0 - smoothstep(0.0, fw_c * 1.35, abs(coast_raw - 0.23));
+		float r3 = 1.0 - smoothstep(0.0, fw_c * 1.35, abs(coast_raw - 0.14));
+		float ring_ink = clamp(r1 * 0.42 + r2 * 0.30 + r3 * 0.18, 0.0, 0.52);
 		paper_sea        = mix(paper_sea, vec3(0.24, 0.35, 0.42), ring_ink);
 		float shore_ao   = smoothstep(0.28, 0.36, coast_raw) * 0.18;
 		paper_sea        *= (1.0 - shore_ao);
@@ -244,11 +244,13 @@ void fragment() {
 			float hill = dot(n_rel, sun_nw) - dot(vec3(0.0, 1.0, 0.0), sun_nw);
 			float shade_neg = clamp(-hill * 1.45, 0.0, 1.0) * mtn_mask;
 			float shade_pos = clamp(hill * 0.95, 0.0, 1.0) * mtn_mask;
-			float hach = (0.5 + 0.5 * sin(muv.x * 2600.0 - muv.y * 1900.0)) * smoothstep(0.04, 0.18, rel_slope) * mtn_mask;
-			col = mix(col, col * vec3(0.68, 0.63, 0.58), shade_neg * 0.56);
-			col = mix(col, vec3(0.96, 0.93, 0.87), shade_pos * 0.14);
-			col = mix(col, col * vec3(0.58, 0.53, 0.48), hach * 0.28);
-			col *= mix(1.0, valley_ao, 0.55 * mtn_mask);
+			// Ince bakir-baski dag taramasi (camurlasmis yumusak kil gorunumu yerine net cizgiler)
+			float h_freq = sin(muv.x * 4800.0 - muv.y * 3400.0 + vnoise(muv * vec2(1200.0, 800.0)) * 2.4);
+			float hach = smoothstep(0.25, 0.85, h_freq) * smoothstep(0.04, 0.16, rel_slope) * mtn_mask;
+			col = mix(col, col * vec3(0.75, 0.70, 0.66), shade_neg * 0.38);
+			col = mix(col, vec3(0.96, 0.93, 0.88), shade_pos * 0.10);
+			col = mix(col, col * vec3(0.52, 0.46, 0.42), hach * 0.34);
+			col *= mix(1.0, valley_ao, 0.36 * mtn_mask);
 		} else if (map_mode == 3) {
 			// Deniz Ticareti modu: karalari sakin kagit-griye cek, okyanus rotalari ve kiyilar parlasin
 			vec3 calm = mix(vec3(0.76, 0.73, 0.66), pol, 0.16) * (0.94 * clamp(parch_luma * 1.12, 0.82, 1.04));
@@ -302,7 +304,7 @@ void fragment() {
 
 	// Onceden cizilmis 4K sabit kalinlikli bakir-baski kiyi ve sinir katmani (Z-fighting yok)
 	vec4 bdr = texture(borders_tex, muv);
-	col = mix(col, bdr.rgb, bdr.a * mix(0.72, 0.86, atlas_blend));
+	col = mix(col, bdr.rgb, bdr.a * mix(0.78, 0.92, atlas_blend));
 
 	// Tipografi artik her yakinlasmada jilet gibi keskin MSDF Label3D ile ciziliyor (bulanik raster PNG yok)
 

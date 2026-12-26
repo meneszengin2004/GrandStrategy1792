@@ -524,7 +524,7 @@ public partial class Map3DPrototype : Node3D
         {
             AnchorLeft = 1f,
             AnchorRight = 1f,
-            OffsetLeft = -286f,
+            OffsetLeft = -346f,
             OffsetRight = -16f,
             OffsetTop = 16f,
             Visible = false,
@@ -570,7 +570,7 @@ public partial class Map3DPrototype : Node3D
         _cardLore = new Label
         {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            CustomMinimumSize = new Vector2(248f, 0f),
+            CustomMinimumSize = new Vector2(308f, 0f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _cardLore.AddThemeFontSizeOverride("font_size", 11);
