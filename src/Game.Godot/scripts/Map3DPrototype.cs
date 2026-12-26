@@ -31,7 +31,7 @@ public partial class Map3DPrototype : Node3D
     private int _idsW, _idsH;
     private Image _terrain = null!, _coast = null!;
     private ShaderMaterial _land = null!;
-    private readonly PlaneMesh[] _chunkMeshes = new PlaneMesh[3];
+    private readonly PlaneMesh[] _chunkMeshes = new PlaneMesh[4];
     private readonly List<MeshInstance3D> _terrainChunks = new();
     private int _currentTerrainLod = 0;
     private readonly ShaderMaterial[] _borderMats = new ShaderMaterial[3];
@@ -431,11 +431,13 @@ public partial class Map3DPrototype : Node3D
         var center = new Vector3(chunkW * 0.5f, 0f, chunkH * 0.5f);
 
         // 3 paylasimli LOD mesh'i (komsu parcalar daima ayni LOD'da -> sifir T-kavsak/catlak)
-        _chunkMeshes[0] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 63, SubdivideDepth = 61, CenterOffset = center };
-        _chunkMeshes[1] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 31, SubdivideDepth = 30, CenterOffset = center };
-        _chunkMeshes[2] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 15, SubdivideDepth = 15, CenterOffset = center };
+        // 4 kademeli LOD: cam_dist < 85 iken ekrandaki parcalarda 3x daha keskin 3D dag/vadi
+        _chunkMeshes[0] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 108, SubdivideDepth = 104, CenterOffset = center };
+        _chunkMeshes[1] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 63, SubdivideDepth = 61, CenterOffset = center };
+        _chunkMeshes[2] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 31, SubdivideDepth = 30, CenterOffset = center };
+        _chunkMeshes[3] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 15, SubdivideDepth = 15, CenterOffset = center };
 
-        _currentTerrainLod = Distance >= 380f ? 2 : (Distance >= 185f ? 1 : 0);
+        _currentTerrainLod = Distance >= 380f ? 3 : (Distance >= 195f ? 2 : (Distance >= 85f ? 1 : 0));
         var initMesh = _chunkMeshes[_currentTerrainLod];
         var chunkAabb = new Aabb(new Vector3(0f, -1.5f, 0f), new Vector3(chunkW, HeightScale + 5.0f, chunkH));
 
@@ -463,21 +465,10 @@ public partial class Map3DPrototype : Node3D
     {
         if (_terrainChunks.Count == 0) return;
         int nextLod = _currentTerrainLod;
-        if (_currentTerrainLod == 0)
-        {
-            if (Distance > 395f) nextLod = 2;
-            else if (Distance > 195f) nextLod = 1;
-        }
-        else if (_currentTerrainLod == 1)
-        {
-            if (Distance > 395f) nextLod = 2;
-            else if (Distance < 175f) nextLod = 0;
-        }
-        else
-        {
-            if (Distance < 175f) nextLod = 0;
-            else if (Distance < 365f) nextLod = 1;
-        }
+        if (Distance > 400f) nextLod = 3;
+        else if (Distance > 205f && (_currentTerrainLod < 2 || Distance < 370f)) nextLod = 2;
+        else if (Distance > 92f && (_currentTerrainLod < 1 || Distance < 185f)) nextLod = 1;
+        else if (Distance < 78f) nextLod = 0;
         if (nextLod == _currentTerrainLod) return;
         _currentTerrainLod = nextLod;
         var mesh = _chunkMeshes[nextLod];

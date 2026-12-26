@@ -3,10 +3,11 @@ using Godot;
 namespace GrandStrategy1792.Map;
 
 /// <summary>
-/// Victoria 3 seviyesi atmosfer ve isiklandirma denetleyicisi:
-/// - ACES Filmic Tonemapping + yumusak HDR Bloom + sicak/soguk renk dengesi
-/// - Kuzeybati Altin Saat (Golden Hour) ana gunes + mavi gokyuzu dolgu isigi
-/// - F8: Otomatik zoom kagit haritasi ac/kapa | F9: 3 isik atmosferi dongusu
+/// Victoria 3 seviyesi atmosfer, PBR detay dokulari ve 3D dunya objeleri denetleyicisi:
+/// - 4x Seamless PBR detay setini (Albedo+Height + Normal) mipmap'li yukler
+/// - ACES Filmic Tonemapping + yumusak HDR Bloom + Altin Saat isiklandirmasi
+/// - 3D Orman, Sehir ve Gemi katmanini (VictoriaMapProps) yonetir
+/// - F7: 3D Orman/Sehir ac/kapa | F8: Otomatik zoom kagit haritasi | F9: 3 isik atmosferi
 /// </summary>
 public partial class VictoriaMapVisuals : Node
 {
@@ -15,9 +16,10 @@ public partial class VictoriaMapVisuals : Node
     private DirectionalLight3D? _skyFill;
     private WorldEnvironment? _worldEnv;
     private ProceduralSkyMaterial? _skyMat;
+    private VictoriaMapProps? _props;
 
     private bool _autoPaperZoom = true;
-    private int _moodIndex = 0; // 0=Victoria Altin Saat, 1=Imparatorluk Ogleni, 2=Dramatik Gun Batimi
+    private int _moodIndex = 0;
 
     public void Initialize(ShaderMaterial landMaterial)
     {
@@ -33,7 +35,11 @@ public partial class VictoriaMapVisuals : Node
     {
         if (@event is not InputEventKey k || !k.Pressed || k.Echo) return;
 
-        if (k.Keycode == Key.F8)
+        if (k.Keycode == Key.F7)
+        {
+            _props?.ToggleEnabled();
+        }
+        else if (k.Keycode == Key.F8)
         {
             _autoPaperZoom = !_autoPaperZoom;
             _land?.SetShaderParameter("auto_paper_zoom", _autoPaperZoom ? 1.0f : 0.0f);
@@ -48,6 +54,8 @@ public partial class VictoriaMapVisuals : Node
 
     private void ApplySceneVisuals()
     {
+        BindPbrDetailTextures();
+
         Node root = GetParent() ?? this;
         _worldEnv = FindFirstOfType<WorldEnvironment>(root);
         _sun = FindPrimaryDirectionalLight(root);
@@ -103,11 +111,11 @@ public partial class VictoriaMapVisuals : Node
         }
 
         _sun.ShadowEnabled = true;
-        _sun.ShadowBias = 0.06f;
-        _sun.ShadowNormalBias = 1.25f;
-        _sun.ShadowBlur = 1.55f;
+        _sun.ShadowBias = 0.05f;
+        _sun.ShadowNormalBias = 1.15f;
+        _sun.ShadowBlur = 1.45f;
         _sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits;
-        _sun.DirectionalShadowMaxDistance = 420f;
+        _sun.DirectionalShadowMaxDistance = 380f;
         _sun.DirectionalShadowFadeStart = 0.78f;
 
         _skyFill = GetNodeOrNull<DirectionalLight3D>("VictoriaSkyFill");
@@ -124,6 +132,55 @@ public partial class VictoriaMapVisuals : Node
 
         ApplyLightingMood(_moodIndex);
         _land?.SetShaderParameter("auto_paper_zoom", _autoPaperZoom ? 1.0f : 0.0f);
+
+        // 3D Orman, Sehir ve Gemi katmanini ekle
+        if (_land != null && _props == null)
+        {
+            _props = new VictoriaMapProps { Name = "VictoriaMapProps" };
+            _props.Initialize(_land);
+            root.AddChild(_props);
+        }
+    }
+
+    private void BindPbrDetailTextures()
+    {
+        if (_land == null) return;
+        bool ok = true;
+        ok &= LoadAndBind("detail_grass_tex", "grass_farmland_albedo.png");
+        ok &= LoadAndBind("detail_grass_norm", "grass_farmland_normal.png");
+        ok &= LoadAndBind("detail_rock_tex", "rock_cliff_albedo.png");
+        ok &= LoadAndBind("detail_rock_norm", "rock_cliff_normal.png");
+        ok &= LoadAndBind("detail_forest_tex", "forest_floor_albedo.png");
+        ok &= LoadAndBind("detail_forest_norm", "forest_floor_normal.png");
+        ok &= LoadAndBind("detail_sand_tex", "desert_sand_albedo.png");
+        ok &= LoadAndBind("detail_sand_norm", "desert_sand_normal.png");
+        _land.SetShaderParameter("has_detail_tex", ok ? 1.0f : 0.0f);
+        GD.Print($"[VictoriaMapVisuals] PBR detay dokulari: {(ok ? "YUKLENDI" : "EKSIK")}");
+    }
+
+    private bool LoadAndBind(string uniformName, string fileName)
+    {
+        if (_land == null) return false;
+        string resPath = "res://assets/map/detail/" + fileName;
+        string absPath = ProjectSettings.GlobalizePath(resPath);
+        if (System.IO.File.Exists(absPath))
+        {
+            var img = new Image();
+            if (img.Load(absPath) == Error.Ok)
+            {
+                img.GenerateMipmaps();
+                var tex = ImageTexture.CreateFromImage(img);
+                _land.SetShaderParameter(uniformName, tex);
+                return true;
+            }
+        }
+        var fallback = ResourceLoader.Load<Texture2D>(resPath);
+        if (fallback != null)
+        {
+            _land.SetShaderParameter(uniformName, fallback);
+            return true;
+        }
+        return false;
     }
 
     private void ApplyLightingMood(int mood)
@@ -180,7 +237,6 @@ public partial class VictoriaMapVisuals : Node
             }
         }
 
-        // Godot DirectionalLight3D -Z yonune bakar; gunese dogru vektor +Z'dir
         Vector3 dirToSun = _sun.GlobalTransform.Basis.Z.Normalized();
         _land?.SetShaderParameter("sun_dir", dirToSun);
         GD.Print($"[VictoriaMapVisuals] Isik atmosferi: {moodName}");
