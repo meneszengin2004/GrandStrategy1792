@@ -153,6 +153,15 @@ public partial class Map3DPrototype : Node3D
 
     private static readonly Dictionary<string, (string Display, float YawDeg, int Size, float OffX, float OffY)> CountryLabelMeta = new()
     {
+        ["Çerkezya"] = ("ÇERKEZYA", 0f, 44, 0f, 0f),
+        ["Haydarabad Nizamlığı"] = ("HAYDARABAD", 0f, 44, 0f, 0f),
+        ["Malay Sultanlıkları"] = ("MALAY\nSULTANLIKLARI", 0f, 40, 0f, 0f),
+        ["Azerbaycan Hanlıkları"] = ("AZERBAYCAN\nHANLIKLARI", 0f, 40, 0f, 0f),
+        ["Kazak Cüzleri"] = ("KAZAK\nCÜZLERİ", 0f, 52, 0f, 0f),
+        ["Hive Hanlığı"] = ("HİVE\nHANLIĞI", 0f, 42, 0f, 0f),
+        ["Buhara Emirliği"] = ("BUHARA\nEMİRLİĞİ", 0f, 42, 0f, 0f),
+        ["Hokand Hanlığı"] = ("HOKAND", 0f, 38, 0f, 0f),
+        ["Türkmen Boyları"] = ("TÜRKMEN\nBOYLARI", 0f, 40, 0f, 0f),
         ["OSMANLI\nİMPARATORLUĞU"] = ("OSMANLI\nİMPARATORLUĞU", 5f, 30, 12f, 22f),
         ["AVUSTURYA\nKUTSAL ROMA"] = ("AVUSTURYA", 8f, 24, 0f, 8f),
         ["BÜYÜK\nBRİTANYA"] = ("BRİTANYA", 72f, 20, 0f, 0f),
@@ -284,17 +293,27 @@ public partial class Map3DPrototype : Node3D
         BuildRivers();
         BuildCityLabels(cityCapitals);
 
-        var sun = new DirectionalLight3D { LightEnergy = 1.28f, LightColor = new Color(1.0f, 0.96f, 0.89f) };
-        sun.RotationDegrees = new Vector3(-44, -42, 0);
+        var sun = new DirectionalLight3D { LightEnergy = 1.38f, LightColor = new Color(1.0f, 0.95f, 0.86f) };
+        sun.RotationDegrees = new Vector3(-40, -48, 0);
         AddChild(sun);
+
+        var fill = new DirectionalLight3D { LightEnergy = 0.28f, LightColor = new Color(0.72f, 0.82f, 0.96f) };
+        fill.RotationDegrees = new Vector3(-55, 132, 0);
+        AddChild(fill);
 
         var env = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Color,
-            BackgroundColor = new Color(0.042f, 0.088f, 0.128f),
+            BackgroundColor = new Color(0.036f, 0.084f, 0.130f),
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.76f, 0.81f, 0.88f),
-            AmbientLightEnergy = 0.56f,
+            AmbientLightColor = new Color(0.74f, 0.80f, 0.89f),
+            AmbientLightEnergy = 0.52f,
+            TonemapMode = Godot.Environment.ToneMapper.Aces,
+            TonemapExposure = 1.05f,
+            AdjustmentEnabled = true,
+            AdjustmentBrightness = 1.02f,
+            AdjustmentContrast = 1.08f,
+            AdjustmentSaturation = 1.12f,
         };
         AddChild(new WorldEnvironment { Environment = env });
 

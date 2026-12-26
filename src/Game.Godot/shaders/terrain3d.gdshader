@@ -8,7 +8,7 @@ uniform sampler2D rim_tex : filter_linear, repeat_disable;
 uniform sampler2D terrain_tex : filter_linear, repeat_disable;
 uniform sampler2D coast_tex : filter_linear, repeat_disable;
 uniform vec2 map_size = vec2(800.0, 528.0);
-uniform float height_scale = 14.0;
+uniform float height_scale = 15.0;
 uniform float cam_dist = 180.0;
 uniform int hovered_id = -1;
 uniform int selected_id = -1;
@@ -19,23 +19,39 @@ varying vec2 muv;
 int decode(vec4 c) { return int(c.r * 255.0 + 0.5) + int(c.g * 255.0 + 0.5) * 256; }
 
 float height_at(vec2 uv) {
-	float h = textureLod(terrain_tex, uv, 0.0).r * height_scale + 0.6;
-	float coast = smoothstep(0.15, 0.60, textureLod(coast_tex, uv, 0.0).r);
-	return mix(-0.22, h, coast);
+	float h = textureLod(terrain_tex, uv, 0.0).r * height_scale + 0.65;
+	float coast = smoothstep(0.14, 0.58, textureLod(coast_tex, uv, 0.0).r);
+	return mix(-0.24, h, coast);
 }
 
-// Hafif prosedurel kagit/arazi dokusu (tekrar etmeyen yumusak tanecik)
+// Yumusak prosedurel pamuk-parsomen kagidi dokusu (2 oktav deger gurultusu)
 float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
+	p = fract(p * vec2(127.1, 311.7));
+	p += dot(p, p + 34.53);
 	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float paper_fbm(vec2 uv) {
+	float n = vnoise(uv * 520.0) * 0.55 + vnoise(uv * 1380.0) * 0.30 + vnoise(uv * 2900.0) * 0.15;
+	return n - 0.5;
 }
 
 void vertex() {
 	muv = VERTEX.xz / map_size;
 	float h = height_at(muv);
 	// Kagit atlas modunda araziyi neredeyse duzlestir
-	float flat_h = mix(0.0, 0.45, smoothstep(0.15, 0.60, textureLod(coast_tex, muv, 0.0).r));
+	float flat_h = mix(0.0, 0.42, smoothstep(0.14, 0.58, textureLod(coast_tex, muv, 0.0).r));
 	VERTEX.y = (map_mode == 2) ? flat_h : h;
 }
 
@@ -47,98 +63,133 @@ void fragment() {
 	int id = decode(texture(ids_tex, muv));
 	vec4 terr = texture(terrain_tex, muv);
 
-	// Arazi normali yukseklik haritasindan
-	float n_str = (map_mode == 2) ? 0.15 : 1.0;
+	// Arazi normali (yaklasinca kabartma guclenir)
+	float close_boost = mix(1.45, 0.85, smoothstep(55.0, 340.0, cam_dist));
+	float n_str = (map_mode == 2) ? 0.22 : close_boost;
+	float hL = height_at(muv - vec2(t.x, 0.0));
+	float hR = height_at(muv + vec2(t.x, 0.0));
+	float hD = height_at(muv - vec2(0.0, t.y));
+	float hU = height_at(muv + vec2(0.0, t.y));
 	vec3 n = normalize(vec3(
-		(height_at(muv - vec2(t.x, 0.0)) - height_at(muv + vec2(t.x, 0.0))) / (2.0 * st.x) * n_str,
+		(hL - hR) / (2.0 * st.x) * n_str,
 		1.0,
-		(height_at(muv - vec2(0.0, t.y)) - height_at(muv + vec2(0.0, t.y))) / (2.0 * st.y) * n_str));
+		(hD - hU) / (2.0 * st.y) * n_str));
 
-	// Biyom / fiziki arazi rengi
-	vec3 bio = vec3(0.21, 0.25, 0.13);                                                // ova
-	bio = mix(bio, vec3(0.08, 0.16, 0.07), smoothstep(0.20, 0.80, terr.b));           // orman
-	bio = mix(bio, vec3(0.55, 0.43, 0.24), smoothstep(0.28, 0.76, terr.g));           // col/bozkir
-	bio = mix(bio, vec3(0.28, 0.22, 0.16), smoothstep(0.42, 0.78, terr.r));           // dag/kayalik
-	bio = mix(bio, vec3(0.80, 0.80, 0.78), smoothstep(0.52, 0.86, terr.a));           // zirve/kar
+	// Vadi icinde yumusak ortam golgelemesi (AO)
+	float lap = ((hL + hR + hD + hU) * 0.25) - height_at(muv);
+	float valley_ao = clamp(1.0 - max(lap, 0.0) * 0.42, 0.72, 1.0);
 
-	// Cok ince parsomen kagidi dokusu
-	float grain = (hash21(floor(muv * 2400.0)) - 0.5) * 0.025;
+	// Biyom / fiziki arazi rengi (zengin 19. yy boyasi)
+	vec3 bio = vec3(0.24, 0.28, 0.14);                                                // ova
+	bio = mix(bio, vec3(0.09, 0.17, 0.08), smoothstep(0.18, 0.78, terr.b));           // orman
+	bio = mix(bio, vec3(0.58, 0.45, 0.26), smoothstep(0.26, 0.74, terr.g));           // col/bozkir
+	bio = mix(bio, vec3(0.30, 0.23, 0.16), smoothstep(0.40, 0.76, terr.r));           // dag/kayalik
+	bio = mix(bio, vec3(0.84, 0.82, 0.76), smoothstep(0.50, 0.84, terr.a));           // zirve/kar
+	bio *= valley_ao;
+
+	// Yumusak pamuk-parsomen kagidi dokusu
+	float pnoise = paper_fbm(muv);
+	float grain = pnoise * 0.042;
 	vec3 col = bio + grain;
 
 	if (id == 0) {
-		// 19. yuzyil derin okyanus + sig kiyi turkuaz halkasi + hareketli su dalgaciklari
-		float shallow = smoothstep(0.00, 0.34, coast_raw);
-		vec3 deep_sea = vec3(0.042, 0.095, 0.138);
-		vec3 mid_sea  = vec3(0.078, 0.155, 0.212);
-		vec3 shore_sea = vec3(0.165, 0.275, 0.320);
+		// Victoria 3 19. yy okyanus: derin Prusya mavisi + sig turkuaz + kiyi tarama halkasi
+		float shallow = smoothstep(0.00, 0.36, coast_raw);
+		float foam_band = smoothstep(0.22, 0.28, coast_raw) * (1.0 - smoothstep(0.28, 0.34, coast_raw));
+		float hatch_band = smoothstep(0.06, 0.12, coast_raw) * (1.0 - smoothstep(0.12, 0.20, coast_raw));
 
-		float lat_grad = 1.0 - abs(muv.y - 0.46) * 1.15;
-		vec3 ocean = mix(deep_sea, mid_sea, clamp(lat_grad, 0.0, 1.0) * 0.75);
-		ocean = mix(ocean, shore_sea, shallow * 0.82);
+		vec3 deep_sea  = vec3(0.036, 0.084, 0.130);
+		vec3 mid_sea   = vec3(0.072, 0.148, 0.206);
+		vec3 shore_sea = vec3(0.175, 0.305, 0.355);
+		vec3 paper_sea = vec3(0.105, 0.165, 0.205);
 
-		// Cok zarif hareketli dalga pariltisi
-		float w1 = sin(muv.x * 260.0 + TIME * 0.55 + sin(muv.y * 140.0)) * 0.5 + 0.5;
-		float w2 = cos(muv.y * 280.0 - TIME * 0.42 + cos(muv.x * 165.0)) * 0.5 + 0.5;
+		float lat_grad = 1.0 - abs(muv.y - 0.46) * 1.12;
+		vec3 ocean = mix(deep_sea, mid_sea, clamp(lat_grad, 0.0, 1.0) * 0.82);
+		ocean = mix(ocean, shore_sea, shallow * 0.86);
+
+		// Cift kiyi cizgisi (eski atlas tarama efekti)
+		ocean = mix(ocean, shore_sea * 1.18, foam_band * 0.42);
+		ocean = mix(ocean, deep_sea * 0.78, hatch_band * 0.32);
+
+		// Kagit atlas modunda daha sakin murekkep-mavi deniz
+		if (map_mode == 2) {
+			ocean = mix(ocean, paper_sea, 0.45);
+		}
+
+		// Cok zarif enlem / boylam (graticule) denizci cizgileri
+		vec2 g_uv = muv * vec2(18.0, 12.0);
+		vec2 g_f = abs(fract(g_uv - 0.5) - 0.5) / fwidth(g_uv);
+		float grid_line = 1.0 - min(min(g_f.x, g_f.y), 1.0);
+		float grid_alpha = (map_mode == 2) ? 0.16 : 0.085;
+		ocean = mix(ocean, vec3(0.76, 0.66, 0.45), grid_line * grid_alpha * (1.0 - shallow * 0.65));
+
+		// Zarif hareketli dalga pariltisi
+		float w1 = sin(muv.x * 260.0 + TIME * 0.52 + sin(muv.y * 140.0)) * 0.5 + 0.5;
+		float w2 = cos(muv.y * 280.0 - TIME * 0.40 + cos(muv.x * 165.0)) * 0.5 + 0.5;
 		float ripple = (w1 * 0.5 + w2 * 0.5) - 0.5;
-		ocean += ripple * 0.016;
+		ocean += ripple * ((map_mode == 2) ? 0.005 : 0.015);
 
 		// Su normali: hafif isik kirilmasi
-		vec3 wn = normalize(vec3(ripple * 0.045, 1.0, (w2 - w1) * 0.045));
+		vec3 wn = normalize(vec3(ripple * 0.042, 1.0, (w2 - w1) * 0.042));
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
-		col = ocean + grain * 0.35;
-		SPECULAR = 0.38;
-		ROUGHNESS = 0.28;
+		col = ocean + grain * 0.32;
+		SPECULAR = (map_mode == 2) ? 0.10 : 0.42;
+		ROUGHNESS = (map_mode == 2) ? 0.72 : 0.26;
 	} else if (id == 1) {
-		// Temizlenmis Avustralya / Buyuk Ovalar / Patagonya / Sahra: sakin parsomen toprak
-		vec3 uncol = vec3(0.64, 0.57, 0.43);
-		float far = smoothstep(70.0, 340.0, cam_dist);
+		// Temizlenmis Avustralya / Sahra / Buyuk Ovalar: sicak antika parsomen
+		vec3 uncol = vec3(0.67, 0.59, 0.44) * valley_ao;
+		float far = smoothstep(68.0, 330.0, cam_dist);
 		if (map_mode == 1) {
 			col = bio + grain;
 		} else if (map_mode == 2) {
-			col = uncol * 1.04 + grain * 1.1;
+			col = uncol * 1.05 + grain * 1.25;
 		} else {
-			col = mix(bio * 0.55 + uncol * 0.45, uncol, mix(0.38, 0.72, far)) + grain;
+			col = mix(bio * 0.48 + uncol * 0.52, uncol, mix(0.42, 0.76, far)) + grain;
 		}
 		float rim = 1.0 - smoothstep(0.0, 0.90, texture(rim_tex, muv).r);
-		col = mix(col, uncol * 0.74, rim * 0.50);
+		col = mix(col, uncol * 0.70, rim * 0.55);
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-		SPECULAR = 0.05;
+		SPECULAR = 0.04;
 		ROUGHNESS = 0.96;
 	} else {
 		vec3 pol = texelFetch(lut_tex, ivec2(id % 256, id / 256), 0).rgb;
-		// Victoria 3 tasbaski/suluboya yumusatmasi
-		vec3 paper = vec3(0.76, 0.70, 0.58);
-		vec3 pol_soft = mix(pol, paper, 0.14);
+		// Victoria 3 tasbaski/suluboya doygunluk ve kagit yumusatmasi
+		vec3 paper = vec3(0.79, 0.72, 0.59);
+		vec3 pol_soft = mix(pol, paper, 0.10);
+		vec3 rim_tint = pol * vec3(0.56, 0.52, 0.50); // koyu ve zengin ic cerceve bandi
+
+		float rim_dist = texture(rim_tex, muv).r;
+		float rim = 1.0 - smoothstep(0.0, 0.92, rim_dist);
+		float rim_sharp = 1.0 - smoothstep(0.0, 0.34, rim_dist);
 
 		if (map_mode == 1) {
 			// Fiziki arazi modu: cok hafif sinir ic tonu + tam kabartma
 			col = bio + grain;
-			float rim = 1.0 - smoothstep(0.0, 0.85, texture(rim_tex, muv).r);
-			col = mix(col, pol_soft, rim * 0.28);
+			col = mix(col, pol_soft, rim * 0.32);
+			col = mix(col, rim_tint, rim_sharp * 0.35);
 		} else if (map_mode == 2) {
-			// Kagit atlas modu: sicak duz litografi renk + guclu ic kenar golgesi
-			col = mix(pol_soft, paper, 0.10) + grain * 1.2;
-			float rim = 1.0 - smoothstep(0.0, 0.95, texture(rim_tex, muv).r);
-			col = mix(col, pol_soft * 0.68, rim * 0.82);
+			// Kagit atlas modu: sicak duz litografi renk + keskin ic kenar golgesi
+			col = mix(pol_soft, paper, 0.08) + grain * 1.3;
+			col = mix(col, rim_tint, rim * 0.58 + rim_sharp * 0.34);
 		} else {
-			// Victoria 3 Hibrit: uzakta siyasi renk, yakinda kabartma + doku one cikar
-			float far = smoothstep(55.0, 310.0, cam_dist);
-			col = mix(bio, pol_soft, mix(0.40, 0.82, far)) + grain;
-			float rim = 1.0 - smoothstep(0.0, 0.92, texture(rim_tex, muv).r);
-			col = mix(col, pol_soft * 0.66, rim * 0.88);
+			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
+			float far = smoothstep(55.0, 300.0, cam_dist);
+			col = mix(bio * 1.05, pol_soft, mix(0.46, 0.85, far)) * mix(1.0, valley_ao, 0.45) + grain;
+			col = mix(col, rim_tint, rim * 0.62 + rim_sharp * 0.36);
 		}
 
-		// Fare uzerinde ve secili vilayet vurgusu
+		// Fare uzerinde ve secili vilayet vurgulari (canli altin nabiz)
 		if (id == selected_id) {
-			col = mix(col, vec3(0.92, 0.76, 0.42), 0.36);
+			float pulse = 0.5 + 0.5 * sin(TIME * 3.0);
+			col = mix(col, vec3(0.95, 0.78, 0.38), 0.30 + pulse * 0.10 + rim_sharp * 0.25);
 		} else if (id == hovered_id) {
-			col = mix(col, vec3(0.98, 0.91, 0.72), 0.24);
+			col = mix(col, vec3(0.99, 0.92, 0.74), 0.22 + rim_sharp * 0.18);
 		}
 
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-		SPECULAR = 0.06;
-		ROUGHNESS = 0.93;
+		SPECULAR = 0.05;
+		ROUGHNESS = 0.92;
 	}
 
 	ALBEDO = col;
