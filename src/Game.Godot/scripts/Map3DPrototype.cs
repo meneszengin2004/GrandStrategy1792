@@ -869,22 +869,23 @@ public partial class Map3DPrototype : Node3D
 
         foreach (var (city, _, wp, isCap, bg) in cities)
         {
-            var ink = new Color(0.14f, 0.11f, 0.08f, 0.88f);
-            var halo = new Color(0.94f, 0.90f, 0.82f, 0.42f);
+            var ink = new Color(0.12f, 0.09f, 0.06f, 0.95f);
+            var halo = new Color(0.96f, 0.92f, 0.84f, 0.78f);
 
             var lbl3d = new Label3D
             {
-                Text = isCap ? $"• {city}" : city,
+                Text = isCap ? $"★ {city}" : $"• {city}",
                 Font = isCap ? capFont : cityFont,
-                FontSize = isCap ? 28 : 22,
-                PixelSize = 0.015f,
-                OutlineSize = 1,
+                FontSize = isCap ? 36 : 28,
+                PixelSize = 0.019f,
+                OutlineSize = 2,
                 Modulate = ink,
                 OutlineModulate = halo,
-                Position = new Vector3(wp.X * S, HeightAt(wp) + 0.08f, (wp.Y + Top) * S),
+                Position = new Vector3(wp.X * S, HeightAt(wp) + 0.30f, (wp.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, 0f, 0f),
                 DoubleSided = false,
-                RenderPriority = 11,
+                NoDepthTest = true,
+                RenderPriority = 12,
                 Visible = isCap
             };
             AddChild(lbl3d);
