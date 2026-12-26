@@ -1,16 +1,23 @@
-# 3D harita prototipi
+# GrandStrategy1792 — 3D Harita (10 Ocak 1792)
 
-1. Zip'i depo kökünde aç (yalnız yeni dosya ekler, mevcutları değiştirmez).
-2. Godot 4.8 (.NET) ile projeyi aç, derle.
-3. `scenes/Map3D.tscn` sahnesini açıp F6 ile çalıştır.
+## Çalıştırma ve Kontroller
+Godot editöründe `res://scenes/Map3D.tscn` sahnesini açıp çalıştırın (`F6`).
+Hazır olduğunuzda `project.godot` içindeki `run/main_scene` değerini `res://scenes/Map3D.tscn` yaparak varsayılan sahneye geçebilirsiniz (`Main.tscn` eski 2D vektör prototipini kullandığından `VectorMapController.cs` dosyasını hemen silmeyin).
 
-Kontroller: ok tuşları veya sağ tık sürükleme ile gezinme, tekerlek ile yakınlaşma.
+- **Kamera:** `WASD` / yön tuşları (`Shift` hızlandırır), sağ tık sürükleme, fare tekerleği zoom
+- **Seçim:** Vilayete sol tık (durum çubuğunda isim, arazi tipi ve ETOPO 2022 rakımı görünür)
+- **Harita modları:** `[1]` Siyasi Hibrit, `[2]` Fiziki Arazi, `[3]` Kâğıt Atlas (yumuşak geçiş + vinyet)
 
-Harita verisi değişirse: `python tools/bake_clean_map.py`
-(gerekli: `pip install numpy scipy pillow shapely`)
+## Veri ve Projeksiyon
+- **Yükseklik & Batimetri:** NOAA NCEI **ETOPO 2022** 60 yay-saniyesi Global Relief Model (`DOI: 10.25921/fd45-gt74`, `CC0-1.0`).
+- **Projeksiyon:** Miller silindirik (`k = 0.4`, boylam `-180°..+180°`, enlem `78°K..-56°G`, `TOP = 280.0`, 15 başkentte `0.19 px RMSE`).
+- **Yeniden üretim:**
+  ```bash
+  pip install numpy scipy pillow tifffile imagecodecs
+  python tools/bake_etopo2022.py --tif ETOPO_2022_v1_60s_N90W180_surface.tif
+  ```
 
-Dışa aktarırken: `assets/map/clean/borders.bin` dosyasının pakete girmesi için
-Project > Export > Resources bölümündeki "include" filtresine `*.bin` ekle.
-
-Henüz yok: ülke/şehir isimleri, harita modları, seçim paneli, nehirler,
-yatay dünya sarması. Bunlar mevcut 2D sahnede duruyor.
+## Üretilen Dosyalar
+- `src/Game.Godot/assets/map/gpu/terrain_atlas.png` (`4096×2704`, RGBA: `R`=yükseklik, `G`=çöl/bozkır, `B`=orman, `A`=kar)
+- `src/Game.Godot/assets/map/clean/bathy.png` (`2048×1352`, L: kıta sahanlığı ve okyanus derinliği)
+- `src/Game.Godot/assets/map/clean/` (`ids.png`, `country.png`, `rim.png`, `coast.png`, `borders.bin`)
