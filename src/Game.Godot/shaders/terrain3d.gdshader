@@ -81,15 +81,16 @@ void fragment() {
 	float lap = ((hL + hR + hD + hU) * 0.25) - height_at(muv);
 	float valley_ao = clamp(1.0 - max(lap, 0.0) * 0.20, 0.84, 1.0);
 
-	// Biyom / fiziki arazi rengi (zengin 19. yy boyasi)
-	vec3 bio = vec3(0.24, 0.28, 0.14);                                                // ova
-	bio = mix(bio, vec3(0.09, 0.17, 0.08), smoothstep(0.18, 0.78, terr.b));           // orman
-	bio = mix(bio, vec3(0.58, 0.45, 0.26), smoothstep(0.26, 0.74, terr.g));           // col/bozkir
+	// Biyom / fiziki arazi rengi (sicak bozkir, koyu cam ormani, keskin kar sirtlari)
+	vec3 bio = vec3(0.34, 0.33, 0.17);                                                // altin-yesil ova
+	bio = mix(bio, vec3(0.11, 0.22, 0.08), smoothstep(0.16, 0.72, terr.b));           // koyu cam/yaprakli orman
+	bio = mix(bio, vec3(0.56, 0.44, 0.26), smoothstep(0.22, 0.70, terr.g));           // sicak bozkir/col
 	float slope = 1.0 - clamp(n.y, 0.0, 1.0);
-	float rock_mask = clamp(smoothstep(0.30, 0.72, terr.r) * 0.75 + smoothstep(0.055, 0.24, slope) * 0.85, 0.0, 1.0);
-	vec3 rock_col = mix(vec3(0.34, 0.27, 0.20), vec3(0.44, 0.40, 0.35), smoothstep(0.12, 0.32, slope));
-	bio = mix(bio, rock_col, rock_mask);                                              // egime + yukseklige bagli kayalik
-	bio = mix(bio, vec3(0.86, 0.84, 0.79), smoothstep(0.46, 0.82, terr.a));           // zirve/kar
+	float rock_mask = clamp(smoothstep(0.28, 0.68, terr.r) * 0.70 + smoothstep(0.05, 0.22, slope) * 0.82, 0.0, 1.0);
+	vec3 rock_col = mix(vec3(0.30, 0.26, 0.21), vec3(0.46, 0.44, 0.41), smoothstep(0.10, 0.28, slope));
+	bio = mix(bio, rock_col, rock_mask);                                              // egim + rakim kayaligi
+	float snow_mask = smoothstep(0.32, 0.68, terr.a + max(terr.r - 0.34, 0.0) * 0.90);
+	bio = mix(bio, vec3(0.93, 0.94, 0.95), snow_mask);                                // parlak kar zirveleri
 	bio *= valley_ao;
 
 	// Yumusak pamuk-parsomen kagidi dokusu
@@ -104,33 +105,36 @@ void fragment() {
 		float hatch_band = smoothstep(0.06, 0.12, coast_raw) * (1.0 - smoothstep(0.12, 0.20, coast_raw));
 
 		float depth = texture(bathy_tex, muv).r;
-		vec3 abyss_sea = vec3(0.028, 0.068, 0.114);
-		vec3 deep_sea  = vec3(0.044, 0.098, 0.152);
-		vec3 mid_sea   = vec3(0.082, 0.174, 0.236);
-		vec3 shelf_sea = vec3(0.165, 0.308, 0.362);
-		vec3 paper_sea = vec3(0.108, 0.168, 0.208);
+		vec3 abyss_sea = vec3(0.036, 0.105, 0.175);
+		vec3 deep_sea  = vec3(0.058, 0.162, 0.248);
+		vec3 mid_sea   = vec3(0.112, 0.270, 0.352);
+		vec3 shelf_sea = vec3(0.215, 0.448, 0.495);
+		// Kagit Atlas: sicak antika parsomen-mavi deniz (ref 19-20)
+		vec3 paper_deep  = vec3(0.56, 0.62, 0.61);
+		vec3 paper_shore = vec3(0.39, 0.49, 0.53);
+		vec3 paper_sea   = mix(paper_shore, paper_deep, smoothstep(0.06, 0.55, depth) * 0.75 + (1.0 - shallow) * 0.25);
 
 		// Gercek NOAA ETOPO 2022 kita sahanligi, sirtlar ve cukurlar
-		vec3 ocean = mix(shelf_sea, mid_sea, smoothstep(0.08, 0.48, depth));
-		ocean = mix(ocean, deep_sea, smoothstep(0.42, 0.82, depth));
+		vec3 ocean = mix(shelf_sea, mid_sea, smoothstep(0.06, 0.46, depth));
+		ocean = mix(ocean, deep_sea, smoothstep(0.40, 0.82, depth));
 		ocean = mix(ocean, abyss_sea, smoothstep(0.78, 1.00, depth) * 0.72);
-		// Kiyi siglik vurgusu (shore_sea)
-		vec3 shore_sea = vec3(0.195, 0.335, 0.382);
-		ocean = mix(ocean, shore_sea, shallow * 0.68);
+		vec3 shore_sea = vec3(0.245, 0.492, 0.538);
+		ocean = mix(ocean, shore_sea, shallow * 0.72);
 
 		// Cift kiyi cizgisi (eski atlas tarama efekti)
 		ocean = mix(ocean, shore_sea * 1.18, foam_band * 0.42);
 		ocean = mix(ocean, deep_sea * 0.78, hatch_band * 0.32);
 
 		// Kagit atlas modunda daha sakin murekkep-mavi deniz
-		ocean = mix(ocean, paper_sea, 0.45 * atlas_blend);
+		ocean = mix(ocean, paper_sea, 0.94 * atlas_blend);
 
 		// Cok zarif enlem / boylam (graticule) denizci cizgileri
 		vec2 g_uv = muv * vec2(18.0, 12.0);
 		vec2 g_f = abs(fract(g_uv - 0.5) - 0.5) / fwidth(g_uv);
 		float grid_line = 1.0 - min(min(g_f.x, g_f.y), 1.0);
 		float grid_alpha = mix(0.085, 0.16, atlas_blend);
-		ocean = mix(ocean, vec3(0.76, 0.66, 0.45), grid_line * grid_alpha * (1.0 - shallow * 0.65));
+		vec3 grid_col = mix(vec3(0.76, 0.66, 0.45), vec3(0.26, 0.22, 0.17), atlas_blend);
+		ocean = mix(ocean, grid_col, grid_line * grid_alpha * (1.0 - shallow * 0.65));
 
 		// Zarif hareketli dalga pariltisi
 		float w1 = sin(muv.x * 260.0 + TIME * 0.52 + sin(muv.y * 140.0)) * 0.5 + 0.5;
@@ -165,7 +169,7 @@ void fragment() {
 		vec3 pol = texelFetch(lut_tex, ivec2(id % 256, id / 256), 0).rgb;
 		// Victoria 3 tasbaski/suluboya doygunluk ve kagit yumusatmasi
 		vec3 paper = vec3(0.79, 0.72, 0.59);
-		vec3 pol_soft = mix(pol, paper, 0.06);
+		vec3 pol_soft = mix(pol, paper, mix(0.06, 0.22, atlas_blend));
 		vec3 rim_tint = pol * vec3(0.56, 0.52, 0.50); // koyu ve zengin ic cerceve bandi
 
 		float rim_dist = texture(rim_tex, muv).r;

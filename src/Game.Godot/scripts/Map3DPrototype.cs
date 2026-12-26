@@ -870,14 +870,15 @@ public partial class Map3DPrototype : Node3D
         float cAlpha = Distance < 120f ? Mathf.Clamp((Distance - 52f) / 68f, 0.22f, 1.0f) : 1.0f;
         foreach (var l in _countryLabels)
         {
-            l.Modulate = new Color(0.085f, 0.060f, 0.038f, 0.92f * cAlpha);
-            l.OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.42f * cAlpha);
+            l.Modulate = new Color(0.11f, 0.085f, 0.060f, 0.76f * cAlpha);
+            l.OutlineModulate = new Color(0.92f, 0.88f, 0.78f, 0.20f * cAlpha);
         }
 
         // Sehir/vilayet isimleri yalnizca yeterince yaklasinca acilir (kalabalik olmaz!)
         float seaAlpha = Mathf.Lerp(0.18f, 0.50f, Mathf.SmoothStep(85f, 380f, Distance));
+        var seaCol = _atlasBlend > 0.5f ? new Color(0.20f, 0.24f, 0.26f, seaAlpha * 1.15f) : new Color(0.76f, 0.86f, 0.90f, seaAlpha);
         foreach (var sl in _seaLabels)
-            sl.Modulate = new Color(0.76f, 0.84f, 0.89f, seaAlpha);
+            sl.Modulate = seaCol;
 
         bool showCaps = Distance < 185f;
         bool showCities = Distance < 102f;
