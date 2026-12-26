@@ -586,34 +586,34 @@ public partial class Map3DPrototype : Node3D
             GenerateMipmaps = true
         };
 
-        var curvedUsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        // 1) Kavisli ulke isimleri (labelSpines - Victoria 3 tarzi)
+        // Yalnizca temiz, cakismayan kavisli ulke/bolge etiketleri (333'luk mikro-devlet/anakronik spam YOK!)
+        var skipSpines = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "RUMELİ", "SURİYE" };
         if (docRoot.TryGetProperty("labelSpines", out var spines))
         {
             foreach (var sp in spines.EnumerateArray())
             {
-                string rawText = sp.GetProperty("text").GetString() ?? "";
-                if (string.IsNullOrWhiteSpace(rawText)) continue;
+                string rawText = (sp.GetProperty("text").GetString() ?? "").Trim();
+                if (string.IsNullOrWhiteSpace(rawText) || skipSpines.Contains(rawText)) continue;
+
                 var pts = new List<Vector2>();
-                foreach (var p in sp.GetProperty("pts").EnumerateArray())
-                    pts.Add(new Vector2(p[0].GetSingle(), p[1].GetSingle()));
+                foreach (var pt in sp.GetProperty("pts").EnumerateArray())
+                    pts.Add(new Vector2(pt[0].GetSingle(), pt[1].GetSingle()));
                 if (pts.Count < 2) continue;
 
                 var cum = new float[pts.Count];
                 for (int i = 1; i < pts.Count; i++)
                     cum[i] = cum[i - 1] + pts[i].DistanceTo(pts[i - 1]);
                 float totalLen = cum[^1];
-                if (totalLen < 40f) continue;
+                if (totalLen < 42f) continue;
 
                 string display = rawText.Replace("\n", " ").Trim();
-                int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 14, 44) : 22;
-                float usableLen = totalLen * 0.76f;
+                int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 11, 36) : 18;
+                float usableLen = totalLen * 0.78f;
                 float startS = (totalLen - usableLen) * 0.5f;
                 float step = display.Length > 1 ? usableLen / (display.Length - 1) : 0f;
 
                 Vector2 midPt = SamplePolyline(pts, cum, totalLen * 0.5f, out _);
-                float baseY = MaxHeightNear(midPt, totalLen * 0.35f) + 0.46f;
+                float baseY = MaxHeightNear(midPt, totalLen * 0.30f) + 0.44f;
 
                 for (int ci = 0; ci < display.Length; ci++)
                 {
@@ -629,11 +629,11 @@ public partial class Map3DPrototype : Node3D
                         Text = ch.ToString(),
                         Font = serifFont,
                         FontSize = sz * 3,
-                        PixelSize = 0.034f,
-                        OutlineSize = 3,
-                        Modulate = new Color(0.11f, 0.082f, 0.055f, 0.88f),
-                        OutlineModulate = new Color(0.94f, 0.89f, 0.78f, 0.44f),
-                        Position = new Vector3(pos.X * S, Mathf.Max(baseY, HeightAt(pos) + 0.42f), (pos.Y + Top) * S),
+                        PixelSize = 0.032f,
+                        OutlineSize = 2,
+                        Modulate = new Color(0.085f, 0.060f, 0.038f, 0.92f),
+                        OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.42f),
+                        Position = new Vector3(pos.X * S, Mathf.Max(baseY, HeightAt(pos) + 0.40f), (pos.Y + Top) * S),
                         RotationDegrees = new Vector3(-90f, yawDeg, 0f),
                         DoubleSided = false,
                         RenderPriority = 10,
@@ -643,55 +643,42 @@ public partial class Map3DPrototype : Node3D
                     AddChild(chLbl);
                     _countryLabels.Add(chLbl);
                 }
-                curvedUsed.Add(rawText);
-                curvedUsed.Add(display);
             }
         }
 
-        // 2) Spine'i olmayan ulkeler icin duz MSDF etiketler
-        if (!docRoot.TryGetProperty("labels", out var labels)) return;
-        foreach (var l in labels.EnumerateArray())
+        // Spine'i olmayan secili onemli Orta Asya / Kafkasya devletleri (cakisma olmayan koordinatlar)
+        var extras = new (string Text, float X, float Y, int Size)[]
         {
-            string rawText = l.GetProperty("text").GetString() ?? "";
-            string normRaw = rawText.Replace("\n", " ").Trim();
-            if (curvedUsed.Contains(rawText) || curvedUsed.Contains(normRaw)) continue;
-            float lx = l.GetProperty("x").GetSingle();
-            float ly = l.GetProperty("y").GetSingle();
-
-            string display = rawText;
-            float yaw = 0f;
-            int sz = 22;
-            float ox = 0f, oy = 0f;
-            if (CountryLabelMeta.TryGetValue(rawText, out var meta))
+            ("ÇERKEZYA",    4890f, 1595f,  7),
+            ("HİVE",        5245f, 1690f,  8),
+            ("BUHARA",      5380f, 1785f,  9),
+            ("HOKAND",      5565f, 1745f,  8),
+            ("KAZAK\nCÜZÜ", 5380f, 1465f, 11),
+            ("HAYDARABAD",  5760f, 2555f,  9),
+            ("UMMAN",       5255f, 2385f,  8),
+            ("ETİYOPYA",    4890f, 2860f, 10),
+        };
+        foreach (var (txt, ex, ey, esz) in extras)
+        {
+            var pt = new Vector2(ex, ey);
+            var lbl = new Label3D
             {
-                display = meta.Display;
-                yaw = meta.YawDeg;
-                sz = meta.Size;
-                ox = meta.OffX;
-                oy = meta.OffY;
-            }
-            if (curvedUsed.Contains(display.Replace("\n", " ").Trim())) continue;
-            var adjPt = new Vector2(lx + ox, ly + oy);
-
-            var lbl3d = new Label3D
-            {
-                Text = display,
+                Text = txt,
                 Font = serifFont,
-                FontSize = sz * 3,
-                PixelSize = 0.036f,
-                OutlineSize = 3,
-                LineSpacing = 4f,
-                Modulate = new Color(0.11f, 0.082f, 0.055f, 0.88f),
-                OutlineModulate = new Color(0.94f, 0.89f, 0.78f, 0.42f),
-                Position = new Vector3(adjPt.X * S, MaxHeightNear(adjPt, 180f) + 0.45f, (adjPt.Y + Top) * S),
-                RotationDegrees = new Vector3(-90f, yaw, 0f),
+                FontSize = esz * 3,
+                PixelSize = 0.030f,
+                OutlineSize = 2,
+                Modulate = new Color(0.085f, 0.060f, 0.038f, 0.88f),
+                OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.38f),
+                Position = new Vector3(pt.X * S, MaxHeightNear(pt, 90f) + 0.42f, (pt.Y + Top) * S),
+                RotationDegrees = new Vector3(-90f, 0f, 0f),
                 DoubleSided = false,
                 RenderPriority = 10,
                 AlphaCut = Label3D.AlphaCutMode.Disabled,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Disabled
             };
-            AddChild(lbl3d);
-            _countryLabels.Add(lbl3d);
+            AddChild(lbl);
+            _countryLabels.Add(lbl);
         }
     }
 
