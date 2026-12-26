@@ -5,7 +5,7 @@ namespace GrandStrategy1792.Map;
 /// <summary>
 /// Victoria 3 seviyesi atmosfer, PBR detay dokulari ve 3D dunya objeleri denetleyicisi:
 /// - 4x Seamless PBR detay setini (Albedo+Height + Normal) mipmap'li yukler
-/// - ACES Filmic Tonemapping + yumusak HDR Bloom + Altin Saat isiklandirmasi
+/// - ACES Filmic Tonemapping + dengeli HDR Bloom + Altin Saat isiklandirmasi
 /// - 3D Orman, Sehir ve Gemi katmanini (VictoriaMapProps) yonetir
 /// - F7: 3D Orman/Sehir ac/kapa | F8: Otomatik zoom kagit haritasi | F9: 3 isik atmosferi
 /// </summary>
@@ -85,21 +85,21 @@ public partial class VictoriaMapVisuals : Node
         env.AmbientLightEnergy = 0.52f;
 
         env.TonemapMode = Godot.Environment.ToneMapper.Aces;
-        env.TonemapExposure = 1.08f;
-        env.TonemapWhite = 1.15f;
+        env.TonemapExposure = 1.00f;
+        env.TonemapWhite = 1.25f;
 
         env.GlowEnabled = true;
         env.GlowNormalized = true;
-        env.GlowIntensity = 0.34f;
-        env.GlowStrength = 0.66f;
-        env.GlowBloom = 0.08f;
-        env.GlowHdrThreshold = 1.06f;
+        env.GlowIntensity = 0.22f;
+        env.GlowStrength = 0.55f;
+        env.GlowBloom = 0.03f;
+        env.GlowHdrThreshold = 1.22f;
         env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight;
 
         env.AdjustmentEnabled = true;
-        env.AdjustmentBrightness = 1.02f;
-        env.AdjustmentContrast = 1.07f;
-        env.AdjustmentSaturation = 1.07f;
+        env.AdjustmentBrightness = 1.00f;
+        env.AdjustmentContrast = 1.05f;
+        env.AdjustmentSaturation = 1.05f;
         env.FogEnabled = false;
 
         _worldEnv.Environment = env;
@@ -111,12 +111,15 @@ public partial class VictoriaMapVisuals : Node
         }
 
         _sun.ShadowEnabled = true;
-        _sun.ShadowBias = 0.05f;
-        _sun.ShadowNormalBias = 1.15f;
-        _sun.ShadowBlur = 1.45f;
+        _sun.ShadowBias = 0.015f;
+        _sun.ShadowNormalBias = 0.25f;
+        _sun.ShadowBlur = 1.15f;
         _sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits;
-        _sun.DirectionalShadowMaxDistance = 380f;
+        _sun.DirectionalShadowMaxDistance = 240f;
         _sun.DirectionalShadowFadeStart = 0.78f;
+        _sun.DirectionalShadowSplit1 = 0.06f;
+        _sun.DirectionalShadowSplit2 = 0.18f;
+        _sun.DirectionalShadowSplit3 = 0.45f;
 
         _skyFill = GetNodeOrNull<DirectionalLight3D>("VictoriaSkyFill");
         if (_skyFill == null)
@@ -133,7 +136,6 @@ public partial class VictoriaMapVisuals : Node
         ApplyLightingMood(_moodIndex);
         _land?.SetShaderParameter("auto_paper_zoom", _autoPaperZoom ? 1.0f : 0.0f);
 
-        // 3D Orman, Sehir ve Gemi katmanini ekle
         if (_land != null && _props == null)
         {
             _props = new VictoriaMapProps { Name = "VictoriaMapProps" };
@@ -193,8 +195,8 @@ public partial class VictoriaMapVisuals : Node
             moodName = "Imparatorluk Ogleni";
             _sun.RotationDegrees = new Vector3(-50f, -125f, 0f);
             _sun.LightColor = new Color(1.0f, 0.97f, 0.91f);
-            _sun.LightEnergy = 1.52f;
-            _sun.LightSpecular = 0.85f;
+            _sun.LightEnergy = 1.48f;
+            _sun.LightSpecular = 0.80f;
             _skyFill.RotationDegrees = new Vector3(-55f, 55f, 0f);
             _skyFill.LightColor = new Color(0.64f, 0.79f, 0.98f);
             _skyFill.LightEnergy = 0.34f;
@@ -209,8 +211,8 @@ public partial class VictoriaMapVisuals : Node
             moodName = "Dramatik Gun Batimi";
             _sun.RotationDegrees = new Vector3(-21f, -112f, 0f);
             _sun.LightColor = new Color(1.0f, 0.84f, 0.64f);
-            _sun.LightEnergy = 1.58f;
-            _sun.LightSpecular = 0.95f;
+            _sun.LightEnergy = 1.52f;
+            _sun.LightSpecular = 0.90f;
             _skyFill.RotationDegrees = new Vector3(-48f, 68f, 0f);
             _skyFill.LightColor = new Color(0.48f, 0.62f, 0.88f);
             _skyFill.LightEnergy = 0.38f;
@@ -225,8 +227,8 @@ public partial class VictoriaMapVisuals : Node
             moodName = "Victoria Altin Saat";
             _sun.RotationDegrees = new Vector3(-33f, -138f, 0f);
             _sun.LightColor = new Color(1.0f, 0.945f, 0.84f);
-            _sun.LightEnergy = 1.46f;
-            _sun.LightSpecular = 0.88f;
+            _sun.LightEnergy = 1.42f;
+            _sun.LightSpecular = 0.82f;
             _skyFill.RotationDegrees = new Vector3(-52f, 42f, 0f);
             _skyFill.LightColor = new Color(0.60f, 0.76f, 0.96f);
             _skyFill.LightEnergy = 0.34f;

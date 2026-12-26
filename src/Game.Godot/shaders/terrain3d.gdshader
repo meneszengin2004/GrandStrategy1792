@@ -91,17 +91,49 @@ float height_weight(float hA, float hB, float factor, float sharpness) {
     return wb / max(wa + wb, 0.0001);
 }
 
-// Cift olcekli tekrarsiz (anti-tiling) PBR ornekleme
-void sample_detail(sampler2D alb_tex, sampler2D nrm_tex, vec2 wp, float scale, out vec4 alb, out vec3 nrm) {
-    vec2 uv1 = wp * scale;
-    vec2 uv2 = (mat2(vec2(0.80, -0.60), vec2(0.60, 0.80)) * wp) * (scale * 0.37) + vec2(0.31, 0.73);
-    alb = mix(texture(alb_tex, uv1), texture(alb_tex, uv2), 0.36);
-    vec3 n1 = texture(nrm_tex, uv1).rgb * 2.0 - 1.0;
-    vec3 n2 = texture(nrm_tex, uv2).rgb * 2.0 - 1.0;
-    nrm = normalize(mix(n1, n2, 0.36));
+// Cift olcekli, dogru normal-rotasyonlu ve textureGrad destekli PBR ornekleme
+void sample_detail(
+    sampler2D alb_tex,
+    sampler2D nrm_tex,
+    vec2 wp,
+    vec2 dwp_x,
+    vec2 dwp_y,
+    float base_scale,
+    float blend_w,
+    float ultra_close,
+    out vec4 alb,
+    out vec3 nrm
+) {
+    float s = base_scale * 2.45;
+    mat2 rot = mat2(vec2(0.80, -0.60), vec2(0.60, 0.80));
+    mat2 inv_rot = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
+
+    vec2 uv1 = wp * s;
+    vec2 dx1 = dwp_x * s;
+    vec2 dy1 = dwp_y * s;
+
+    float s2 = s * 0.43;
+    vec2 uv2 = (rot * wp) * s2 + vec2(0.31, 0.73);
+    vec2 dx2 = (rot * dwp_x) * s2;
+    vec2 dy2 = (rot * dwp_y) * s2;
+
+    vec4 a1 = textureGrad(alb_tex, uv1, dx1, dy1);
+    vec4 a2 = textureGrad(alb_tex, uv2, dx2, dy2);
+    alb = mix(a1, a2, blend_w * 0.52);
+
+    vec3 n1 = textureGrad(nrm_tex, uv1, dx1, dy1).rgb * 2.0 - 1.0;
+    vec3 n2 = textureGrad(nrm_tex, uv2, dx2, dy2).rgb * 2.0 - 1.0;
+    n2.xy = inv_rot * n2.xy;
+    nrm = normalize(mix(n1, n2, blend_w * 0.52));
+
+    if (ultra_close > 0.01) {
+        float s3 = s * 2.75;
+        vec2 uv3 = wp * s3 + vec2(0.17, 0.41);
+        vec3 n3 = textureGrad(nrm_tex, uv3, dwp_x * s3, dwp_y * s3).rgb * 2.0 - 1.0;
+        nrm = normalize(vec3(nrm.xy + n3.xy * (0.42 * ultra_close), nrm.z));
+    }
 }
 
-// Y-up dunya normali ile detay normalini Reoriented Normal Mapping (RNM) ile birlestirir
 vec3 rnm_blend_yup(vec3 n_macro, vec3 det_xzy, float strength) {
     vec3 t = vec3(n_macro.x, n_macro.z, max(n_macro.y, 0.12)) + vec3(0.0, 0.0, 1.0);
     vec3 u = vec3(-det_xzy.x * strength, -det_xzy.y * strength, max(det_xzy.z, 0.15));
@@ -112,9 +144,11 @@ vec3 rnm_blend_yup(vec3 n_macro, vec3 det_xzy, float strength) {
 void vertex() {
     vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     muv = world_pos.xz / map_size;
-    float coast = smoothstep(0.12, 0.64, textureLod(coast_tex, muv, 0.0).r);
-    float h = mix(-0.18, textureLod(terrain_tex, muv, 0.0).r * height_scale + 0.30, coast);
-    float flat_h = mix(0.0, 0.42, coast);
+    float coast_raw = textureLod(coast_tex, muv, 0.0).r;
+    float land_t = smoothstep(0.365, 0.62, coast_raw);
+    float elev = textureLod(terrain_tex, muv, 0.0).r;
+    float h = mix(0.0, pow(elev, 1.12) * height_scale + 0.14, land_t);
+    float flat_h = mix(0.0, 0.10, land_t);
     VERTEX.y = mix(h, flat_h, atlas_blend);
     v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -126,25 +160,29 @@ void fragment() {
     float frag_dist = length(cam_world - v_world_pos);
     vec2 wp = muv * map_size;
 
+    vec2 dwp_x = dFdx(wp);
+    vec2 dwp_y = dFdy(wp);
     float coast_raw = texture(coast_tex, muv).r;
+    float fw_c = max(fwidth(coast_raw), 0.0015);
+    float depth = texture(bathy_tex, muv).r;
+    vec4 terr = texture(terrain_tex, muv);
+    vec3 n_baked = texture(normal_tex, muv).rgb * 2.0 - 1.0;
+    float rim_dist = texture(rim_tex, muv).r;
+    float fw_r = max(fwidth(rim_dist), 0.0018);
     int raw_id = decode(texture(ids_tex, muv));
 
-    // Victoria 3 otomatik zoom -> 1836 kagit haritasi gecisi
     float zoom_paper = (map_mode == 0)
         ? smoothstep(paper_zoom_start, paper_zoom_end, cam_dist) * auto_paper_zoom
         : 0.0;
     float paper_mix = clamp(max(atlas_blend, zoom_paper), 0.0, 1.0);
 
     float close_detail = 1.0 - smoothstep(22.0, 145.0, cam_dist);
-    float ultra_close = 1.0 - smoothstep(14.0, 75.0, cam_dist);
+    float ultra_close = 1.0 - smoothstep(14.0, 72.0, cam_dist);
 
-    // SIFIR PIKSELLI ORGANIK KIYI HATTI:
-    // ids_tex'in kare merdivenleri yerine bilinear coast_tex + ince fraktal kiyi kirilmasi kullanilir
-    float coast_warp = (fbm3(wp * 0.95) - 0.5) * 0.044 * (0.35 + 0.65 * close_detail) * (1.0 - paper_mix * 0.7);
+    float coast_warp = (fbm3(wp * 0.95) - 0.5) * 0.026 * (0.35 + 0.65 * close_detail) * (1.0 - paper_mix * 0.7);
     float coast_eff = coast_raw + coast_warp;
     bool is_water = (coast_eff < 0.368) && !(raw_id >= 2 && coast_raw > 0.47);
 
-    // Organik kiyi su pikseli ustune tastiginda en yakin vilayet ID'sini yakala (sifir bosluk)
     int id = raw_id;
     vec2 id_step = 1.0 / vec2(textureSize(ids_tex, 0));
     if (!is_water && id == 0) {
@@ -163,7 +201,6 @@ void fragment() {
         if (id == 0) id = 1;
     }
 
-    // 3 olcekli parsomen lif dokusu
     vec3 parch_a = texture(parchment_tex, muv * vec2(7.0, 4.6)).rgb;
     vec3 parch_b = texture(parchment_tex, muv * vec2(18.0, 11.8) + vec2(0.37, 0.21)).rgb;
     vec3 parch_c = texture(parchment_tex, muv * vec2(54.0, 35.5) + vec2(0.13, 0.67)).rgb;
@@ -177,11 +214,7 @@ void fragment() {
     float out_rough = 0.90;
 
     if (is_water) {
-        // =========================================================================
-        // VICTORIA 3 OKYANUS: Beer-Lambert + Fresnel + su alti kum + kiyi kopugu
-        // =========================================================================
         float shallow = smoothstep(0.00, 0.368, coast_eff);
-        float depth = texture(bathy_tex, muv).r;
 
         float atlas_far = smoothstep(140.0, 480.0, cam_dist);
         float h_hatch = sin(muv.y * 2300.0) * 0.011;
@@ -192,7 +225,6 @@ void fragment() {
         vec3 paper_sea = sea_mid * sea_grain + h_hatch * 0.25;
         paper_sea = mix(paper_sea, sea_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.28) * 0.66);
 
-        float fw_c = max(fwidth(coast_raw), 0.0015);
         float r1 = 1.0 - smoothstep(0.0, fw_c * 1.25, abs(coast_raw - 0.315));
         float r2 = 1.0 - smoothstep(0.0, fw_c * 1.20, abs(coast_raw - 0.235));
         float r3 = 1.0 - smoothstep(0.0, fw_c * 1.20, abs(coast_raw - 0.145));
@@ -213,11 +245,10 @@ void fragment() {
             vec3 phys_ocean = mix(deep_tint, mid_tint, clamp(absorb.b * 1.25, 0.0, 1.0));
             phys_ocean = mix(phys_ocean, reef_tint, smoothstep(0.10, 0.365, coast_eff) * (0.48 + 0.46 * absorb.g));
 
-            // Sig kiyi dibinde su alti kum dokusu (yakin zoomda cam gibi seffaflik hissi)
             if (close_detail > 0.02 && shallow > 0.55) {
                 float seabed = fbm3(wp * 1.65);
                 vec3 wet_sand = vec3(0.46, 0.48, 0.38) * (0.85 + seabed * 0.30);
-                phys_ocean = mix(phys_ocean, wet_sand, smoothstep(0.31, 0.368, coast_eff) * close_detail * 0.55);
+                phys_ocean = mix(phys_ocean, wet_sand, smoothstep(0.31, 0.368, coast_eff) * close_detail * 0.52);
             }
 
             float t = TIME;
@@ -229,34 +260,33 @@ void fragment() {
             float n_a = vnoise(wp * 0.65 + vec2(t * 0.10, t * 0.05)) - 0.5;
             float n_b = vnoise(wp * 1.35 + vec2(-t * 0.08, t * 0.12)) - 0.5;
             float n_c = (ultra_close > 0.01) ? (vnoise(wp * 3.10 + vec2(t * 0.14, -t * 0.09)) - 0.5) * ultra_close : 0.0;
-            float nx = (w1 * 0.022 + w3 * 0.018 + n_a * 0.085 + n_b * 0.055 + n_c * 0.05) * (0.42 + 0.58 * rip_fade);
-            float nz = (w2 * 0.022 + w4 * 0.016 + n_b * 0.085 - n_a * 0.045 + n_c * 0.05) * (0.42 + 0.58 * rip_fade);
+            float nx = (w1 * 0.020 + w3 * 0.016 + n_a * 0.075 + n_b * 0.048 + n_c * 0.04) * (0.42 + 0.58 * rip_fade);
+            float nz = (w2 * 0.020 + w4 * 0.014 + n_b * 0.075 - n_a * 0.040 + n_c * 0.04) * (0.42 + 0.58 * rip_fade);
             vec3 wn_phys = normalize(vec3(nx, 1.0, nz));
 
             float ndotv = clamp(dot(wn_phys, view_dir), 0.0, 1.0);
             float fresnel = pow(1.0 - ndotv, 3.8);
             vec3 sky_refl = mix(vec3(0.46, 0.64, 0.76), vec3(0.95, 0.89, 0.76), clamp(dot(view_dir, -s_dir) * 0.5 + 0.5, 0.0, 1.0) * 0.55);
-            phys_ocean = mix(phys_ocean, sky_refl, fresnel * 0.56);
+            phys_ocean = mix(phys_ocean, sky_refl, fresnel * 0.54);
 
             if (close_detail > 0.02 && shallow > 0.25) {
                 float caust = sin(wp.x * 2.2 + t * 1.4 + n_a * 4.5) * cos(wp.y * 2.2 - t * 1.1 + n_b * 4.5);
-                phys_ocean += vec3(0.06, 0.12, 0.11) * smoothstep(0.35, 0.95, caust) * shallow * close_detail * 0.50;
+                phys_ocean += vec3(0.05, 0.10, 0.09) * smoothstep(0.35, 0.95, caust) * shallow * close_detail * 0.45;
             }
 
-            // Organik kiyi kirilma kopugu
             float shore_noise = fbm3(wp * 0.55 + vec2(t * 0.04, -t * 0.03));
-            float foam_edge = smoothstep(0.30, 0.368, coast_eff);
+            float foam_edge = smoothstep(0.305, 0.368, coast_eff);
             float surf_wave = sin(coast_eff * 135.0 - t * 2.0 + shore_noise * 4.8) * 0.5 + 0.5;
-            float foam_mask = foam_edge * smoothstep(0.34, 0.86, surf_wave * 0.72 + shore_noise * 0.58);
-            float crest_foam = smoothstep(0.352, 0.368, coast_eff) * 0.78;
-            phys_ocean = mix(phys_ocean, vec3(0.92, 0.95, 0.96), clamp(foam_mask * 0.52 + crest_foam, 0.0, 0.86));
+            float foam_mask = foam_edge * smoothstep(0.36, 0.86, surf_wave * 0.72 + shore_noise * 0.56);
+            float crest_foam = smoothstep(0.354, 0.368, coast_eff) * 0.72;
+            phys_ocean = mix(phys_ocean, vec3(0.92, 0.95, 0.96), clamp(foam_mask * 0.48 + crest_foam, 0.0, 0.82));
 
             vec3 half_v = normalize(s_dir + view_dir);
             float spec_broad = pow(max(dot(wn_phys, half_v), 0.0), 42.0);
-            float spec_sharp = pow(max(dot(wn_phys, half_v), 0.0), 220.0);
+            float spec_sharp = pow(max(dot(wn_phys, half_v), 0.0), 190.0);
             vec3 glint_col = vec3(1.0, 0.93, 0.78);
-            phys_ocean += glint_col * (spec_broad * 0.18 + spec_sharp * 0.56) * (1.0 - foam_edge * 0.65);
-            emit += glint_col * spec_sharp * 0.24 * (1.0 - paper_mix) * (1.0 - foam_edge * 0.72);
+            phys_ocean += glint_col * (spec_broad * 0.16 + spec_sharp * 0.42) * (1.0 - foam_edge * 0.65);
+            emit += glint_col * spec_sharp * 0.14 * (1.0 - paper_mix) * (1.0 - foam_edge * 0.72);
 
             ocean = mix(phys_ocean, paper_sea, paper_mix);
             wn = normalize(mix(wn_phys, vec3(0.0, 1.0, 0.0), paper_mix));
@@ -271,15 +301,10 @@ void fragment() {
 
         NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
         col = ocean + grain * mix(0.08, 0.34, paper_mix);
-        out_spec = mix(0.84, 0.08, paper_mix);
-        out_rough = mix(0.12, 0.76, paper_mix);
+        out_spec = mix(0.80, 0.08, paper_mix);
+        out_rough = mix(0.14, 0.76, paper_mix);
     } else {
-        // =========================================================================
-        // KARA PIKSELLERI: Gercek PBR Detay Dokulari + Height-Splatting + RNM
-        // =========================================================================
-        vec4 terr = texture(terrain_tex, muv);
         float elev = terr.r;
-        vec3 n_baked = texture(normal_tex, muv).rgb * 2.0 - 1.0;
         float ny_safe = max(n_baked.y, 0.20);
         vec3 n_rel = normalize(vec3(n_baked.x * 1.65, max(n_baked.y, 0.22), n_baked.z * 1.65));
         float rel_slope = 1.0 - clamp(n_rel.y, 0.0, 1.0);
@@ -289,11 +314,11 @@ void fragment() {
         float abs_lat = abs(lat_deg);
 
         float macro_var = fbm3(wp * 0.13);
-        float close_boost = mix(1.55, 0.96, smoothstep(50.0, 320.0, cam_dist));
+        float det_blend_w = smoothstep(0.32, 0.68, fbm3(wp * 0.065));
+        float close_boost = mix(1.48, 0.96, smoothstep(50.0, 320.0, cam_dist));
         float n_str = mix(close_boost, 0.24, paper_mix);
         vec3 n_macro = normalize(vec3(n_baked.x * n_str, ny_safe, n_baked.z * n_str));
 
-        // PBR detay dokularini ornekle (yalnizca 3D gorunumlerde aktif)
         vec3 det_nrm = vec3(0.0, 0.0, 1.0);
         float det_rough = 0.88;
         float det_ao = 1.0;
@@ -309,27 +334,25 @@ void fragment() {
             vec4 d_rock = vec4(0.42, 0.40, 0.37, 0.5);
             vec3 n_rock = vec3(0.0, 0.0, 1.0);
 
-            float pbr_vis = has_detail_tex * (1.0 - paper_mix) * (0.28 + 0.72 * close_detail);
+            float pbr_vis = has_detail_tex * (1.0 - paper_mix) * (0.30 + 0.70 * close_detail);
             if (pbr_vis > 0.01) {
-                sample_detail(detail_grass_tex, detail_grass_norm, wp, 0.115, d_grass, n_grass);
-                sample_detail(detail_forest_tex, detail_forest_norm, wp, 0.145, d_forest, n_forest);
-                sample_detail(detail_sand_tex, detail_sand_norm, wp, 0.095, d_sand, n_sand);
-                sample_detail(detail_rock_tex, detail_rock_norm, wp, 0.135, d_rock, n_rock);
+                sample_detail(detail_grass_tex, detail_grass_norm, wp, dwp_x, dwp_y, 0.115, det_blend_w, ultra_close, d_grass, n_grass);
+                sample_detail(detail_forest_tex, detail_forest_norm, wp, dwp_x, dwp_y, 0.145, det_blend_w, ultra_close, d_forest, n_forest);
+                sample_detail(detail_sand_tex, detail_sand_norm, wp, dwp_x, dwp_y, 0.095, det_blend_w, ultra_close, d_sand, n_sand);
+                sample_detail(detail_rock_tex, detail_rock_norm, wp, dwp_x, dwp_y, 0.135, det_blend_w, ultra_close, d_rock, n_rock);
             }
 
-            // 1) Taban: Enleme gore Akdeniz / Iliman Avrupa tarim parselleri / Tundra
             vec3 tint_temp = mix(vec3(0.56, 0.66, 0.42), vec3(0.70, 0.72, 0.44), macro_var);
             vec3 tint_med  = mix(vec3(0.76, 0.70, 0.46), vec3(0.86, 0.74, 0.50), macro_var);
             vec3 tint_tund = mix(vec3(0.66, 0.64, 0.52), vec3(0.74, 0.70, 0.58), macro_var);
             vec3 grass_tint = mix(tint_med, tint_temp, smoothstep(28.0, 44.0, abs_lat));
             grass_tint = mix(grass_tint, tint_tund, smoothstep(58.0, 70.0, abs_lat));
 
-            vec3 grass_col = mix(grass_tint * 0.52, d_grass.rgb * grass_tint * 1.18, pbr_vis);
+            vec3 grass_col = mix(grass_tint * 0.52, d_grass.rgb * grass_tint * 1.16, pbr_vis);
             float cur_h = mix(0.48, d_grass.a, pbr_vis);
             vec3 cur_n = n_grass;
             bio = grass_col;
 
-            // 2) Orman Ortusu (Height-Splatting)
             float f_mask = smoothstep(0.14, 0.66, terr.b);
             float fw = height_weight(cur_h, d_forest.a, f_mask, 0.10);
             vec3 f_tint = mix(vec3(0.62, 0.80, 0.56), vec3(0.54, 0.66, 0.58), smoothstep(48.0, 64.0, abs_lat));
@@ -338,7 +361,6 @@ void fragment() {
             cur_h = mix(cur_h, d_forest.a, fw);
             cur_n = normalize(mix(cur_n, n_forest, fw));
 
-            // 3) Bozkir & Col Kumullari (Height-Splatting)
             float s_mask = smoothstep(0.20, 0.70, terr.g);
             float sw = height_weight(cur_h, d_sand.a, s_mask, 0.10);
             vec3 sand_tint = mix(vec3(0.84, 0.78, 0.66), vec3(1.02, 0.92, 0.78), smoothstep(0.42, 0.85, terr.g));
@@ -347,14 +369,12 @@ void fragment() {
             cur_h = mix(cur_h, d_sand.a, sw);
             cur_n = normalize(mix(cur_n, n_sand, sw));
 
-            // 4) Organik Kiyi Kumsali ve Islak Gelgit Seridi (duz kiyida kum, dik kiyida kaya)
             float shore_band = 1.0 - smoothstep(0.368, 0.455, coast_eff);
             float flat_shore = shore_band * (1.0 - smoothstep(0.04, 0.14, elev)) * (1.0 - smoothstep(0.06, 0.18, rel_slope));
             vec3 beach_col = mix(vec3(0.74, 0.67, 0.52), d_sand.rgb * vec3(1.06, 1.02, 0.90), pbr_vis);
             bio = mix(bio, beach_col, flat_shore * 0.78);
             cur_n = normalize(mix(cur_n, n_sand, flat_shore * 0.5));
 
-            // 5) Alp Kayaliklari & Ucurumlar (Keskin Height-Splatting — kayalar cimenin icinden firlar)
             float cliff_shore = shore_band * smoothstep(0.08, 0.22, rel_slope) * 0.85;
             float r_mask = clamp(smoothstep(0.25, 0.62, elev) * 0.66 + smoothstep(0.055, 0.20, rel_slope) * 0.92 + cliff_shore, 0.0, 1.0);
             float rw = height_weight(cur_h, d_rock.a, r_mask, 0.075);
@@ -364,7 +384,6 @@ void fragment() {
             cur_n = normalize(mix(cur_n, n_rock, rw));
             det_rough = mix(0.90, 0.78, rw);
 
-            // 6) Fiziksel Kar: dik kayalikta kar dokulur, kaya yariklarina kar dolar
             float hemi_winter = cos(season_phase * 6.2831853) * (lat_deg >= 0.0 ? 1.0 : -1.0);
             float lat_snow = smoothstep(34.0, 68.0, abs_lat) * clamp(hemi_winter * 0.52 + 0.32, 0.0, 1.0);
             float cliff_shed = 1.0 - smoothstep(0.20, 0.44, rel_slope);
@@ -375,24 +394,19 @@ void fragment() {
             cur_n = normalize(mix(cur_n, vec3(0.0, 0.0, 1.0), snow_mask * 0.65));
             det_rough = mix(det_rough, 0.62, snow_mask);
 
-            // Islak kiyi cizgisi (suya degen ilk 2 metre koyu islak parlaklik)
             float wet_line = 1.0 - smoothstep(0.368, 0.394, coast_eff);
-            bio *= (1.0 - wet_line * 0.28);
+            bio *= (1.0 - wet_line * 0.26);
             det_rough = mix(det_rough, 0.28, wet_line * (1.0 - paper_mix));
 
             det_nrm = cur_n;
-            det_ao = mix(1.0, 0.76 + cur_h * 0.34, pbr_vis * 0.65);
+            det_ao = mix(1.0, 0.78 + cur_h * 0.30, pbr_vis * 0.62);
         }
 
-        // Makro vadi AO + PBR mikro yarik AO
-        float valley_ao = clamp(1.0 - rel_slope * 0.36 * (1.0 - smoothstep(0.42, 0.86, elev)), 0.76, 1.0) * det_ao;
+        float valley_ao = clamp(1.0 - rel_slope * 0.34 * (1.0 - smoothstep(0.42, 0.86, elev)), 0.76, 1.0) * det_ao;
         bio *= valley_ao;
 
-        // RNM ile makro + PBR mikro normal birlestirme (yakin zoomda jilet gibi kaya/arazi kabartmasi)
-        float rnm_str = has_detail_tex * mix(0.55, 1.18, close_detail) * (1.0 - paper_mix);
+        float rnm_str = has_detail_tex * mix(0.50, 1.08, close_detail) * (1.0 - paper_mix);
         vec3 n = (rnm_str > 0.01) ? rnm_blend_yup(n_macro, det_nrm, rnm_str) : n_macro;
-
-        float rim_dist = texture(rim_tex, muv).r;
 
         if (id == 1) {
             float stipple = vnoise(muv * vec2(1250.0, 820.0));
@@ -474,41 +488,38 @@ void fragment() {
                 float shade = clamp(dot(n_rel, s_dir), 0.35, 1.18);
                 col = hypso * shade * mix(1.0, valley_ao, 0.55);
             } else {
-                // MOD 0 — VICTORIA 3 YAKIN DIORAMA + UZAK ATLAS
-                // Yakinda gercek PBR arazi %88 net gorunur, ulke rengi sinir boyunca zarif kadife serit olur
                 float mid_zoom = smoothstep(68.0, 235.0, cam_dist);
                 float bio_luma = dot(bio, vec3(0.299, 0.587, 0.114));
                 vec3 tinted_bio = mix(bio, pol_noble * clamp(bio_luma * 2.15 + 0.26, 0.44, 1.28), mix(0.11, 0.66, mid_zoom));
                 vec3 ribbon_col = mix(pol_noble * clamp(bio_luma * 1.50 + 0.40, 0.56, 1.20), pol_noble, 0.42);
                 vec3 living_col = mix(tinted_bio, ribbon_col, rim_ribbon * mix(0.56, 0.44, mid_zoom));
-                living_col = mix(living_col, pol_border_ink, rim_inner * 0.32 + rim_crisp * 0.42);
+                living_col = mix(living_col, pol_border_ink, rim_inner * 0.28 + rim_crisp * 0.34);
                 living_col += grain * mix(0.14, 0.34, mid_zoom);
 
                 col = mix(living_col, paper_col, paper_mix);
             }
 
-            // PURUZSUZ ANTI-ALIASED SINIRLAR (merdivenlesme yok; organik kivrimli 4-tap + altin/murekkep cift cizgi)
-            if (rim_dist < 0.26 && cam_dist < 220.0) {
-                vec2 j_uv = vec2(fbm3(wp * 0.85) - 0.5, fbm3(wp * 0.85 + vec2(9.1, 4.7)) - 0.5) * id_step * 1.15;
-                vec2 b_uv = muv + j_uv;
-                vec2 sp = max(fwidth(muv) * 0.85, id_step * 0.75);
-                int i0 = decode(texture(ids_tex, b_uv + vec2( sp.x,  sp.y * 0.4)));
-                int i1 = decode(texture(ids_tex, b_uv + vec2(-sp.x, -sp.y * 0.4)));
-                int i2 = decode(texture(ids_tex, b_uv + vec2(-sp.x * 0.4,  sp.y)));
-                int i3 = decode(texture(ids_tex, b_uv + vec2( sp.x * 0.4, -sp.y)));
-                float nat_hit = 0.0;
-                float prov_hit = 0.0;
-                if (i0 != id && i0 >= 2) { float d = step(0.025, length(lookup_pol(i0) - pol)); nat_hit += d; prov_hit += 1.0 - d; }
-                if (i1 != id && i1 >= 2) { float d = step(0.025, length(lookup_pol(i1) - pol)); nat_hit += d; prov_hit += 1.0 - d; }
-                if (i2 != id && i2 >= 2) { float d = step(0.025, length(lookup_pol(i2) - pol)); nat_hit += d; prov_hit += 1.0 - d; }
-                if (i3 != id && i3 >= 2) { float d = step(0.025, length(lookup_pol(i3) - pol)); nat_hit += d; prov_hit += 1.0 - d; }
-                float nat_a = smoothstep(0.0, 2.2, nat_hit);
-                float prov_a = smoothstep(0.0, 2.5, prov_hit);
-                vec3 ink_nat = mix(vec3(0.11, 0.09, 0.07), pol_border_ink * 0.42, 0.35);
-                col = mix(col, ink_nat, nat_a * 0.74);
-                // Eyalet ic sinirlari kesik zarif cizgi gibi
-                float dash = smoothstep(0.25, 0.75, sin((wp.x + wp.y) * 5.2) * 0.5 + 0.5);
-                col = mix(col, col * 0.74, prov_a * (1.0 - nat_a) * close_detail * 0.44 * (0.45 + 0.55 * dash));
+            float close_border_vis = (1.0 - smoothstep(55.0, 145.0, cam_dist)) * (1.0 - paper_mix * 0.65);
+            if (rim_dist < 0.16 && close_border_vis > 0.01) {
+                float rim_line = 1.0 - smoothstep(0.0, fw_r * 1.65 + 0.022, rim_dist);
+                if (rim_line > 0.005) {
+                    vec2 sp = id_step * 1.6;
+                    int i0 = decode(texture(ids_tex, muv + vec2( sp.x, 0.0)));
+                    int i1 = decode(texture(ids_tex, muv + vec2(-sp.x, 0.0)));
+                    int i2 = decode(texture(ids_tex, muv + vec2(0.0,  sp.y)));
+                    int i3 = decode(texture(ids_tex, muv + vec2(0.0, -sp.y)));
+                    float is_nat = 0.0;
+                    if (i0 != id && i0 >= 2) is_nat = max(is_nat, step(0.025, length(lookup_pol(i0) - pol)));
+                    if (i1 != id && i1 >= 2) is_nat = max(is_nat, step(0.025, length(lookup_pol(i1) - pol)));
+                    if (i2 != id && i2 >= 2) is_nat = max(is_nat, step(0.025, length(lookup_pol(i2) - pol)));
+                    if (i3 != id && i3 >= 2) is_nat = max(is_nat, step(0.025, length(lookup_pol(i3) - pol)));
+
+                    vec3 ink_nat = mix(vec3(0.11, 0.09, 0.07), pol_border_ink * 0.42, 0.35);
+                    float dash = smoothstep(0.25, 0.75, sin((wp.x + wp.y) * 5.2) * 0.5 + 0.5);
+                    vec3 b_col = mix(col * 0.72, ink_nat, is_nat);
+                    float b_alpha = mix(0.36 * (0.45 + 0.55 * dash), 0.72, is_nat);
+                    col = mix(col, b_col, rim_line * b_alpha * close_border_vis);
+                }
             }
 
             if (id == selected_id) {
@@ -541,31 +552,29 @@ void fragment() {
         col = mix(col, ocd_col, ocd.a * ocd_str * ocd_zoom * (1.0 - smoothstep(0.24, 0.42, coast_raw)));
     }
 
-    // KESKINLESTIRILMIS AKARSU & NEHIR YATAGI (yakin zoomda bulanik leke yerine parlak su)
     vec4 riv = texture(rivers_tex, muv);
+    float fw_riv = max(fwidth(riv.a), 0.025);
     if (riv.a > 0.02) {
-        float riv_sharp = mix(riv.a, smoothstep(0.18, 0.68, riv.a), close_detail * (1.0 - paper_mix));
-        float riv_bank = smoothstep(0.04, 0.32, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
-        // Nehir kenari bereketli nemli vadi koyulastirmasi
-        col = mix(col, col * vec3(0.76, 0.84, 0.72), riv_bank * 0.55);
+        float riv_jitter = (vnoise(wp * 2.2) - 0.5) * 0.055 * close_detail * (1.0 - paper_mix);
+        float riv_edge = smoothstep(0.36 - fw_riv * 1.25, 0.46 + fw_riv * 1.25, riv.a + riv_jitter);
+        float riv_sharp = mix(riv.a, riv_edge, close_detail * (1.0 - paper_mix));
+        float riv_bank = smoothstep(0.05, 0.34, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
+        col = mix(col, col * vec3(0.76, 0.84, 0.72), riv_bank * 0.50);
         float riv_flow = 0.5 + 0.5 * sin((wp.x + wp.y) * 3.8 - TIME * 2.4);
-        vec3 riv_3d = mix(vec3(0.09, 0.31, 0.42), vec3(0.56, 0.78, 0.86), riv_flow * 0.34);
+        vec3 riv_3d = mix(vec3(0.09, 0.31, 0.42), vec3(0.56, 0.78, 0.86), riv_flow * 0.30);
         vec3 riv_col = mix(riv_3d, riv.rgb, paper_mix);
         col = mix(col, riv_col, riv_sharp * mix(0.86, 0.88, paper_mix));
-        // 3D modda nehir yuzeyine su parlakligi ver
         out_rough = mix(out_rough, 0.16, riv_sharp * (1.0 - paper_mix));
-        out_spec = mix(out_spec, 0.75, riv_sharp * (1.0 - paper_mix));
+        out_spec = mix(out_spec, 0.72, riv_sharp * (1.0 - paper_mix));
     }
 
-    // Suzulen yumusak bulut golgeleri
     float cld_a = vnoise(muv * vec2(11.5, 7.6) + vec2(TIME * 0.0042, TIME * 0.0020));
     float cld_b = vnoise(muv * vec2(23.0, 15.2) + vec2(TIME * 0.0068, -TIME * 0.0016));
     float cloud_sh = smoothstep(0.54, 0.88, cld_a * 0.65 + cld_b * 0.35);
     col *= 1.0 - cloud_sh * mix(0.16, 0.025, paper_mix);
 
-    // 4K bakir-baski sinir dokusu: yakin zoomda bulaniklasmamasi icin yavasca prosedurel sinira yer acar
     vec4 bdr = texture(borders_tex, muv);
-    float bdr_fade = mix(smoothstep(40.0, 135.0, cam_dist), 1.0, paper_mix);
+    float bdr_fade = mix(smoothstep(55.0, 145.0, cam_dist), 1.0, paper_mix);
     col = mix(col, bdr.rgb, bdr.a * mix(0.58, 0.84, paper_mix) * bdr_fade);
 
     if (paper_mix < 0.98) {
@@ -574,7 +583,6 @@ void fragment() {
         col = mix(col, haze_col, haze);
     }
 
-    // 1836 Atlas Cercevesi (neatline)
     vec2 edge_uv = min(muv, vec2(1.0) - muv) * vec2(1.0, 0.66);
     float e_dist = min(edge_uv.x, edge_uv.y);
     if (e_dist < 0.0115) {

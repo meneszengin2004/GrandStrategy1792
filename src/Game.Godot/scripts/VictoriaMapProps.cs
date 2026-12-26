@@ -6,8 +6,8 @@ namespace GrandStrategy1792.Map;
 
 /// <summary>
 /// Haritaya yakin zoom'da gercek 3D yasam katan MultiMesh dunya objeleri:
-/// - 12 bolgeye ayrilmis (frustum-culled) ~42.000 ruzgarda sallanan 3D cam ve mese ormani
-/// - Her vilayet merkezinde 18. yy kubbeli/kuleli 3D sehir dioramasi + sicak pencere isigi
+/// - 12 bolgeye ayrilmis (frustum-culled) ruzgarda sallanan 3D cam ve mese ormani
+/// - Her vilayet merkezinde 18. yy kubbeli/kuleli 3D sehir dioramasi + egimli arazi etegi
 /// - Kiyi vilayetlerinin aciklarinda sallanan 3D yelkenli gemiler
 /// - Uzaklasip kagit haritasina gecerken sifir-CPU GPU shader olceklemesiyle puruzsuzce gizlenir
 /// </summary>
@@ -42,7 +42,6 @@ public partial class VictoriaMapProps : Node3D
         float camDist = _land.GetShaderParameter("cam_dist").AsSingle();
         float atlasBlend = _land.GetShaderParameter("atlas_blend").AsSingle();
 
-        // Kagit atlasina uzaklasirken 3D objeleri yumusakca kucult ve sifir GPU yukune indir
         float distFade = 1.0f - Mathf.SmoothStep(155.0f, 245.0f, camDist);
         float scale = distFade * (1.0f - Mathf.SmoothStep(0.15f, 0.72f, atlasBlend));
         Visible = scale > 0.015f;
@@ -61,25 +60,25 @@ public partial class VictoriaMapProps : Node3D
         float heightScale = _land.GetShaderParameter("height_scale").AsSingle();
         if (heightScale <= 0.1f) heightScale = 5.8f;
 
-        Image? terrImg = LoadCleanImage("terrain.png");
-        Image? coastImg = LoadCleanImage("coast.png");
-        Image? idsImg = LoadCleanImage("ids.png");
+        Image? terrImg = LoadMapImage("res://assets/map/gpu/terrain_atlas.png")
+                         ?? LoadMapImage("res://assets/map/clean/terrain.png");
+        Image? coastImg = LoadMapImage("res://assets/map/clean/coast.png");
+        Image? idsImg = LoadMapImage("res://assets/map/clean/ids.png");
         if (terrImg == null || coastImg == null || idsImg == null)
         {
             GD.Print("[VictoriaMapProps] Harita dokulari okunamadi, 3D objeler atlandi.");
             return;
         }
 
-        _treeMat = CreatePropShader(swayAmp: 0.045f, bobAmp: 0.0f, roughness: 0.90f, warmGlow: false);
+        _treeMat = CreatePropShader(swayAmp: 0.038f, bobAmp: 0.0f, roughness: 0.90f, warmGlow: false);
         _cityMat = CreatePropShader(swayAmp: 0.0f, bobAmp: 0.0f, roughness: 0.80f, warmGlow: true);
-        _shipMat = CreatePropShader(swayAmp: 0.02f, bobAmp: 0.035f, roughness: 0.65f, warmGlow: false);
+        _shipMat = CreatePropShader(swayAmp: 0.018f, bobAmp: 0.025f, roughness: 0.65f, warmGlow: false);
 
         ArrayMesh pineMesh = BuildPineMesh();
         ArrayMesh oakMesh = BuildBroadleafMesh();
         ArrayMesh cityMesh = BuildCityClusterMesh();
         ArrayMesh shipMesh = BuildSailboatMesh();
 
-        // 4x3 bolgesel MultiMesh (yakin zoomda Godot kamera disindaki 11 bolgeyi tamamen eler)
         const int RegX = 4, RegZ = 3, RegCount = RegX * RegZ;
         var pineXforms = new List<Transform3D>[RegCount];
         var pineColors = new List<Color>[RegCount];
@@ -97,16 +96,14 @@ public partial class VictoriaMapProps : Node3D
         int cw = coastImg.GetWidth(), ch = coastImg.GetHeight();
         int iw = idsImg.GetWidth(), ih = idsImg.GetHeight();
 
-        // 1) 3D Orman dagilimi (hizli 480x316 tarama + kume sacilimi)
         var rng = new Random(1792);
-        const int GridX = 480, GridZ = 316;
+        const int GridX = 520, GridZ = 344;
         float stepX = mapSize.X / GridX;
         float stepZ = mapSize.Y / GridZ;
 
         for (int gz = 4; gz < GridZ - 4; gz++)
         {
             float v = (gz + 0.5f) / GridZ;
-            // Yaklasik enlem (kuzey taygada cam, iliman bolgede mese/karisik)
             float latNorm = Mathf.Abs(v - 0.52f) * 2.0f;
 
             for (int gx = 4; gx < GridX - 4; gx++)
@@ -121,8 +118,7 @@ public partial class VictoriaMapProps : Node3D
                 float arid = tPix.G;
                 if (forest < 0.24f || elev > 0.56f || arid > 0.62f || tPix.A > 0.52f) continue;
 
-                // Yogun ormanlarda 1-2 agaclik dogal kume
-                int count = forest > 0.54f ? 2 : (rng.NextDouble() < forest * 1.45 ? 1 : 0);
+                int count = forest > 0.52f ? 2 : (rng.NextDouble() < forest * 1.50 ? 1 : 0);
                 if (count == 0) continue;
 
                 int rx = Mathf.Clamp((int)(u * RegX), 0, RegX - 1);
@@ -136,15 +132,15 @@ public partial class VictoriaMapProps : Node3D
                     float su = Mathf.Clamp(wx / mapSize.X, 0f, 0.9999f);
                     float sv = Mathf.Clamp(wz / mapSize.Y, 0f, 0.9999f);
 
-                    float cRaw = coastImg.GetPixel((int)(su * (cw - 1)), (int)(sv * (ch - 1))).R;
+                    float cRaw = SampleBilinearR(coastImg, su, sv);
                     if (cRaw < 0.56f) continue;
-                    float eRaw = terrImg.GetPixel((int)(su * (tw - 1)), (int)(sv * (th - 1))).R;
-                    float coastSmooth = Mathf.SmoothStep(0.12f, 0.64f, cRaw);
-                    float wy = Mathf.Lerp(-0.18f, eRaw * heightScale + 0.30f, coastSmooth) - 0.04f;
+                    float eRaw = SampleBilinearR(terrImg, su, sv);
+                    float wy = SampleLandY(cRaw, eRaw, heightScale) - 0.03f;
 
-                    float sc = (0.34f + (float)rng.NextDouble() * 0.30f) * (0.80f + forest * 0.45f);
+                    float sc = (0.18f + (float)rng.NextDouble() * 0.16f) * (0.82f + forest * 0.40f);
                     float rotY = (float)(rng.NextDouble() * Math.PI * 2.0);
-                    var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f)).Scaled(new Vector3(sc, sc * (0.90f + (float)rng.NextDouble() * 0.30f), sc));
+                    var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f))
+                        .Scaled(new Vector3(sc, sc * (0.88f + (float)rng.NextDouble() * 0.28f), sc));
                     var xf = new Transform3D(basis, new Vector3(wx, wy, wz));
 
                     bool isPine = (v < 0.34f) || (eRaw > 0.22f) || (latNorm > 0.55f) || rng.NextDouble() < 0.38;
@@ -171,7 +167,6 @@ public partial class VictoriaMapProps : Node3D
             }
         }
 
-        // 2) Vilayet merkezlerine 3D 18. yy Sehir Dioramalari + Kiyi Yelkenlileri
         var sumU = new Dictionary<int, double>();
         var sumV = new Dictionary<int, double>();
         var cntP = new Dictionary<int, int>();
@@ -214,17 +209,14 @@ public partial class VictoriaMapProps : Node3D
             float u = (float)(sumU[pid] / kv.Value);
             float v = (float)(sumV[pid] / kv.Value);
 
-            float cRaw = coastImg.GetPixel((int)(u * (cw - 1)), (int)(v * (ch - 1))).R;
-            // Ic bukey vilayette merkez suya dustuyse kiyiya yakin kara noktasini sec
+            float cRaw = SampleBilinearR(coastImg, u, v);
             if (cRaw < 0.48f) continue;
 
-            float eRaw = terrImg.GetPixel((int)(u * (tw - 1)), (int)(v * (th - 1))).R;
-            float coastSmooth = Mathf.SmoothStep(0.12f, 0.64f, cRaw);
-            float wy = Mathf.Lerp(-0.18f, eRaw * heightScale + 0.30f, coastSmooth) - 0.02f;
+            float eRaw = SampleBilinearR(terrImg, u, v);
+            float wy = SampleLandY(cRaw, eRaw, heightScale) - 0.01f;
 
-            // Buyuk vilayetler biraz daha heybetli baskent/sehir silueti alir
-            float importance = Mathf.Clamp(Mathf.Sqrt(kv.Value) / 14.0f, 0.72f, 1.38f);
-            float sc = 0.52f * importance;
+            float importance = Mathf.Clamp(Mathf.Sqrt(kv.Value) / 14.0f, 0.72f, 1.32f);
+            float sc = 0.38f * importance;
             float rotY = (pid * 1.61803f) % (Mathf.Pi * 2f);
             var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f)).Scaled(new Vector3(sc, sc, sc));
             cityXforms.Add(new Transform3D(basis, new Vector3(u * mapSize.X, wy, v * mapSize.Y)));
@@ -233,13 +225,11 @@ public partial class VictoriaMapProps : Node3D
             cityColors.Add(new Color(tint, tint * 0.98f, tint * 0.94f));
         }
 
-        // Kiyi sehirlerinin aciklarina zarif 18. yy yelkenli gemiler
         int shipIdx = 0;
         foreach (var kv in coastCand)
         {
-            if ((shipIdx++ % 2) != 0) continue; // Her 2 kiyi vilayetine 1 deniz ticaret gemisi
+            if ((shipIdx++ % 2) != 0) continue;
             Vector2 uv = kv.Value;
-            // Su yonunu bul (en dusuk coast_tex komsusu)
             Vector2 bestUv = uv;
             float bestC = 1.0f;
             for (int a = 0; a < 8; a++)
@@ -247,19 +237,18 @@ public partial class VictoriaMapProps : Node3D
                 float ang = a * Mathf.Pi * 0.25f;
                 float tu = Mathf.Clamp(uv.X + Mathf.Cos(ang) * 0.0045f, 0.01f, 0.99f);
                 float tv = Mathf.Clamp(uv.Y + Mathf.Sin(ang) * 0.0068f, 0.01f, 0.99f);
-                float tc = coastImg.GetPixel((int)(tu * (cw - 1)), (int)(tv * (ch - 1))).R;
+                float tc = SampleBilinearR(coastImg, tu, tv);
                 if (tc < bestC) { bestC = tc; bestUv = new Vector2(tu, tv); }
             }
             if (bestC > 0.26f) continue;
 
-            float sc = 0.42f;
+            float sc = 0.30f;
             float rotY = (kv.Key * 2.39996f) % (Mathf.Pi * 2f);
             var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f)).Scaled(new Vector3(sc, sc, sc));
-            shipXforms.Add(new Transform3D(basis, new Vector3(bestUv.X * mapSize.X, -0.14f, bestUv.Y * mapSize.Y)));
+            shipXforms.Add(new Transform3D(basis, new Vector3(bestUv.X * mapSize.X, -0.02f, bestUv.Y * mapSize.Y)));
             shipColors.Add(new Color(1.0f, 0.98f, 0.94f));
         }
 
-        // Bolgesel MultiMesh dugumlerini olustur
         int totalTrees = 0;
         float regW = mapSize.X / RegX;
         float regH = mapSize.Y / RegZ;
@@ -280,6 +269,33 @@ public partial class VictoriaMapProps : Node3D
         SpawnMultiMesh("CoastalShips", shipMesh, _shipMat, shipXforms, shipColors, fullAabb, castShadow: true);
 
         GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {cityXforms.Count} 3D sehir, {shipXforms.Count} 3D gemi.");
+    }
+
+    private static float SampleLandY(float coastRaw, float elevRaw, float heightScale)
+    {
+        float landT = Mathf.SmoothStep(0.365f, 0.62f, coastRaw);
+        return Mathf.Lerp(0.0f, Mathf.Pow(Mathf.Clamp(elevRaw, 0f, 1f), 1.12f) * heightScale + 0.14f, landT);
+    }
+
+    private static float SampleBilinearR(Image img, float u, float v)
+    {
+        int w = img.GetWidth();
+        int h = img.GetHeight();
+        float fx = Mathf.Clamp(u, 0f, 1f) * (w - 1);
+        float fy = Mathf.Clamp(v, 0f, 1f) * (h - 1);
+        int x0 = Mathf.Clamp((int)Mathf.Floor(fx), 0, w - 1);
+        int y0 = Mathf.Clamp((int)Mathf.Floor(fy), 0, h - 1);
+        int x1 = Mathf.Min(x0 + 1, w - 1);
+        int y1 = Mathf.Min(y0 + 1, h - 1);
+        float tx = fx - x0;
+        float ty = fy - y0;
+
+        float r00 = img.GetPixel(x0, y0).R;
+        float r10 = img.GetPixel(x1, y0).R;
+        float r01 = img.GetPixel(x0, y1).R;
+        float r11 = img.GetPixel(x1, y1).R;
+
+        return Mathf.Lerp(Mathf.Lerp(r00, r10, tx), Mathf.Lerp(r01, r11, tx), ty);
     }
 
     private void SpawnMultiMesh(
@@ -346,9 +362,9 @@ void vertex() {
 void fragment() {
     ALBEDO = COLOR.rgb;
     ROUGHNESS = surf_roughness;
-    SPECULAR = 0.15;
+    SPECULAR = 0.12;
     if (warm_glow > 0.5 && COLOR.r > 0.92 && COLOR.g > 0.72 && COLOR.b < 0.48) {
-        EMISSION = vec3(1.0, 0.74, 0.34) * 1.35;
+        EMISSION = vec3(1.0, 0.74, 0.34) * 1.20;
     }
 }
 "
@@ -366,10 +382,10 @@ void fragment() {
     {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
-        AddPrism(st, new Vector3(0, 0, 0), 0.11f, 0.07f, 0.42f, 5, new Color(0.28f, 0.19f, 0.12f), new Color(0.24f, 0.16f, 0.10f));
-        AddCone(st, new Vector3(0, 0.30f, 0), 0.56f, 0.90f, 6, new Color(0.11f, 0.23f, 0.12f), new Color(0.18f, 0.33f, 0.16f));
-        AddCone(st, new Vector3(0, 0.78f, 0), 0.42f, 0.82f, 6, new Color(0.14f, 0.28f, 0.14f), new Color(0.23f, 0.40f, 0.19f));
-        AddCone(st, new Vector3(0, 1.24f, 0), 0.26f, 0.68f, 5, new Color(0.18f, 0.34f, 0.16f), new Color(0.29f, 0.47f, 0.22f));
+        AddPrism(st, new Vector3(0, -0.14f, 0), 0.11f, 0.07f, 0.54f, 6, new Color(0.28f, 0.19f, 0.12f), new Color(0.24f, 0.16f, 0.10f));
+        AddCone(st, new Vector3(0, 0.28f, 0), 0.54f, 0.88f, 7, new Color(0.11f, 0.23f, 0.12f), new Color(0.18f, 0.33f, 0.16f));
+        AddCone(st, new Vector3(0, 0.74f, 0), 0.40f, 0.80f, 7, new Color(0.14f, 0.28f, 0.14f), new Color(0.23f, 0.40f, 0.19f));
+        AddCone(st, new Vector3(0, 1.18f, 0), 0.25f, 0.66f, 6, new Color(0.18f, 0.34f, 0.16f), new Color(0.29f, 0.47f, 0.22f));
         st.GenerateNormals();
         return st.Commit();
     }
@@ -378,10 +394,11 @@ void fragment() {
     {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
-        AddPrism(st, new Vector3(0, 0, 0), 0.12f, 0.08f, 0.62f, 5, new Color(0.30f, 0.21f, 0.13f), new Color(0.26f, 0.18f, 0.11f));
-        AddOctaCluster(st, new Vector3(0.00f, 0.95f, 0.00f), 0.58f, 0.48f, new Color(0.16f, 0.31f, 0.12f), new Color(0.30f, 0.48f, 0.18f));
-        AddOctaCluster(st, new Vector3(0.30f, 0.82f, 0.18f), 0.38f, 0.34f, new Color(0.15f, 0.29f, 0.11f), new Color(0.28f, 0.45f, 0.17f));
-        AddOctaCluster(st, new Vector3(-0.26f, 0.84f, -0.20f), 0.40f, 0.35f, new Color(0.14f, 0.28f, 0.12f), new Color(0.26f, 0.43f, 0.18f));
+        AddPrism(st, new Vector3(0, -0.14f, 0), 0.12f, 0.08f, 0.74f, 6, new Color(0.30f, 0.21f, 0.13f), new Color(0.26f, 0.18f, 0.11f));
+        AddOctaCluster(st, new Vector3(0.00f, 0.94f, 0.00f), 0.56f, 0.46f, new Color(0.16f, 0.31f, 0.12f), new Color(0.30f, 0.48f, 0.18f));
+        AddOctaCluster(st, new Vector3(0.28f, 0.80f, 0.18f), 0.38f, 0.34f, new Color(0.15f, 0.29f, 0.11f), new Color(0.28f, 0.45f, 0.17f));
+        AddOctaCluster(st, new Vector3(-0.25f, 0.82f, -0.19f), 0.40f, 0.34f, new Color(0.14f, 0.28f, 0.12f), new Color(0.26f, 0.43f, 0.18f));
+        AddOctaCluster(st, new Vector3(-0.10f, 0.78f, 0.26f), 0.32f, 0.28f, new Color(0.15f, 0.30f, 0.12f), new Color(0.29f, 0.46f, 0.17f));
         st.GenerateNormals();
         return st.Commit();
     }
@@ -391,6 +408,7 @@ void fragment() {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
 
+        var skirtCol = new Color(0.46f, 0.43f, 0.37f);
         var plazaCol = new Color(0.60f, 0.56f, 0.48f);
         var wallCol = new Color(0.86f, 0.81f, 0.71f);
         var roofCol = new Color(0.62f, 0.27f, 0.19f);
@@ -398,17 +416,14 @@ void fragment() {
         var goldDome = new Color(0.84f, 0.72f, 0.42f);
         var lantern = new Color(0.98f, 0.78f, 0.35f);
 
-        // Tas kaide / yildiz tabya duzlugu
-        AddPrism(st, new Vector3(0, 0, 0), 1.48f, 1.34f, 0.14f, 8, plazaCol, plazaCol * 1.06f);
+        AddPrism(st, new Vector3(0, -0.45f, 0), 1.62f, 1.34f, 0.59f, 8, skirtCol, plazaCol * 1.04f);
 
-        // Merkez 18. yy katedral / saray kulesi + altin alem/kubbe + isikli fener
         AddBox(st, new Vector3(0, 0.14f, 0), new Vector3(0.56f, 0.56f, 0.56f), wallCol);
-        AddCone(st, new Vector3(0, 0.70f, 0), 0.42f, 0.52f, 6, slateCol, goldDome);
+        AddCone(st, new Vector3(0, 0.70f, 0), 0.42f, 0.52f, 8, slateCol, goldDome);
         AddBox(st, new Vector3(0.42f, 0.14f, -0.10f), new Vector3(0.24f, 0.82f, 0.24f), wallCol * 0.96f);
-        AddCone(st, new Vector3(0.42f, 0.96f, -0.10f), 0.18f, 0.38f, 5, slateCol, goldDome);
+        AddCone(st, new Vector3(0.42f, 0.96f, -0.10f), 0.18f, 0.38f, 6, slateCol, goldDome);
         AddBox(st, new Vector3(0.0f, 0.52f, 0.29f), new Vector3(0.14f, 0.14f, 0.04f), lantern);
 
-        // Cevredeki 6 kiremit catili kasaba evi
         Vector3[] offsets =
         {
             new(-0.72f, 0.14f, -0.35f),
@@ -437,17 +452,35 @@ void fragment() {
     {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
-        var hull = new Color(0.34f, 0.22f, 0.13f);
-        var mast = new Color(0.45f, 0.32f, 0.20f);
+        var hullDark = new Color(0.28f, 0.17f, 0.10f);
+        var hullDeck = new Color(0.46f, 0.33f, 0.20f);
+        var mast = new Color(0.42f, 0.29f, 0.17f);
         var sail = new Color(0.95f, 0.92f, 0.84f);
+        var sailShade = new Color(0.88f, 0.84f, 0.75f);
 
-        // Tekne govdesi
-        AddBox(st, new Vector3(0, 0.0f, 0), new Vector3(0.32f, 0.18f, 0.86f), hull);
-        // Direk
-        AddBox(st, new Vector3(0, 0.18f, 0.04f), new Vector3(0.05f, 0.92f, 0.05f), mast);
-        // Ana ve on kare yelkenler
-        AddBox(st, new Vector3(0, 0.36f, 0.12f), new Vector3(0.56f, 0.48f, 0.05f), sail);
-        AddBox(st, new Vector3(0, 0.80f, 0.10f), new Vector3(0.38f, 0.28f, 0.04f), sail * 0.96f);
+        AddBox(st, new Vector3(0, 0.0f, -0.04f), new Vector3(0.32f, 0.18f, 0.68f), hullDark);
+        AddBox(st, new Vector3(0, 0.18f, -0.24f), new Vector3(0.28f, 0.12f, 0.26f), hullDeck);
+
+        Vector3 bFL = new(-0.16f, 0.00f, 0.30f), bFR = new(0.16f, 0.00f, 0.30f);
+        Vector3 tFL = new(-0.16f, 0.18f, 0.30f), tFR = new(0.16f, 0.18f, 0.30f);
+        Vector3 tipB = new(0.00f, 0.04f, 0.62f), tipT = new(0.00f, 0.22f, 0.66f);
+        AddQuad(st, bFR, tipB, tipT, tFR, hullDark * 0.95f);
+        AddQuad(st, tipB, bFL, tFL, tipT, hullDark * 0.90f);
+        AddTri(st, tFL, tipT, tFR, hullDeck);
+        AddBox(st, new Vector3(0, 0.20f, 0.66f), new Vector3(0.04f, 0.04f, 0.28f), mast);
+
+        AddBox(st, new Vector3(0, 0.18f, -0.02f), new Vector3(0.045f, 0.96f, 0.045f), mast);
+        AddBox(st, new Vector3(0, 0.18f, 0.24f), new Vector3(0.038f, 0.72f, 0.038f), mast);
+
+        AddBox(st, new Vector3(0, 0.34f, 0.04f), new Vector3(0.58f, 0.42f, 0.04f), sail);
+        AddBox(st, new Vector3(0, 0.78f, 0.02f), new Vector3(0.40f, 0.28f, 0.035f), sailShade);
+        AddBox(st, new Vector3(0, 0.36f, 0.29f), new Vector3(0.42f, 0.34f, 0.035f), sail * 0.98f);
+
+        Vector3 jTop = new(0.00f, 0.84f, 0.26f);
+        Vector3 jBow = new(0.00f, 0.24f, 0.78f);
+        Vector3 jMid = new(0.00f, 0.28f, 0.28f);
+        AddTri(st, jTop, jBow, jMid, sail);
+        AddTri(st, jTop, jMid, jBow, sailShade);
 
         st.GenerateNormals();
         return st.Commit();
@@ -546,9 +579,15 @@ void fragment() {
         st.SetColor(col); st.AddVertex(d);
     }
 
-    private static Image? LoadCleanImage(string fileName)
+    private static void AddTri(SurfaceTool st, Vector3 a, Vector3 b, Vector3 c, Color col)
     {
-        string resPath = "res://assets/map/clean/" + fileName;
+        st.SetColor(col); st.AddVertex(a);
+        st.SetColor(col); st.AddVertex(b);
+        st.SetColor(col); st.AddVertex(c);
+    }
+
+    private static Image? LoadMapImage(string resPath)
+    {
         string absPath = ProjectSettings.GlobalizePath(resPath);
         if (System.IO.File.Exists(absPath))
         {
