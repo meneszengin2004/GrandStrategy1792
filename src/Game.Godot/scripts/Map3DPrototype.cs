@@ -21,7 +21,7 @@ public partial class Map3DPrototype : Node3D
     private const string Dir = "res://assets/map/clean/";
     private const float S = 0.1f;            // harita birimi -> 3D birim
     private const float WorldW = 8000f, WorldH = 5000f, Top = 280f;
-    private const float HeightScale = 3.6f;
+    private const float HeightScale = 5.8f;
     private const int TerrainChunksX = 16;
     private const int TerrainChunksZ = 11; // 800/16=50, 528/11=48 (tam bolunur, sifir dikis)
 
