@@ -338,6 +338,11 @@ public partial class Map3DPrototype : Node3D
             : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
         seaImg.GenerateMipmaps();
         _land.SetShaderParameter("seas_tex", ImageTexture.CreateFromImage(seaImg));
+        var bdrImg = ResourceLoader.Exists(Dir + "borders_overlay.png")
+            ? Load(Dir + "borders_overlay.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
+        bdrImg.GenerateMipmaps();
+        _land.SetShaderParameter("borders_tex", ImageTexture.CreateFromImage(bdrImg));
         _land.SetShaderParameter("map_size", size);
         _land.SetShaderParameter("map_mode", _mapMode);
         _land.SetShaderParameter("atlas_blend", _atlasBlend);
@@ -357,7 +362,8 @@ public partial class Map3DPrototype : Node3D
             CustomAabb = new Aabb(new Vector3(0, -2, 0), new Vector3(size.X, 30, size.Y))
         });
 
-        BuildBorders();
+        // Kiyi ve sinirlar artik borders_overlay.png uzerinden sabit kalinlikta shader'da ciziliyor
+        // BuildBorders();
         BuildRivers();
         // Deniz etiketleri artik seas_overlay.png uzerinden shader'da ciziliyor
         BuildCityLabels(cityCapitals);

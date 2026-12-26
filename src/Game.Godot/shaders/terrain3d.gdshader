@@ -11,6 +11,7 @@ uniform sampler2D bathy_tex : filter_linear, repeat_disable;
 uniform sampler2D parchment_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D labels_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D seas_tex : filter_linear_mipmap, repeat_disable;
+uniform sampler2D borders_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 map_size = vec2(800.0, 528.0);
 uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
@@ -222,6 +223,10 @@ void fragment() {
 		SPECULAR = 0.04;
 		ROUGHNESS = 0.92;
 	}
+
+	// Onceden cizilmis 4K sabit kalinlikli bakir-baski kiyi ve sinir katmani (Z-fighting yok)
+	vec4 bdr = texture(borders_tex, muv);
+	col = mix(col, bdr.rgb, bdr.a * mix(0.85, 0.96, atlas_blend));
 
 	// Onceden cizilmis 4K kavisli tipografi katmanlari (Cormorant Garamond / EB Garamond)
 	vec4 sea_lbl = texture(seas_tex, muv);
