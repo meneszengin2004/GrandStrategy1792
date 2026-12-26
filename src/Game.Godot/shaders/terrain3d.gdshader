@@ -14,6 +14,7 @@ uniform float cam_dist = 180.0;
 uniform int hovered_id = -1;
 uniform int selected_id = -1;
 uniform int map_mode = 0; // 0 = Siyasi Hibrit (Vic3), 1 = Fiziki Arazi, 2 = Kagit Atlas
+uniform float atlas_blend = 0.0;
 
 varying vec2 muv;
 
@@ -53,7 +54,7 @@ void vertex() {
 	float h = height_at(muv);
 	// Kagit atlas modunda araziyi neredeyse duzlestir
 	float flat_h = mix(0.0, 0.42, smoothstep(0.12, 0.64, textureLod(coast_tex, muv, 0.0).r));
-	VERTEX.y = (map_mode == 2) ? flat_h : h;
+	VERTEX.y = mix(h, flat_h, atlas_blend);
 }
 
 void fragment() {
@@ -144,8 +145,8 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
 		col = ocean + grain * 0.32;
-		SPECULAR = (map_mode == 2) ? 0.10 : 0.42;
-		ROUGHNESS = (map_mode == 2) ? 0.72 : 0.26;
+		SPECULAR = mix(0.48, 0.10, atlas_blend);
+		ROUGHNESS = mix(0.24, 0.72, atlas_blend);
 	} else if (id == 1) {
 		// Temizlenmis Avustralya / Sahra / Buyuk Ovalar: sicak antika parsomen
 		vec3 uncol = vec3(0.67, 0.59, 0.44) * valley_ao;

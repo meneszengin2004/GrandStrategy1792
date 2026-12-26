@@ -42,6 +42,8 @@ public partial class Map3DPrototype : Node3D
     private int _hoveredId = -1;
     private int _selectedId = -1;
     private int _mapMode = 0; // 0: Siyasi Hibrit, 1: Fiziki Arazi, 2: Kagit Atlas
+    private float _atlasBlend = 0f;
+    private ShaderMaterial? _vignetteMat;
     private Vector2 _lastMouseScreen = new(-999, -999);
 
     public Vector2 Focus = new(472, 200);    // Baslangic: Osmanli, Balkanlar, Avusturya
@@ -297,7 +299,16 @@ public partial class Map3DPrototype : Node3D
         BuildRivers();
         BuildCityLabels(cityCapitals);
 
-        var sun = new DirectionalLight3D { LightEnergy = 1.38f, LightColor = new Color(1.0f, 0.95f, 0.86f) };
+        var sun = new DirectionalLight3D
+        {
+            LightEnergy = 1.38f,
+            LightColor = new Color(1.0f, 0.95f, 0.86f),
+            ShadowEnabled = true,
+            ShadowBlur = 2.0f,
+            ShadowOpacity = 0.36f,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
+            DirectionalShadowMaxDistance = 420f
+        };
         sun.RotationDegrees = new Vector3(-40, -48, 0);
         AddChild(sun);
 
@@ -318,8 +329,29 @@ public partial class Map3DPrototype : Node3D
             AdjustmentBrightness = 1.02f,
             AdjustmentContrast = 1.08f,
             AdjustmentSaturation = 1.12f,
+            FogEnabled = true,
+            FogLightColor = new Color(0.72f, 0.77f, 0.82f),
+            FogDensity = 0.00038f,
+            FogAerialPerspective = 0.35f,
         };
         AddChild(new WorldEnvironment { Environment = env });
+
+        if (ResourceLoader.Exists("res://shaders/paper_vignette.gdshader"))
+        {
+            var vigLayer = new CanvasLayer { Layer = 2 };
+            _vignetteMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/paper_vignette.gdshader") };
+            _vignetteMat.SetShaderParameter("intensity", 0.22f);
+            _vignetteMat.SetShaderParameter("softness", 0.58f);
+            var vigRect = new ColorRect
+            {
+                Material = _vignetteMat,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                AnchorsPreset = (int)Control.LayoutPreset.FullRect
+            };
+            vigRect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            vigLayer.AddChild(vigRect);
+            AddChild(vigLayer);
+        }
 
         _cam = new Camera3D { Fov = 35, Far = 3000 };
         AddChild(_cam);
@@ -464,6 +496,7 @@ public partial class Map3DPrototype : Node3D
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
             _borderMats[k] = new ShaderMaterial { Shader = shader, RenderPriority = 3 - k };
             _borderMats[k].SetShaderParameter("ink", ink[k]);
+            _borderMats[k].SetShaderParameter("casing_alpha", k == 1 ? 0.38f : (k == 0 ? 0.18f : 0.0f));
             AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _borderMats[k], ExtraCullMargin = 5 });
         }
     }
@@ -707,6 +740,14 @@ public partial class Map3DPrototype : Node3D
 
     public override void _Process(double delta)
     {
+        float targetBlend = _mapMode == 2 ? 1f : 0f;
+        if (Mathf.Abs(_atlasBlend - targetBlend) > 0.002f)
+        {
+            _atlasBlend = Mathf.Lerp(_atlasBlend, targetBlend, Mathf.Clamp((float)delta * 4.5f, 0f, 1f));
+            _land.SetShaderParameter("atlas_blend", _atlasBlend);
+            _vignetteMat?.SetShaderParameter("intensity", Mathf.Lerp(0.22f, 0.46f, _atlasBlend));
+        }
+
         float speed = Distance * (Input.IsKeyPressed(Key.Shift) ? 1.8f : 0.85f) * (float)delta;
         var dir = Vector2.Zero;
         if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up)) dir.Y -= 1;
