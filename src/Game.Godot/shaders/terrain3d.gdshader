@@ -231,16 +231,7 @@ void fragment() {
 	vec4 bdr = texture(borders_tex, muv);
 	col = mix(col, bdr.rgb, bdr.a * mix(0.72, 0.86, atlas_blend));
 
-	// Onceden cizilmis 4K kavisli tipografi katmanlari (Cormorant Garamond / EB Garamond)
-	vec4 sea_lbl = texture(seas_tex, muv);
-	vec3 sea_ink = mix(vec3(0.86, 0.92, 0.95), vec3(0.14, 0.22, 0.27), atlas_blend);
-	float sea_vis = sea_lbl.a * mix(0.55, 0.86, atlas_blend) * (1.0 - smoothstep(0.32, 0.65, coast_raw));
-	col = mix(col, sea_ink, sea_vis);
-
-	vec4 ctry_lbl = texture(labels_tex, muv);
-	float ctry_vis = ctry_lbl.a * mix(0.82, 0.94, atlas_blend) * mix(0.80, 1.0, smoothstep(42.0, 105.0, cam_dist));
-	vec3 ctry_ink = mix(ctry_lbl.rgb, ctry_lbl.rgb * (parch * 1.15), atlas_blend * 0.45);
-	col = mix(col, ctry_ink, ctry_vis);
+	// Tipografi artik her yakinlasmada jilet gibi keskin MSDF Label3D ile ciziliyor (bulanik raster PNG yok)
 
 	ALBEDO = col;
 }

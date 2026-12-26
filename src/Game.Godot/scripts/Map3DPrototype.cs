@@ -310,7 +310,7 @@ public partial class Map3DPrototype : Node3D
             }
 
             // 3D Ulke ve bolge isimleri
-            // Ulke etiketleri artik labels_overlay.png uzerinden shader'da ciziliyor
+            BuildCountryLabels(doc.RootElement);
         }
 
         _land = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/terrain3d.gdshader") };
@@ -366,7 +366,7 @@ public partial class Map3DPrototype : Node3D
         // BuildBorders();
         // Kaba mavi nehir seritleri sinirlari ve etiketleri kestigi icin kapatildi
         // BuildRivers();
-        // Deniz etiketleri artik seas_overlay.png uzerinden shader'da ciziliyor
+        BuildSeaLabels();
         BuildCityLabels(cityCapitals);
 
         var sun = new DirectionalLight3D
@@ -645,8 +645,8 @@ public partial class Map3DPrototype : Node3D
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
             FontWeight = 700,
             MultichannelSignedDistanceField = true,
-            MsdfPixelRange = 14,
-            MsdfSize = 56,
+            MsdfPixelRange = 16,
+            MsdfSize = 64,
             GenerateMipmaps = true
         };
 
@@ -663,6 +663,18 @@ public partial class Map3DPrototype : Node3D
                 foreach (var pt in sp.GetProperty("pts").EnumerateArray())
                     pts.Add(new Vector2(pt[0].GetSingle(), pt[1].GetSingle()));
                 if (pts.Count < 2) continue;
+                // Chaikin yumusatma (2 iterasyon): puruzsuz harita egrisi
+                for (int it = 0; it < 2 && pts.Count >= 3; it++)
+                {
+                    var nxt = new List<Vector2>(pts.Count * 2) { pts[0] };
+                    for (int k = 0; k < pts.Count - 1; k++)
+                    {
+                        nxt.Add(pts[k] * 0.75f + pts[k + 1] * 0.25f);
+                        nxt.Add(pts[k] * 0.25f + pts[k + 1] * 0.75f);
+                    }
+                    nxt.Add(pts[^1]);
+                    pts = nxt;
+                }
 
                 var cum = new float[pts.Count];
                 for (int i = 1; i < pts.Count; i++)
@@ -672,19 +684,38 @@ public partial class Map3DPrototype : Node3D
 
                 string display = rawText.Replace("\n", " ").Trim();
                 int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 11, 36) : 18;
+                int fontSize = sz * 3;
+                float pxSize = 0.032f;
+
+                // Gercek glif genisligi (orantili kerning - I/i ile M/O esit araliga konmaz!)
+                var advances = new float[display.Length];
+                float textWorldLen = 0f;
+                for (int ci = 0; ci < display.Length; ci++)
+                {
+                    string gs = display[ci].ToString();
+                    float gw = serifFont.GetStringSize(gs, HorizontalAlignment.Left, -1, fontSize).X * pxSize / S;
+                    if (display[ci] == ' ') gw *= 0.85f;
+                    advances[ci] = Mathf.Max(gw, 1.8f);
+                    textWorldLen += advances[ci];
+                }
                 float usableLen = totalLen * 0.78f;
-                float startS = (totalLen - usableLen) * 0.5f;
-                float step = display.Length > 1 ? usableLen / (display.Length - 1) : 0f;
+                float extraGap = display.Length > 1 ? Mathf.Clamp((usableLen - textWorldLen) / (display.Length - 1), 0f, fontSize * pxSize / S * 0.42f) : 0f;
+                float finalSpan = textWorldLen + extraGap * Mathf.Max(display.Length - 1, 0);
+                float fitScale = finalSpan > usableLen && finalSpan > 0.1f ? usableLen / finalSpan : 1.0f;
+                float cursor = (totalLen - finalSpan * fitScale) * 0.5f;
 
                 Vector2 midPt = SamplePolyline(pts, cum, totalLen * 0.5f, out _);
-                float baseY = MaxHeightNear(midPt, totalLen * 0.30f) + 0.44f;
+                float baseY = Mathf.Max(MaxHeightNear(midPt, totalLen * 0.28f), 0.15f) + 0.24f;
 
                 for (int ci = 0; ci < display.Length; ci++)
                 {
                     char ch = display[ci];
+                    float adv = advances[ci] * fitScale;
+                    float distS = cursor + adv * 0.5f;
+                    cursor += adv + extraGap * fitScale;
                     if (ch == ' ') continue;
-                    float distS = display.Length > 1 ? startS + ci * step : totalLen * 0.5f;
-                    Vector2 pos = SamplePolyline(pts, cum, distS, out Vector2 tan);
+
+                    Vector2 pos = SamplePolyline(pts, cum, Mathf.Clamp(distS, 0f, totalLen), out Vector2 tan);
                     float yawDeg = Mathf.RadToDeg(Mathf.Atan2(-tan.Y, tan.X));
                     if (yawDeg > 90f || yawDeg < -90f) yawDeg += 180f;
 
@@ -692,12 +723,11 @@ public partial class Map3DPrototype : Node3D
                     {
                         Text = ch.ToString(),
                         Font = serifFont,
-                        FontSize = sz * 3,
-                        PixelSize = 0.032f,
+                        FontSize = fontSize,
+                        PixelSize = pxSize * fitScale,
                         OutlineSize = 0,
-                        Modulate = new Color(0.085f, 0.060f, 0.038f, 0.92f),
-                        OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.42f),
-                        Position = new Vector3(pos.X * S, Mathf.Max(baseY, HeightAt(pos) + 0.40f), (pos.Y + Top) * S),
+                        Modulate = new Color(0.11f, 0.085f, 0.060f, 0.90f),
+                        Position = new Vector3(pos.X * S, Mathf.Max(baseY, HeightAt(pos) + 0.18f), (pos.Y + Top) * S),
                         RotationDegrees = new Vector3(-90f, yawDeg, 0f),
                         DoubleSided = false,
                         RenderPriority = 10,
@@ -889,7 +919,7 @@ public partial class Map3DPrototype : Node3D
         }
 
         // Ulke isimleri koyu murekkep olarak kalir, cok yaklasinca nazikce soluklasir
-        float cAlpha = Distance < 110f ? Mathf.Clamp(0.56f + (Distance - 35f) / 75f * 0.44f, 0.56f, 1.0f) : 1.0f;
+        float cAlpha = Distance < 100f ? Mathf.Clamp(0.78f + (Distance - 32f) / 68f * 0.22f, 0.78f, 1.0f) : 1.0f;
         foreach (var l in _countryLabels)
         {
             l.Modulate = new Color(0.09f, 0.065f, 0.042f, 0.88f * cAlpha);
