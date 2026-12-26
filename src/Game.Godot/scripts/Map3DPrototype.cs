@@ -106,13 +106,13 @@ public partial class Map3DPrototype : Node3D
         ["Çerkezya"] = new Color("6d8759"),
         ["Haydarabad Nizamlığı"] = new Color("6f5b8e"),
         ["Malay Sultanlıkları"] = new Color("4d8a78"),
-        ["Afghanistan"] = new Color("8a6a5e"),
+        ["Afganistan (Dürrani)"] = new Color("8a6a5e"),
         ["Nepal Krallığı"] = new Color("9e4b47"),
-        ["Korea"] = new Color("5a739c"),
+        ["Kore (Joseon)"] = new Color("5a739c"),
         ["Đại Việt"] = new Color("a87a4e"),
-        ["Rattanakosin Kingdom"] = new Color("6d7ca6"),
-        ["Burma"] = new Color("5d8c68"),
-        ["Dutch East Indies"] = new Color("c97b38"),
+        ["Siyam (Rattanakosin)"] = new Color("6d7ca6"),
+        ["Burma (Konbaung)"] = new Color("5d8c68"),
+        ["Hollanda Doğu Hint Adaları"] = new Color("c97b38"),
     };
 
     private static Color GetProvinceColor(string cname, string fallbackHex, int pid)
@@ -232,9 +232,9 @@ public partial class Map3DPrototype : Node3D
                     "Guanches" => "İspanya Krallığı",
                     "Mahratta states" or "India" => "Maratha Konfederasyonu",
                     "British Guiana" => "İngiliz Guyanası",
-                    "Burma" => "Burma (Konbaung)",
+                    "Burma (Konbaung)" => "Burma (Konbaung)",
                     "Ceylon (Dutch)" => "Seylan (Hollanda)",
-                    "Dutch East Indies" => "Hollanda Doğu Hint Adaları",
+                    "Hollanda Doğu Hint Adaları" => "Hollanda Doğu Hint Adaları",
                     "Ethiopia" => "Etiyopya İmparatorluğu",
                     "Golconda" => "Haydarabad Nizamlığı",
                     "Hausa States" => "Hausa Devletleri",
@@ -244,7 +244,7 @@ public partial class Map3DPrototype : Node3D
                     "Philippines" => "Filipinler (İspanya)",
                     "Portuguese East Africa" => "Portekiz Doğu Afrikası",
                     "Portuguese Guinea" => "Portekiz Ginesi",
-                    "Rattanakosin Kingdom" => "Siyam (Rattanakosin)",
+                    "Siyam (Rattanakosin)" => "Siyam (Rattanakosin)",
                     "Republic of the Seven Zenden" => "Valais (Yedi Zenden)",
                     "Spanish Guinea" => "İspanyol Ginesi",
                     "Viceroyalty of Brazil" => "Brezilya Genel Valiliği",
@@ -270,9 +270,9 @@ public partial class Map3DPrototype : Node3D
                     "Guanches" => "İspanya Krallığı",
                     "Mahratta states" or "India" => "Maratha Konfederasyonu",
                     "British Guiana" => "İngiliz Guyanası",
-                    "Burma" => "Burma (Konbaung)",
+                    "Burma (Konbaung)" => "Burma (Konbaung)",
                     "Ceylon (Dutch)" => "Seylan (Hollanda)",
-                    "Dutch East Indies" => "Hollanda Doğu Hint Adaları",
+                    "Hollanda Doğu Hint Adaları" => "Hollanda Doğu Hint Adaları",
                     "Ethiopia" => "Etiyopya İmparatorluğu",
                     "Golconda" => "Haydarabad Nizamlığı",
                     "Hausa States" => "Hausa Devletleri",
@@ -282,7 +282,7 @@ public partial class Map3DPrototype : Node3D
                     "Philippines" => "Filipinler (İspanya)",
                     "Portuguese East Africa" => "Portekiz Doğu Afrikası",
                     "Portuguese Guinea" => "Portekiz Ginesi",
-                    "Rattanakosin Kingdom" => "Siyam (Rattanakosin)",
+                    "Siyam (Rattanakosin)" => "Siyam (Rattanakosin)",
                     "Republic of the Seven Zenden" => "Valais (Yedi Zenden)",
                     "Spanish Guinea" => "İspanyol Ginesi",
                     "Viceroyalty of Brazil" => "Brezilya Genel Valiliği",
@@ -799,12 +799,6 @@ public partial class Map3DPrototype : Node3D
                 foreach (var pt in sp.GetProperty("pts").EnumerateArray())
                     pts.Add(new Vector2(pt[0].GetSingle(), pt[1].GetSingle()));
 
-                // OSMANLI IMPARATORLUGU Anadolu icinde tasmadan otursun
-                if (rawText.Equals("OSMANLI İMPARATORLUĞU", StringComparison.OrdinalIgnoreCase))
-                {
-                    pts = new List<Vector2> { new(4638f, 1824f), new(4765f, 1812f), new(4882f, 1848f) };
-                }
-
                 int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 10, 30) : 16;
                 string display = rawText.Replace("\n", " ").Trim();
                 float usableRatio = display.Length >= 14 ? 0.68f : 0.74f;
@@ -812,37 +806,6 @@ public partial class Map3DPrototype : Node3D
             }
         }
 
-        // JSON'daki 27 spine'a ek 22 bolgesel/orta-olcekli kavisli devlet etiketi (toplam 49+)
-        var extraSpines = new (string Text, float X0, float Y0, float Xm, float Ym, float X1, float Y1, int Size)[]
-        {
-            ("ÇERKEZYA",    4840f, 1612f, 4888f, 1602f, 4938f, 1620f,  7),
-            ("AZERBAYCAN",  4980f, 1758f, 5032f, 1748f, 5088f, 1762f,  7),
-            ("HİVE",        5255f, 1686f, 5295f, 1678f, 5338f, 1688f,  8),
-            ("BUHARA",      5418f, 1786f, 5462f, 1776f, 5508f, 1786f,  7),
-            ("HOKAND",      5542f, 1742f, 5584f, 1732f, 5628f, 1742f,  7),
-            ("KAZAK CÜZÜ",  5380f, 1478f, 5495f, 1458f, 5610f, 1478f, 11),
-            ("AFGANİSTAN",  5345f, 2005f, 5410f, 1995f, 5475f, 2015f,  9),
-            ("BURMA",       6080f, 2340f, 6126f, 2384f, 6170f, 2430f,  9),
-            ("HAYDARABAD",  5695f, 2565f, 5748f, 2555f, 5805f, 2568f,  8),
-            ("SİYAM",       6205f, 2540f, 6245f, 2575f, 6285f, 2610f,  8),
-            ("VİETNAM",     6340f, 2430f, 6385f, 2540f, 6395f, 2645f,  8),
-            ("KORE",        6765f, 1840f, 6785f, 1885f, 6815f, 1925f,  7),
-            ("NEPAL",       5840f, 2110f, 5888f, 2120f, 5935f, 2138f,  7),
-            ("UMMAN",       5235f, 2388f, 5283f, 2376f, 5330f, 2394f,  8),
-            ("ETİYOPYA",    4785f, 2720f, 4842f, 2704f, 4900f, 2718f,  9),
-            ("TUNUS",       4195f, 1982f, 4226f, 1974f, 4258f, 1988f,  6),
-            ("NAPOLİ",      4288f, 1805f, 4318f, 1825f, 4352f, 1852f,  7),
-            ("İSVİÇRE",     4140f, 1602f, 4172f, 1596f, 4205f, 1604f,  6),
-            ("BAVYERA",     4210f, 1510f, 4242f, 1502f, 4276f, 1512f,  6),
-            ("SARDUNYA",    4155f, 1740f, 4175f, 1765f, 4188f, 1795f,  6),
-            ("YENİ GRANADA",2225f, 2790f, 2335f, 2770f, 2445f, 2810f, 11),
-            ("PERU",        2230f, 3240f, 2295f, 3320f, 2365f, 3395f, 11),
-        };
-        foreach (var (txt, x0, y0, xm, ym, x1, y1, esz) in extraSpines)
-        {
-            var pts = new List<Vector2> { new(x0, y0), new(xm, ym), new(x1, y1) };
-            SpawnCurvedLabel(txt, pts, serifFont, esz * 3, 0.028f, ink, 0.78f, isSea: false);
-        }
     }
 
     private static Vector2 SamplePolyline(List<Vector2> pts, float[] cum, float dist, out Vector2 tangent)
