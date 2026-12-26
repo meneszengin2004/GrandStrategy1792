@@ -842,7 +842,7 @@ public partial class Map3DPrototype : Node3D
                 FontSize = sz * 3,
                 PixelSize = 0.036f,
                 OutlineSize = 0,
-                Modulate = new Color(0.76f, 0.84f, 0.89f, 0.42f),
+                Modulate = new Color(0.14f, 0.21f, 0.26f, 0.72f),
                 Position = new Vector3(x * S, 0.16f, (y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yaw, 0f),
                 DoubleSided = false,
@@ -917,10 +917,13 @@ public partial class Map3DPrototype : Node3D
 
         float w = Mathf.Clamp(Distance * 0.00105f, 0.085f, 0.42f);
         float provAlpha = 0.72f * (1f - Mathf.SmoothStep(240f, 520f, Distance));
-        _borderMats[2].SetShaderParameter("ink", new Color(0.11f, 0.075f, 0.045f, provAlpha));
-        _borderMats[0].SetShaderParameter("width", w * 0.85f);
-        _borderMats[1].SetShaderParameter("width", w * 1.48f);
-        _borderMats[2].SetShaderParameter("width", w * 0.82f);
+        if (_borderMats[0] != null && _borderMats[1] != null && _borderMats[2] != null)
+        {
+            _borderMats[2].SetShaderParameter("ink", new Color(0.11f, 0.075f, 0.045f, provAlpha));
+            _borderMats[0].SetShaderParameter("width", w * 0.85f);
+            _borderMats[1].SetShaderParameter("width", w * 1.48f);
+            _borderMats[2].SetShaderParameter("width", w * 0.82f);
+        }
 
         if (_riverMat != null)
         {
@@ -938,8 +941,8 @@ public partial class Map3DPrototype : Node3D
         }
 
         // Sehir/vilayet isimleri yalnizca yeterince yaklasinca acilir (kalabalik olmaz!)
-        float seaAlpha = Mathf.Lerp(0.46f, 0.72f, Mathf.SmoothStep(75f, 360f, Distance));
-        var seaCol = _atlasBlend > 0.5f ? new Color(0.14f, 0.19f, 0.22f, seaAlpha) : new Color(0.88f, 0.93f, 0.95f, seaAlpha);
+        float seaAlpha = Mathf.Lerp(0.62f, 0.82f, Mathf.SmoothStep(60f, 300f, Distance));
+        var seaCol = _atlasBlend > 0.5f ? new Color(0.13f, 0.21f, 0.27f, seaAlpha) : new Color(0.88f, 0.93f, 0.95f, seaAlpha);
         foreach (var sl in _seaLabels)
             sl.Modulate = seaCol;
 

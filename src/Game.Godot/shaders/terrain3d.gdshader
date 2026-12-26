@@ -242,7 +242,8 @@ void fragment() {
 
 	// Okyanus kartografi (pusula gulu, yon cizgileri, kesikli 1792 deniz ticaret rotalari)
 	vec4 ocd = texture(ocean_details_tex, muv);
-	col = mix(col, ocd.rgb, ocd.a * mix(0.65, 0.94, atlas_blend) * (1.0 - smoothstep(0.24, 0.42, coast_raw)));
+	float ocd_zoom = smoothstep(42.0, 115.0, cam_dist);
+	col = mix(col, ocd.rgb, ocd.a * mix(0.45, 0.85, atlas_blend) * ocd_zoom * (1.0 - smoothstep(0.24, 0.42, coast_raw)));
 
 	// Gercek Natural Earth 50m ince murekkep nehir katmani (Z-fighting yok)
 	vec4 riv = texture(rivers_tex, muv);
