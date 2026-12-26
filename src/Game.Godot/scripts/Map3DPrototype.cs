@@ -54,6 +54,8 @@ public partial class Map3DPrototype : Node3D
 
     public Vector2 Focus = new(472, 200);    // Baslangic: Osmanli, Balkanlar, Avusturya
     public float Distance = 155f;
+    private Vector2 _targetFocus = new(472, 200);
+    private float _targetDistance = 155f;
 
     // Klasik Victoria 3 / Paradox 1792 siyasi renk paleti
     private static readonly Dictionary<string, Color> IconicColors = new()
@@ -433,6 +435,8 @@ public partial class Map3DPrototype : Node3D
 
         LoadCountryMeta();
         BuildHud();
+        _targetFocus = Focus;
+        _targetDistance = Distance;
         UpdateCamera();
     }
 
@@ -1165,7 +1169,17 @@ public partial class Map3DPrototype : Node3D
         if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) dir.Y += 1;
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) dir.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) dir.X += 1;
-        if (dir != Vector2.Zero) { Focus += dir.Normalized() * speed; UpdateCamera(); }
+        if (dir != Vector2.Zero) _targetFocus += dir.Normalized() * speed;
+        _targetDistance = Mathf.Clamp(_targetDistance, 32f, 670f);
+        _targetFocus.X = Mathf.Clamp(_targetFocus.X, 15f, WorldW * S - 15f);
+        _targetFocus.Y = Mathf.Clamp(_targetFocus.Y, 15f, (WorldH + Top) * S - 15f);
+        float camLerp = Mathf.Clamp((float)delta * 10.5f, 0f, 1f);
+        if (Focus.DistanceSquaredTo(_targetFocus) > 0.0004f || Mathf.Abs(Distance - _targetDistance) > 0.01f)
+        {
+            Focus = Focus.Lerp(_targetFocus, camLerp);
+            Distance = Mathf.Lerp(Distance, _targetDistance, camLerp);
+            UpdateCamera();
+        }
 
         var mouse = GetViewport().GetMousePosition();
         if (mouse.DistanceSquaredTo(_lastMouseScreen) < 0.25f) return;
@@ -1209,8 +1223,8 @@ public partial class Map3DPrototype : Node3D
         }
         else if (e is InputEventMouseButton { Pressed: true } b)
         {
-            if (b.ButtonIndex == MouseButton.WheelUp) { Distance *= 0.88f; UpdateCamera(); }
-            else if (b.ButtonIndex == MouseButton.WheelDown) { Distance *= 1.14f; UpdateCamera(); }
+            if (b.ButtonIndex == MouseButton.WheelUp) { _targetDistance = Mathf.Clamp(_targetDistance * 0.86f, 32f, 670f); }
+            else if (b.ButtonIndex == MouseButton.WheelDown) { _targetDistance = Mathf.Clamp(_targetDistance * 1.16f, 32f, 670f); }
             else if (b.ButtonIndex == MouseButton.Left)
             {
                 _selectedId = _hoveredId;
@@ -1220,7 +1234,7 @@ public partial class Map3DPrototype : Node3D
         }
         else if (e is InputEventMouseMotion m && (m.ButtonMask & (MouseButtonMask.Right | MouseButtonMask.Middle)) != 0)
         {
-            Focus -= m.Relative * Distance * 0.00072f;
+            _targetFocus -= m.Relative * Distance * 0.00072f;
             UpdateCamera();
         }
     }
