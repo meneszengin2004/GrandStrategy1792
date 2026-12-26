@@ -47,6 +47,78 @@ public partial class Map3DPrototype : Node3D
     public Vector2 Focus = new(472, 200);    // Baslangic: Osmanli, Balkanlar, Avusturya
     public float Distance = 155f;
 
+    // Klasik Victoria 3 / Paradox 1792 siyasi renk paleti
+    private static readonly Dictionary<string, Color> IconicColors = new()
+    {
+        ["Osmanlı İmparatorluğu"] = new Color("9e3430"),
+        ["Osmanlı İmparatorluğu (Barka)"] = new Color("a8433e"),
+        ["Habsburg / Kutsal Roma"] = new Color("dfd29b"),
+        ["Prusya Krallığı"] = new Color("4c5c6e"),
+        ["Lehistan-Litvanya Birliği"] = new Color("9e546b"),
+        ["Rus İmparatorluğu"] = new Color("4f7548"),
+        ["Fransa Krallığı"] = new Color("365c96"),
+        ["Büyük Britanya"] = new Color("b84c52"),
+        ["Büyük Britanya (İrlanda)"] = new Color("6f9468"),
+        ["Rupert's Land"] = new Color("b85a5f"),
+        ["Quebec"] = new Color("c26569"),
+        ["Acadian Peninsula (UK)"] = new Color("b84c52"),
+        ["British Guiana"] = new Color("b04e54"),
+        ["İspanya Krallığı"] = new Color("d9ab43"),
+        ["Yeni İspanya"] = new Color("d6a43a"),
+        ["Florida (İspanya)"] = new Color("cfa038"),
+        ["Luisiana"] = new Color("c49b4d"),
+        ["Viceroyalty of New Granada"] = new Color("dcb14c"),
+        ["Viceroyalty of Peru"] = new Color("cfa03e"),
+        ["Viceroyalty of the Río de la Plata"] = new Color("d4b264"),
+        ["Portekiz Krallığı"] = new Color("3f7d58"),
+        ["Viceroyalty of Brazil"] = new Color("47855c"),
+        ["Hollanda (Birleşik Eyal.)"] = new Color("d67e36"),
+        ["İsveç Krallığı"] = new Color("4a7fb5"),
+        ["Danimarka-Norveç"] = new Color("b36250"),
+        ["İran"] = new Color("3d8c7d"),
+        ["Qing Hanedanı"] = new Color("e0b84c"),
+        ["Tokugawa Japonya"] = new Color("b55852"),
+        ["Maratha Konfederasyonu"] = new Color("cf7c3c"),
+        ["ABD (1792)"] = new Color("426c9e"),
+        ["Fas Sultanlığı"] = new Color("c26542"),
+        ["Cezayir Dayılığı"] = new Color("6c8a72"),
+        ["Tunus Beyliği"] = new Color("8c7288"),
+        ["Trablusgarp Beyliği"] = new Color("7e8c68"),
+        ["Napoli ve Sicilya Krallığı"] = new Color("8c6f9c"),
+        ["Papalık Devleti"] = new Color("e6dfbe"),
+        ["Sardunya Krallığı"] = new Color("6d91a8"),
+        ["İsviçre Konfederasyonu"] = new Color("c44b47"),
+        ["Bavyera Elektörlüğü"] = new Color("6ea3c9"),
+        ["Saksonya Elektörlüğü"] = new Color("7a9e6c"),
+        ["Hannover Elektörlüğü"] = new Color("a35b5f"),
+        ["Hive Hanlığı"] = new Color("c49a4e"),
+        ["Buhara Emirliği"] = new Color("74568a"),
+        ["Hokand Hanlığı"] = new Color("3f8591"),
+        ["Kazak Cüzleri"] = new Color("7a9c68"),
+        ["Türkmen Boyları"] = new Color("b86c48"),
+        ["Azerbaycan Hanlıkları"] = new Color("8c5f4c"),
+        ["Afghanistan"] = new Color("8a6a5e"),
+        ["Nepal Krallığı"] = new Color("9e4b47"),
+        ["Korea"] = new Color("5a739c"),
+        ["Đại Việt"] = new Color("a87a4e"),
+        ["Rattanakosin Kingdom"] = new Color("6d7ca6"),
+        ["Burma"] = new Color("5d8c68"),
+        ["Dutch East Indies"] = new Color("c97b38"),
+    };
+
+    private static Color GetProvinceColor(string cname, string fallbackHex, int pid)
+    {
+        Color baseCol = IconicColors.TryGetValue(cname, out var ic) ? ic : Color.FromHtml(fallbackHex);
+        // Her vilayete cok hafif deterministik ton farki (sabit FNV-1a benzeri hash — her acilista ayni!)
+        float jitter = (((pid * 2654435761u) & 255u) / 255f - 0.5f) * 0.085f;
+        return new Color(
+            Mathf.Clamp(baseCol.R + jitter, 0.06f, 0.96f),
+            Mathf.Clamp(baseCol.G + jitter * 0.94f, 0.06f, 0.96f),
+            Mathf.Clamp(baseCol.B + jitter * 0.88f, 0.06f, 0.96f),
+            1f
+        );
+    }
+
     // 18 buyuk devlet icin 3D harita ustu yazi ayarlari (world lon->x, lat->y koordinatlari yerine dogrudan JSON merkezinden)
     private static readonly HashSet<string> MajorCountries = new()
     {
@@ -127,7 +199,23 @@ public partial class Map3DPrototype : Node3D
             int id = 2;
             foreach (var p in doc.RootElement.GetProperty("provinces").EnumerateArray())
             {
-                var col = Color.FromHtml(p.GetProperty("color").GetString());
+                string rawForCol = p.GetProperty("country").GetString() ?? "";
+                string mappedForCol = rawForCol switch
+                {
+                    "Hong Kong" => "Qing Hanedanı",
+                    "Kingdom of the Two Sicilies" => "Napoli ve Sicilya Krallığı",
+                    "Avusturya / Kutsal Roma" or "Milano (Avusturya)" or "Lombardy" or "Avusturya Hollandası" => "Habsburg / Kutsal Roma",
+                    "İran (Kaçar)" => "İran",
+                    "Cyrenaica" => "Osmanlı İmparatorluğu (Barka)",
+                    "Algiers" => "Cezayir Dayılığı",
+                    "Tunus Eyaleti" => "Tunus Beyliği",
+                    "Trablusgarp" => "Trablusgarp Beyliği",
+                    "Kingdom of Ireland" => "Büyük Britanya (İrlanda)",
+                    "Guanches" => "İspanya Krallığı",
+                    "Mahratta states" or "India" => "Maratha Konfederasyonu",
+                    _ => rawForCol
+                };
+                var col = GetProvinceColor(mappedForCol, p.GetProperty("color").GetString() ?? "#8c806c", id);
                 string pname = p.GetProperty("name").GetString() ?? "";
                 string rawCname = p.GetProperty("country").GetString() ?? "";
                 string cname = rawCname switch
@@ -524,7 +612,7 @@ public partial class Map3DPrototype : Node3D
 
     public void UpdateCamera()
     {
-        Distance = Mathf.Clamp(Distance, 32f, 820f);
+        Distance = Mathf.Clamp(Distance, 32f, 670f);
         Focus.X = Mathf.Clamp(Focus.X, 15f, WorldW * S - 15f);
         Focus.Y = Mathf.Clamp(Focus.Y, 15f, (WorldH + Top) * S - 15f);
 
