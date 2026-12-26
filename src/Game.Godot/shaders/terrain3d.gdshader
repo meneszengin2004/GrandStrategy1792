@@ -82,9 +82,9 @@ void fragment() {
 	float valley_ao = clamp(1.0 - max(lap, 0.0) * 0.20, 0.84, 1.0);
 
 	// Biyom / fiziki arazi rengi (sicak bozkir, koyu cam ormani, keskin kar sirtlari)
-	vec3 bio = vec3(0.34, 0.33, 0.17);                                                // altin-yesil ova
-	bio = mix(bio, vec3(0.11, 0.22, 0.08), smoothstep(0.16, 0.72, terr.b));           // koyu cam/yaprakli orman
-	bio = mix(bio, vec3(0.56, 0.44, 0.26), smoothstep(0.22, 0.70, terr.g));           // sicak bozkir/col
+	vec3 bio = vec3(0.25, 0.28, 0.12);                                                // zengin zeytin-yesil ova
+	bio = mix(bio, vec3(0.08, 0.18, 0.06), smoothstep(0.15, 0.68, terr.b));           // koyu cam/yaprakli orman
+	bio = mix(bio, vec3(0.49, 0.39, 0.22), smoothstep(0.22, 0.68, terr.g));           // sicak bozkir/col
 	float slope = 1.0 - clamp(n.y, 0.0, 1.0);
 	float rock_mask = clamp(smoothstep(0.28, 0.68, terr.r) * 0.70 + smoothstep(0.05, 0.22, slope) * 0.82, 0.0, 1.0);
 	vec3 rock_col = mix(vec3(0.30, 0.26, 0.21), vec3(0.46, 0.44, 0.41), smoothstep(0.10, 0.28, slope));
@@ -110,8 +110,8 @@ void fragment() {
 		vec3 mid_sea   = vec3(0.112, 0.270, 0.352);
 		vec3 shelf_sea = vec3(0.215, 0.448, 0.495);
 		// Kagit Atlas: sicak antika parsomen-mavi deniz (ref 19-20)
-		vec3 paper_deep  = vec3(0.56, 0.62, 0.61);
-		vec3 paper_shore = vec3(0.39, 0.49, 0.53);
+		vec3 paper_deep  = vec3(0.44, 0.51, 0.52);
+		vec3 paper_shore = vec3(0.29, 0.39, 0.43);
 		vec3 paper_sea   = mix(paper_shore, paper_deep, smoothstep(0.06, 0.55, depth) * 0.75 + (1.0 - shallow) * 0.25);
 
 		// Gercek NOAA ETOPO 2022 kita sahanligi, sirtlar ve cukurlar

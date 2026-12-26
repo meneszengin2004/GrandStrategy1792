@@ -867,16 +867,16 @@ public partial class Map3DPrototype : Node3D
         }
 
         // Ulke isimleri koyu murekkep olarak kalir, cok yaklasinca nazikce soluklasir
-        float cAlpha = Distance < 120f ? Mathf.Clamp((Distance - 52f) / 68f, 0.22f, 1.0f) : 1.0f;
+        float cAlpha = Distance < 110f ? Mathf.Clamp(0.56f + (Distance - 35f) / 75f * 0.44f, 0.56f, 1.0f) : 1.0f;
         foreach (var l in _countryLabels)
         {
-            l.Modulate = new Color(0.11f, 0.085f, 0.060f, 0.76f * cAlpha);
-            l.OutlineModulate = new Color(0.92f, 0.88f, 0.78f, 0.20f * cAlpha);
+            l.Modulate = new Color(0.09f, 0.065f, 0.042f, 0.88f * cAlpha);
+            l.OutlineModulate = new Color(0.93f, 0.89f, 0.80f, 0.26f * cAlpha);
         }
 
         // Sehir/vilayet isimleri yalnizca yeterince yaklasinca acilir (kalabalik olmaz!)
-        float seaAlpha = Mathf.Lerp(0.18f, 0.50f, Mathf.SmoothStep(85f, 380f, Distance));
-        var seaCol = _atlasBlend > 0.5f ? new Color(0.20f, 0.24f, 0.26f, seaAlpha * 1.15f) : new Color(0.76f, 0.86f, 0.90f, seaAlpha);
+        float seaAlpha = Mathf.Lerp(0.46f, 0.72f, Mathf.SmoothStep(75f, 360f, Distance));
+        var seaCol = _atlasBlend > 0.5f ? new Color(0.14f, 0.19f, 0.22f, seaAlpha) : new Color(0.88f, 0.93f, 0.95f, seaAlpha);
         foreach (var sl in _seaLabels)
             sl.Modulate = seaCol;
 
