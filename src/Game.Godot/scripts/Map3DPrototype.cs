@@ -22,6 +22,8 @@ public partial class Map3DPrototype : Node3D
     private const float S = 0.1f;            // harita birimi -> 3D birim
     private const float WorldW = 8000f, WorldH = 5000f, Top = 280f;
     private const float HeightScale = 3.6f;
+    private const int TerrainChunksX = 16;
+    private const int TerrainChunksZ = 11; // 800/16=50, 528/11=48 (tam bolunur, sifir dikis)
 
     private static readonly CultureInfo TrCulture = new("tr-TR");
 
@@ -29,6 +31,9 @@ public partial class Map3DPrototype : Node3D
     private int _idsW, _idsH;
     private Image _terrain = null!, _coast = null!;
     private ShaderMaterial _land = null!;
+    private readonly PlaneMesh[] _chunkMeshes = new PlaneMesh[3];
+    private readonly List<MeshInstance3D> _terrainChunks = new();
+    private int _currentTerrainLod = 0;
     private readonly ShaderMaterial[] _borderMats = new ShaderMaterial[3];
     private ShaderMaterial? _riverMat;
 
@@ -336,25 +341,16 @@ public partial class Map3DPrototype : Node3D
             : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
         ocdImg.GenerateMipmaps();
         _land.SetShaderParameter("ocean_details_tex", ImageTexture.CreateFromImage(ocdImg));
+        float myTop = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(78f)));
+        float myBot = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(-56f)));
         _land.SetShaderParameter("map_size", size);
+        _land.SetShaderParameter("miller_bounds", new Vector2(myTop, myBot));
         _land.SetShaderParameter("map_mode", _mapMode);
         _land.SetShaderParameter("atlas_blend", _atlasBlend);
         _land.SetShaderParameter("season_phase", _seasonPhase);
         _land.SetShaderParameter("height_scale", HeightScale);
 
-        var plane = new PlaneMesh
-        {
-            Size = size,
-            SubdivideWidth = 1000,
-            SubdivideDepth = 660,
-            CenterOffset = new Vector3(size.X / 2, 0, size.Y / 2)
-        };
-        AddChild(new MeshInstance3D
-        {
-            Mesh = plane,
-            MaterialOverride = _land,
-            CustomAabb = new Aabb(new Vector3(0, -2, 0), new Vector3(size.X, 30, size.Y))
-        });
+        BuildTerrainChunks(size);
 
         BuildSeaLabels();
         BuildAtlasFrame(size);
@@ -425,6 +421,68 @@ public partial class Map3DPrototype : Node3D
         _targetDistance = Distance;
         SyncLabelHeightsAndSeaColors();
         UpdateCamera();
+    }
+
+    private void BuildTerrainChunks(Vector2 size)
+    {
+        float chunkW = size.X / TerrainChunksX;
+        float chunkH = size.Y / TerrainChunksZ;
+        var chunkSize = new Vector2(chunkW, chunkH);
+        var center = new Vector3(chunkW * 0.5f, 0f, chunkH * 0.5f);
+
+        // 3 paylasimli LOD mesh'i (komsu parcalar daima ayni LOD'da -> sifir T-kavsak/catlak)
+        _chunkMeshes[0] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 63, SubdivideDepth = 61, CenterOffset = center };
+        _chunkMeshes[1] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 31, SubdivideDepth = 30, CenterOffset = center };
+        _chunkMeshes[2] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 15, SubdivideDepth = 15, CenterOffset = center };
+
+        _currentTerrainLod = Distance >= 380f ? 2 : (Distance >= 185f ? 1 : 0);
+        var initMesh = _chunkMeshes[_currentTerrainLod];
+        var chunkAabb = new Aabb(new Vector3(0f, -1.5f, 0f), new Vector3(chunkW, HeightScale + 5.0f, chunkH));
+
+        var chunksRoot = new Node3D { Name = "TerrainChunks" };
+        AddChild(chunksRoot);
+
+        for (int cz = 0; cz < TerrainChunksZ; cz++)
+        {
+            for (int cx = 0; cx < TerrainChunksX; cx++)
+            {
+                var mi = new MeshInstance3D
+                {
+                    Mesh = initMesh,
+                    MaterialOverride = _land,
+                    Position = new Vector3(cx * chunkW, 0f, cz * chunkH),
+                    CustomAabb = chunkAabb
+                };
+                chunksRoot.AddChild(mi);
+                _terrainChunks.Add(mi);
+            }
+        }
+    }
+
+    private void UpdateTerrainLod()
+    {
+        if (_terrainChunks.Count == 0) return;
+        int nextLod = _currentTerrainLod;
+        if (_currentTerrainLod == 0)
+        {
+            if (Distance > 395f) nextLod = 2;
+            else if (Distance > 195f) nextLod = 1;
+        }
+        else if (_currentTerrainLod == 1)
+        {
+            if (Distance > 395f) nextLod = 2;
+            else if (Distance < 175f) nextLod = 0;
+        }
+        else
+        {
+            if (Distance < 175f) nextLod = 0;
+            else if (Distance < 365f) nextLod = 1;
+        }
+        if (nextLod == _currentTerrainLod) return;
+        _currentTerrainLod = nextLod;
+        var mesh = _chunkMeshes[nextLod];
+        foreach (var chunk in _terrainChunks)
+            chunk.Mesh = mesh;
     }
 
     private void ApplySeason()
@@ -1041,6 +1099,7 @@ public partial class Map3DPrototype : Node3D
         _cam.Position = target + new Vector3(0, Mathf.Sin(pitch), Mathf.Cos(pitch)) * Distance;
         _cam.Rotation = new Vector3(-pitch, 0, 0);
         _land.SetShaderParameter("cam_dist", Distance);
+        UpdateTerrainLod();
 
         float w = Mathf.Clamp(Distance * 0.00105f, 0.085f, 0.42f);
         float provAlpha = 0.72f * (1f - Mathf.SmoothStep(240f, 520f, Distance));
