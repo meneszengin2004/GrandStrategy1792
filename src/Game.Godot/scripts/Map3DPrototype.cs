@@ -43,8 +43,8 @@ public partial class Map3DPrototype : Node3D
 
     private int _hoveredId = -1;
     private int _selectedId = -1;
-    private int _mapMode = 0; // 0: Siyasi Hibrit, 1: Fiziki Arazi, 2: Kagit Atlas
-    private float _atlasBlend = 0f;
+    private int _mapMode = 2; // 0: Siyasi Hibrit, 1: Fiziki Arazi, 2: Kagit Atlas (varsayilan 1836 tasbaski)
+    private float _atlasBlend = 1f;
     private ShaderMaterial? _vignetteMat;
     private Vector2 _lastMouseScreen = new(-999, -999);
 
@@ -324,6 +324,8 @@ public partial class Map3DPrototype : Node3D
             : Image.CreateEmpty(2, 2, false, Image.Format.L8);
         _land.SetShaderParameter("bathy_tex", ImageTexture.CreateFromImage(bathyImg));
         _land.SetShaderParameter("map_size", size);
+        _land.SetShaderParameter("map_mode", _mapMode);
+        _land.SetShaderParameter("atlas_blend", _atlasBlend);
         _land.SetShaderParameter("height_scale", HeightScale);
 
         var plane = new PlaneMesh
@@ -670,7 +672,7 @@ public partial class Map3DPrototype : Node3D
                         Font = serifFont,
                         FontSize = sz * 3,
                         PixelSize = 0.032f,
-                        OutlineSize = 2,
+                        OutlineSize = 0,
                         Modulate = new Color(0.085f, 0.060f, 0.038f, 0.92f),
                         OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.42f),
                         Position = new Vector3(pos.X * S, Mathf.Max(baseY, HeightAt(pos) + 0.40f), (pos.Y + Top) * S),
@@ -709,7 +711,7 @@ public partial class Map3DPrototype : Node3D
                 Font = serifFont,
                 FontSize = esz * 3,
                 PixelSize = 0.030f,
-                OutlineSize = 2,
+                OutlineSize = 0,
                 Modulate = new Color(0.085f, 0.060f, 0.038f, 0.88f),
                 OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.38f),
                 Position = new Vector3(pt.X * S, MaxHeightNear(pt, 90f) + 0.42f, (pt.Y + Top) * S),
@@ -881,7 +883,7 @@ public partial class Map3DPrototype : Node3D
             sl.Modulate = seaCol;
 
         bool showCaps = Distance < 185f;
-        bool showCities = Distance < 102f;
+        bool showCities = Distance < 82f;
         foreach (var (lbl, isCap) in _cityLabels)
             lbl.Visible = isCap ? showCaps : showCities;
 

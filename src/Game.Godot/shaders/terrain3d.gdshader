@@ -109,10 +109,16 @@ void fragment() {
 		vec3 deep_sea  = vec3(0.058, 0.162, 0.248);
 		vec3 mid_sea   = vec3(0.112, 0.270, 0.352);
 		vec3 shelf_sea = vec3(0.215, 0.448, 0.495);
-		// Kagit Atlas: sicak antika parsomen-mavi deniz (ref 19-20)
-		vec3 paper_deep  = vec3(0.44, 0.51, 0.52);
-		vec3 paper_shore = vec3(0.29, 0.39, 0.43);
-		vec3 paper_sea   = mix(paper_shore, paper_deep, smoothstep(0.06, 0.55, depth) * 0.75 + (1.0 - shallow) * 0.25);
+		// Kagit Atlas: 1836 tasbaski zeytin-parsomen deniz + sig mavi-gri kiyi halkalari
+		float atlas_far = smoothstep(140.0, 480.0, cam_dist);
+		vec3 khaki_sea   = vec3(0.63, 0.57, 0.44);
+		vec3 linen_sea   = vec3(0.75, 0.76, 0.73);
+		vec3 slate_shore = vec3(0.45, 0.55, 0.58);
+		float h_hatch    = sin(muv.y * 2200.0) * 0.012;
+		float coast_ring = smoothstep(0.02, 0.32, coast_raw) * (0.55 + 0.45 * sin(coast_raw * 64.0));
+		vec3 paper_sea   = mix(khaki_sea, linen_sea, atlas_far * 0.78) + h_hatch;
+		paper_sea        = mix(paper_sea, slate_shore, coast_ring * (1.0 - atlas_far * 0.45) * 0.72);
+		paper_sea        = mix(paper_sea, paper_sea * 0.90, smoothstep(0.35, 0.95, depth) * 0.35);
 
 		// Gercek NOAA ETOPO 2022 kita sahanligi, sirtlar ve cukurlar
 		vec3 ocean = mix(shelf_sea, mid_sea, smoothstep(0.06, 0.46, depth));
@@ -143,7 +149,7 @@ void fragment() {
 		ocean += ripple * mix(0.015, 0.005, atlas_blend);
 
 		// Su normali: hafif isik kirilmasi
-		vec3 wn = normalize(vec3(ripple * 0.042, 1.0, (w2 - w1) * 0.042));
+		vec3 wn = normalize(mix(vec3(ripple * 0.042, 1.0, (w2 - w1) * 0.042), vec3(0.0, 1.0, 0.0), atlas_blend));
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
 		col = ocean + grain * 0.32;
@@ -156,7 +162,7 @@ void fragment() {
 		if (map_mode == 1) {
 			col = bio + grain;
 		} else if (map_mode == 2) {
-			col = uncol * 0.90 + grain * 1.25;
+			col = vec3(0.76, 0.71, 0.60) + grain * 1.20;
 		} else {
 			col = mix(bio * 0.48 + uncol * 0.52, uncol, mix(0.42, 0.76, far)) + grain;
 		}
@@ -182,9 +188,11 @@ void fragment() {
 			col = mix(col, pol_soft, rim * 0.32);
 			col = mix(col, rim_tint, rim_sharp * 0.35);
 		} else if (map_mode == 2) {
-			// Kagit atlas modu: sicak duz litografi renk + keskin ic kenar golgesi
-			col = mix(pol_soft, paper, 0.05) * 0.92 + grain * 1.2;
-			col = mix(col, rim_tint, rim * 0.58 + rim_sharp * 0.34);
+			// 1836 tasbaski: mat pastel guaj renk + yalnizca cok ince ic kenar golgesi (bulanik kirmizi leke YOK!)
+			vec3 pastel = mix(pol, vec3(0.84, 0.80, 0.70), 0.28);
+			float rim_tight = 1.0 - smoothstep(0.0, 0.14, rim_dist);
+			col = pastel + grain * 1.15;
+			col = mix(col, pol * vec3(0.62, 0.58, 0.55), rim_tight * 0.32);
 		} else {
 			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
 			float far = smoothstep(55.0, 300.0, cam_dist);
@@ -200,8 +208,9 @@ void fragment() {
 			col = mix(col, vec3(0.99, 0.92, 0.74), 0.22 + rim_sharp * 0.18);
 		}
 
-		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-		SPECULAR = 0.05;
+		vec3 n_out = normalize(mix(n, vec3(0.0, 1.0, 0.0), atlas_blend));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n_out, 0.0)).xyz);
+		SPECULAR = 0.04;
 		ROUGHNESS = 0.92;
 	}
 
