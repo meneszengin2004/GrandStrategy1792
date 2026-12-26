@@ -21,7 +21,7 @@ public partial class Map3DPrototype : Node3D
     private const string Dir = "res://assets/map/clean/";
     private const float S = 0.1f;            // harita birimi -> 3D birim
     private const float WorldW = 8000f, WorldH = 5000f, Top = 280f;
-    private const float HeightScale = 14f;
+    private const float HeightScale = 3.6f;
 
     private static readonly CultureInfo TrCulture = new("tr-TR");
 
@@ -388,7 +388,16 @@ public partial class Map3DPrototype : Node3D
     {
         float coast = Mathf.SmoothStep(0.15f, 0.60f, Sample(_coast, w));
         if (_mapMode == 2) return Mathf.Lerp(0.0f, 0.45f, coast);
-        return Mathf.Lerp(-0.22f, Sample(_terrain, w) * HeightScale + 0.6f, coast);
+        return Mathf.Lerp(-0.18f, Sample(_terrain, w) * HeightScale + 0.30f, coast);
+    }
+
+    private float MaxHeightNear(Vector2 w, float r)
+    {
+        float best = HeightAt(w);
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                best = Mathf.Max(best, HeightAt(w + new Vector2(dx * r * 0.5f, dy * r * 0.5f)));
+        return best;
     }
 
     private void BuildBorders()
@@ -571,7 +580,7 @@ public partial class Map3DPrototype : Node3D
                 LineSpacing = 4f,
                 Modulate = new Color(0.11f, 0.082f, 0.055f, 0.88f),
                 OutlineModulate = new Color(0.94f, 0.89f, 0.78f, 0.42f),
-                Position = new Vector3(adjPt.X * S, HeightAt(adjPt) + 0.36f, (adjPt.Y + Top) * S),
+                Position = new Vector3(adjPt.X * S, MaxHeightNear(adjPt, 180f) + 0.45f, (adjPt.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yaw, 0f),
                 DoubleSided = false,
                 RenderPriority = 10,

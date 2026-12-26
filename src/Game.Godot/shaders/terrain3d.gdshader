@@ -8,7 +8,7 @@ uniform sampler2D rim_tex : filter_linear, repeat_disable;
 uniform sampler2D terrain_tex : filter_linear, repeat_disable;
 uniform sampler2D coast_tex : filter_linear, repeat_disable;
 uniform vec2 map_size = vec2(800.0, 528.0);
-uniform float height_scale = 15.0;
+uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
 uniform int hovered_id = -1;
 uniform int selected_id = -1;
@@ -19,9 +19,9 @@ varying vec2 muv;
 int decode(vec4 c) { return int(c.r * 255.0 + 0.5) + int(c.g * 255.0 + 0.5) * 256; }
 
 float height_at(vec2 uv) {
-	float h = textureLod(terrain_tex, uv, 0.0).r * height_scale + 0.65;
-	float coast = smoothstep(0.14, 0.58, textureLod(coast_tex, uv, 0.0).r);
-	return mix(-0.24, h, coast);
+	float h = textureLod(terrain_tex, uv, 0.0).r * height_scale + 0.30;
+	float coast = smoothstep(0.10, 0.68, textureLod(coast_tex, uv, 0.0).r);
+	return mix(-0.18, h, coast);
 }
 
 // Yumusak prosedurel pamuk-parsomen kagidi dokusu (2 oktav deger gurultusu)
@@ -49,7 +49,7 @@ float paper_fbm(vec2 uv) {
 
 void vertex() {
 	muv = VERTEX.xz / map_size;
-	float h = height_at(muv);
+	float h = mix(height_at(muv), (height_at(muv + vec2(0.0007, 0.0)) + height_at(muv - vec2(0.0007, 0.0)) + height_at(muv + vec2(0.0, 0.0010)) + height_at(muv - vec2(0.0, 0.0010))) * 0.25, 0.55);
 	// Kagit atlas modunda araziyi neredeyse duzlestir
 	float flat_h = mix(0.0, 0.42, smoothstep(0.14, 0.58, textureLod(coast_tex, muv, 0.0).r));
 	VERTEX.y = (map_mode == 2) ? flat_h : h;
@@ -64,7 +64,7 @@ void fragment() {
 	vec4 terr = texture(terrain_tex, muv);
 
 	// Arazi normali (yaklasinca kabartma guclenir)
-	float close_boost = mix(1.45, 0.85, smoothstep(55.0, 340.0, cam_dist));
+	float close_boost = mix(1.15, 0.70, smoothstep(55.0, 340.0, cam_dist));
 	float n_str = (map_mode == 2) ? 0.22 : close_boost;
 	float hL = height_at(muv - vec2(t.x, 0.0));
 	float hR = height_at(muv + vec2(t.x, 0.0));
@@ -77,7 +77,7 @@ void fragment() {
 
 	// Vadi icinde yumusak ortam golgelemesi (AO)
 	float lap = ((hL + hR + hD + hU) * 0.25) - height_at(muv);
-	float valley_ao = clamp(1.0 - max(lap, 0.0) * 0.42, 0.72, 1.0);
+	float valley_ao = clamp(1.0 - max(lap, 0.0) * 0.20, 0.84, 1.0);
 
 	// Biyom / fiziki arazi rengi (zengin 19. yy boyasi)
 	vec3 bio = vec3(0.24, 0.28, 0.14);                                                // ova
