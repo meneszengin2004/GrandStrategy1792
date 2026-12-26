@@ -41,6 +41,8 @@ public partial class Map3DPrototype : Node3D
     private Label _statusLabel = null!;
     private PanelContainer _infoCard = null!;
     private Label _cardTitle = null!, _cardSub = null!, _cardMeta = null!;
+    private Label _cardLore = null!;
+    private readonly Dictionary<string, (string Tag, string Regime, int Tier, string Head, string Gov, string Note)> _countryMeta = new();
     private Label _modeLabel = null!;
 
     private int _hoveredId = -1;
@@ -429,8 +431,40 @@ public partial class Map3DPrototype : Node3D
         _cam = new Camera3D { Fov = 35, Far = 3000 };
         AddChild(_cam);
 
+        LoadCountryMeta();
         BuildHud();
         UpdateCamera();
+    }
+
+    private void LoadCountryMeta()
+    {
+        const string mPath = "res://assets/data/countries_1792_sample.json";
+        if (!FileAccess.FileExists(mPath)) return;
+        using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(mPath));
+        if (!doc.RootElement.TryGetProperty("countries", out var arr)) return;
+        foreach (var c in arr.EnumerateArray())
+        {
+            string name = c.TryGetProperty("name", out var nEl) ? (nEl.GetString() ?? "") : "";
+            if (string.IsNullOrEmpty(name)) continue;
+            string tag = c.TryGetProperty("tag", out var tEl) ? (tEl.GetString() ?? "") : "";
+            int tier = c.TryGetProperty("tier", out var trEl) ? trEl.GetInt32() : 3;
+            string reg = c.TryGetProperty("regime", out var rEl) ? (rEl.GetString() ?? "") : "";
+            string regTr = reg switch
+            {
+                "AbsoluteMonarchy" => "Mutlak Monarşi",
+                "ConstitutionalMonarchy" => "Meşruti Monarşi",
+                "Republic" => "Cumhuriyet",
+                _ => reg
+            };
+            string head = "";
+            if (c.TryGetProperty("headOfState", out var hs))
+                head = $"{hs.GetProperty("title").GetString()}: {hs.GetProperty("name").GetString()}";
+            string gov = "";
+            if (c.TryGetProperty("headOfGovernment", out var hg))
+                gov = $"{hg.GetProperty("title").GetString()}: {hg.GetProperty("name").GetString()}";
+            string note = c.TryGetProperty("historicalNote", out var hn) ? (hn.GetString() ?? "") : "";
+            _countryMeta[name] = (tag, regTr, tier, head, gov, note);
+        }
     }
 
     private void BuildHud()
@@ -470,7 +504,7 @@ public partial class Map3DPrototype : Node3D
 
         _modeLabel = new Label
         {
-            Text = "[1] Siyasi Hibrit   [2] Fiziki   [3] Kâğıt Atlas",
+            Text = "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım",
             HorizontalAlignment = HorizontalAlignment.Right
         };
         _modeLabel.AddThemeFontSizeOverride("font_size", 13);
@@ -529,8 +563,18 @@ public partial class Map3DPrototype : Node3D
         _cardMeta.AddThemeColorOverride("font_color", new Color("b8c4bd"));
 
         cardBox.AddChild(_cardTitle);
+        _cardLore = new Label
+        {
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(248f, 0f),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _cardLore.AddThemeFontSizeOverride("font_size", 11);
+        _cardLore.AddThemeColorOverride("font_color", new Color("d6cbb2"));
+
         cardBox.AddChild(_cardSub);
         cardBox.AddChild(_cardMeta);
+        cardBox.AddChild(_cardLore);
         _infoCard.AddChild(cardBox);
         ui.AddChild(_infoCard);
         AddChild(ui);
@@ -1043,9 +1087,11 @@ public partial class Map3DPrototype : Node3D
         _land.SetShaderParameter("map_mode", mode);
         _modeLabel.Text = mode switch
         {
-            0 => "[1] ● Siyasi Hibrit   [2] Fiziki   [3] Kâğıt Atlas",
-            1 => "[1] Siyasi Hibrit   [2] ● Fiziki   [3] Kâğıt Atlas",
-            _ => "[1] Siyasi Hibrit   [2] Fiziki   [3] ● Kâğıt Atlas"
+            0 => "[1] ● Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım",
+            1 => "[1] Hibrit  [2] ● Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım",
+            2 => "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım",
+            3 => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] ● Ticaret  [5] Rakım",
+            _ => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] ● Rakım"
         };
     }
 
@@ -1075,11 +1121,25 @@ public partial class Map3DPrototype : Node3D
             if (active >= 2 && _names.TryGetValue(active, out var fullName))
             {
                 var parts = fullName.Split('•');
-                _cardTitle.Text = parts[0].Trim() + (active == _selectedId ? "  [Seçili]" : "");
-                _cardSub.Text = parts.Length > 1 ? parts[1].Trim() : "Vilayet";
-                _cardMeta.Text = _provCenters.TryGetValue(active, out var cpt)
-                    ? DescribeTerrain(cpt)
-                    : "Arazi verisi yok";
+                string cName = parts[0].Trim();
+                string pName = parts.Length > 1 ? parts[1].Trim() : "Vilayet";
+                string terr = _provCenters.TryGetValue(active, out var cpt) ? DescribeTerrain(cpt) : "Arazi verisi yok";
+                if (_countryMeta.TryGetValue(cName, out var meta))
+                {
+                    _cardTitle.Text = $"{cName} [{meta.Tag}]" + (active == _selectedId ? "  • Seçili" : "");
+                    _cardSub.Text = $"{pName}  |  {meta.Regime} (Sınıf {meta.Tier})";
+                    _cardMeta.Text = $"{terr}\n{meta.Head}  •  {meta.Gov}";
+                    _cardLore.Text = meta.Note;
+                    _cardLore.Visible = !string.IsNullOrEmpty(meta.Note);
+                }
+                else
+                {
+                    _cardTitle.Text = cName + (active == _selectedId ? "  • Seçili" : "");
+                    _cardSub.Text = pName;
+                    _cardMeta.Text = terr;
+                    _cardLore.Text = "";
+                    _cardLore.Visible = false;
+                }
                 _infoCard.Visible = true;
             }
             else
@@ -1091,7 +1151,7 @@ public partial class Map3DPrototype : Node3D
 
     public override void _Process(double delta)
     {
-        float targetBlend = _mapMode == 2 ? 1f : 0f;
+        float targetBlend = (_mapMode == 2 || _mapMode == 3) ? 1f : 0f;
         if (Mathf.Abs(_atlasBlend - targetBlend) > 0.002f)
         {
             _atlasBlend = Mathf.Lerp(_atlasBlend, targetBlend, Mathf.Clamp((float)delta * 4.5f, 0f, 1f));
@@ -1144,6 +1204,8 @@ public partial class Map3DPrototype : Node3D
             if (k.Keycode == Key.Key1) SetMapMode(0);
             else if (k.Keycode == Key.Key2) SetMapMode(1);
             else if (k.Keycode == Key.Key3) SetMapMode(2);
+            else if (k.Keycode == Key.Key4) SetMapMode(3);
+            else if (k.Keycode == Key.Key5) SetMapMode(4);
         }
         else if (e is InputEventMouseButton { Pressed: true } b)
         {

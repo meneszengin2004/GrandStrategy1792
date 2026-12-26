@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="GrandStrategy1792"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/Map3D.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
 [display]

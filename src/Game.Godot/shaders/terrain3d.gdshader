@@ -17,7 +17,7 @@ uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
 uniform int hovered_id = -1;
 uniform int selected_id = -1;
-uniform int map_mode = 0; // 0 = Siyasi Hibrit (Vic3), 1 = Fiziki Arazi, 2 = Kagit Atlas
+uniform int map_mode = 0; // 0=Siyasi Hibrit, 1=Fiziki, 2=Kagit Atlas, 3=Deniz Ticareti, 4=Rakim
 uniform float atlas_blend = 0.0;
 
 varying vec2 muv;
@@ -249,6 +249,21 @@ void fragment() {
 			col = mix(col, vec3(0.96, 0.93, 0.87), shade_pos * 0.14);
 			col = mix(col, col * vec3(0.58, 0.53, 0.48), hach * 0.28);
 			col *= mix(1.0, valley_ao, 0.55 * mtn_mask);
+		} else if (map_mode == 3) {
+			// Deniz Ticareti modu: karalari sakin kagit-griye cek, okyanus rotalari ve kiyilar parlasin
+			vec3 calm = mix(vec3(0.76, 0.73, 0.66), pol, 0.16) * (0.94 * clamp(parch_luma * 1.12, 0.82, 1.04));
+			float edge_w = 1.0 - smoothstep(0.0, 0.18, rim_dist);
+			col = mix(calm, calm * vec3(0.68, 0.63, 0.56), edge_w * 0.38);
+		} else if (map_mode == 4) {
+			// Yukseklik / Rakim modu: gercek ETOPO 2022 hipsometrik renk skalasi
+			float e = terr.r;
+			vec3 hypso = mix(vec3(0.32, 0.58, 0.34), vec3(0.78, 0.74, 0.42), smoothstep(0.04, 0.22, e));
+			hypso = mix(hypso, vec3(0.72, 0.42, 0.26), smoothstep(0.22, 0.44, e));
+			hypso = mix(hypso, vec3(0.48, 0.28, 0.22), smoothstep(0.44, 0.62, e));
+			hypso = mix(hypso, vec3(0.95, 0.94, 0.92), smoothstep(0.60, 0.78, e));
+			vec3 sun_nw = normalize(vec3(-0.65, 0.62, -0.44));
+			float shade = clamp(dot(n_rel, sun_nw), 0.35, 1.15);
+			col = hypso * shade * mix(1.0, valley_ao, 0.55);
 		} else {
 			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
 			float far = smoothstep(55.0, 300.0, cam_dist);
@@ -276,8 +291,10 @@ void fragment() {
 
 	// Okyanus kartografi (pusula gulu, yon cizgileri, kesikli 1792 deniz ticaret rotalari)
 	vec4 ocd = texture(ocean_details_tex, muv);
-	float ocd_zoom = smoothstep(42.0, 115.0, cam_dist);
-	col = mix(col, ocd.rgb, ocd.a * mix(0.45, 0.85, atlas_blend) * ocd_zoom * (1.0 - smoothstep(0.24, 0.42, coast_raw)));
+	float ocd_zoom = map_mode == 3 ? 1.0 : smoothstep(42.0, 115.0, cam_dist);
+	float ocd_str = map_mode == 3 ? 0.98 : mix(0.45, 0.85, atlas_blend);
+	vec3 ocd_col = map_mode == 3 ? mix(ocd.rgb, vec3(0.06, 0.24, 0.40), 0.65) : ocd.rgb;
+	col = mix(col, ocd_col, ocd.a * ocd_str * ocd_zoom * (1.0 - smoothstep(0.24, 0.42, coast_raw)));
 
 	// Gercek Natural Earth 50m ince murekkep nehir katmani (Z-fighting yok)
 	vec4 riv = texture(rivers_tex, muv);

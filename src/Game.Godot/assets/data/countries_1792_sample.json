@@ -1,0 +1,32 @@
+{
+  "scenarioDate": "1792-01-10",
+  "endDate": "1923-10-29",
+  "totalDays": 48139,
+  "countries": [
+    {
+      "tag": "OTT",
+      "name": "Osmanlı İmparatorluğu",
+      "tier": 1,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": { "name": "III. Selim", "title": "Padişah" },
+      "headOfGovernment": { "name": "Koca Yusuf Paşa", "title": "Sadrazam" },
+      "historicalNote": "Yaş Antlaşması ertesi barış ortamı, Nizam-ı Cedid layihaları ve İrad-ı Cedid eşiği."
+    },
+    {
+      "tag": "FRA",
+      "name": "Fransa Krallığı",
+      "tier": 1,
+      "regime": "ConstitutionalMonarchy",
+      "headOfState": { "name": "XVI. Louis", "title": "Kral" },
+      "headOfGovernment": { "name": "Yasama Meclisi Kabinesi", "title": "Başbakan" }
+    },
+    {
+      "tag": "PLC",
+      "name": "Lehistan-Litvanya Birliği",
+      "tier": 2,
+      "regime": "ConstitutionalMonarchy",
+      "headOfState": { "name": "Stanisław II August", "title": "Kral" },
+      "headOfGovernment": { "name": "Sejm", "title": "Başbakan" }
+    }
+  ]
+}
