@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -14,7 +14,7 @@ namespace GrandStrategy.GodotClient;
 /// - 3D dalgali okyanus + sig kiyi turkuaz gecisi + parsomen toprak (id=1).
 /// - 3D araziye oturan nehirler (rivers_1792.json).
 /// - MSDF 3D egimli ulke isimleri ve yaklasinca acilan sehir/vilayet adlari.
-/// - Tiklayarak vilayet secimi, WASD/Shift kamera sinirlari ve 1-2-3 harita modlari.
+/// - Tiklayarak vilayet secimi, WASD/Shift kamera sinirlari ve 1-6 harita modlari.
 /// </summary>
 public partial class Map3DPrototype : Node3D
 {
@@ -25,17 +25,19 @@ public partial class Map3DPrototype : Node3D
 
     private static readonly CultureInfo TrCulture = new("tr-TR");
 
-    private Image _ids = null!, _terrain = null!, _coast = null!;
+    private ushort[] _idGrid = Array.Empty<ushort>();
+    private int _idsW, _idsH;
+    private Image _terrain = null!, _coast = null!;
     private ShaderMaterial _land = null!;
     private readonly ShaderMaterial[] _borderMats = new ShaderMaterial[3];
     private ShaderMaterial? _riverMat;
 
     private readonly Dictionary<int, string> _names = new();
     private readonly Dictionary<int, Color> _provColors = new();
-    private readonly List<Label3D> _countryLabels = new();
+    private readonly List<(Label3D Lbl, float FlatY, float TerrainY)> _countryLabels = new();
     private readonly List<Label3D> _seaLabels = new();
     private readonly Dictionary<int, Vector2> _provCenters = new();
-    private readonly List<(Label3D Lbl, bool IsCapital)> _cityLabels = new();
+    private readonly List<(Label3D Lbl, bool IsCapital, float FlatY, float TerrainY)> _cityLabels = new();
 
     private Camera3D _cam = null!;
     private Label _statusLabel = null!;
@@ -58,6 +60,11 @@ public partial class Map3DPrototype : Node3D
     private ShaderMaterial? _vignetteMat;
     private Vector2 _lastMouseScreen = new(-999, -999);
 
+    private float _lastCountryAlpha = -1f;
+    private Color _lastSeaCol = new(-1f, -1f, -1f, -1f);
+    private bool? _lastShowCaps;
+    private bool? _lastShowCities;
+
     public Vector2 Focus = new(472, 200);    // Baslangic: Osmanli, Balkanlar, Avusturya
     public float Distance = 155f;
     private Vector2 _targetFocus = new(472, 200);
@@ -76,19 +83,32 @@ public partial class Map3DPrototype : Node3D
         ["Büyük Britanya"] = new Color("b84c52"),
         ["Büyük Britanya (İrlanda)"] = new Color("6f9468"),
         ["Rupert's Land"] = new Color("b85a5f"),
+        ["Rupert Toprağı"] = new Color("b85a5f"),
         ["Quebec"] = new Color("c26569"),
         ["Acadian Peninsula (UK)"] = new Color("b84c52"),
         ["British Guiana"] = new Color("b04e54"),
+        ["İngiliz Guyanası"] = new Color("b04e54"),
+        ["Britanya Guyanası"] = new Color("b04e54"),
         ["İspanya Krallığı"] = new Color("d9ab43"),
         ["Yeni İspanya"] = new Color("d6a43a"),
         ["Florida (İspanya)"] = new Color("cfa038"),
         ["Luisiana"] = new Color("c49b4d"),
+        ["Filipinler (İspanya)"] = new Color("d4a84a"),
+        ["İspanyol Ginesi"] = new Color("cca042"),
         ["Viceroyalty of New Granada"] = new Color("dcb14c"),
+        ["Yeni Granada Genel Valiliği"] = new Color("dcb14c"),
         ["Viceroyalty of Peru"] = new Color("cfa03e"),
+        ["Peru Genel Valiliği"] = new Color("cfa03e"),
         ["Viceroyalty of the Río de la Plata"] = new Color("d4b264"),
+        ["Río de la Plata Genel Valiliği"] = new Color("d4b264"),
         ["Portekiz Krallığı"] = new Color("3f7d58"),
         ["Viceroyalty of Brazil"] = new Color("47855c"),
+        ["Brezilya Genel Valiliği"] = new Color("47855c"),
+        ["Portekiz Doğu Afrikası"] = new Color("4a8460"),
+        ["Portekiz Ginesi"] = new Color("4a8460"),
         ["Hollanda (Birleşik Eyal.)"] = new Color("d67e36"),
+        ["Seylan (Hollanda)"] = new Color("cc7a38"),
+        ["Hollanda Doğu Hint Adaları"] = new Color("c97b38"),
         ["İsveç Krallığı"] = new Color("4a7fb5"),
         ["Danimarka-Norveç"] = new Color("b36250"),
         ["İran"] = new Color("3d8c7d"),
@@ -122,7 +142,44 @@ public partial class Map3DPrototype : Node3D
         ["Đại Việt"] = new Color("a87a4e"),
         ["Siyam (Rattanakosin)"] = new Color("6d7ca6"),
         ["Burma (Konbaung)"] = new Color("5d8c68"),
-        ["Hollanda Doğu Hint Adaları"] = new Color("c97b38"),
+        ["Etiyopya İmparatorluğu"] = new Color("567d62"),
+        ["Umman İmamlığı"] = new Color("9c6a4a"),
+    };
+
+    private static string NormalizeCountryName(string raw) => raw switch
+    {
+        "Hong Kong" => "Qing Hanedanı",
+        "Kingdom of the Two Sicilies" or "İki Sicilya Krallığı" => "Napoli ve Sicilya Krallığı",
+        "Avusturya / Kutsal Roma" or "Milano (Avusturya)" or "Lombardy" or "Avusturya Hollandası" => "Habsburg / Kutsal Roma",
+        "İran (Kaçar)" => "İran",
+        "Cyrenaica" => "Osmanlı İmparatorluğu (Barka)",
+        "Algiers" => "Cezayir Dayılığı",
+        "Tunus Eyaleti" => "Tunus Beyliği",
+        "Trablusgarp" => "Trablusgarp Beyliği",
+        "Kingdom of Ireland" or "İrlanda Krallığı" => "Büyük Britanya (İrlanda)",
+        "Guanches" => "İspanya Krallığı",
+        "Mahratta states" or "Maratha Devletleri" or "India" => "Maratha Konfederasyonu",
+        "British Guiana" or "Britanya Guyanası" => "İngiliz Guyanası",
+        "Burma (Konbaung)" => "Burma (Konbaung)",
+        "Ceylon (Dutch)" => "Seylan (Hollanda)",
+        "Hollanda Doğu Hint Adaları" => "Hollanda Doğu Hint Adaları",
+        "Ethiopia" => "Etiyopya İmparatorluğu",
+        "Golconda" => "Haydarabad Nizamlığı",
+        "Hausa States" => "Hausa Devletleri",
+        "Malaya" => "Malay Sultanlıkları",
+        "Merina Kingdom" => "Merina Krallığı",
+        "Oman" => "Umman İmamlığı",
+        "Philippines" or "Filipinler" => "Filipinler (İspanya)",
+        "Portuguese East Africa" => "Portekiz Doğu Afrikası",
+        "Portuguese Guinea" => "Portekiz Ginesi",
+        "Siyam (Rattanakosin)" => "Siyam (Rattanakosin)",
+        "Republic of the Seven Zenden" or "Yedi Zenden Cumhuriyeti" => "Valais (Yedi Zenden)",
+        "Spanish Guinea" => "İspanyol Ginesi",
+        "Viceroyalty of Brazil" => "Brezilya Genel Valiliği",
+        "Viceroyalty of New Granada" => "Yeni Granada Genel Valiliği",
+        "Viceroyalty of Peru" => "Peru Genel Valiliği",
+        "Viceroyalty of the Río de la Plata" => "Río de la Plata Genel Valiliği",
+        _ => raw
     };
 
     private static Color GetProvinceColor(string cname, string fallbackHex, int pid)
@@ -138,87 +195,62 @@ public partial class Map3DPrototype : Node3D
         );
     }
 
-    // 18 buyuk devlet icin 3D harita ustu yazi ayarlari (world lon->x, lat->y koordinatlari yerine dogrudan JSON merkezinden)
-    private static readonly HashSet<string> MajorCountries = new()
-    {
-        "Osmanlı İmparatorluğu",
-        "Avusturya / Kutsal Roma",
-        "Prusya Krallığı",
-        "Lehistan-Litvanya Birliği",
-        "Rus İmparatorluğu",
-        "Fransa Krallığı",
-        "Büyük Britanya",
-        "İspanya Krallığı",
-        "Portekiz Krallığı",
-        "Hollanda (Birleşik Eyal.)",
-        "İsveç Krallığı",
-        "Danimarka-Norveç",
-        "İran (Kaçar)",
-        "Fas Sultanlığı",
-        "ABD (1792)",
-        "Qing Hanedanı",
-        "Tokugawa Japonya",
-        "Maratha Konfederasyonu",
-        "Yeni İspanya",
-        "Viceroyalty of Brazil",
-        "Viceroyalty of New Granada",
-        "Viceroyalty of Peru",
-        "Viceroyalty of the Río de la Plata",
-        "Rupert's Land"
-    };
-
-    private static readonly Dictionary<string, (string Display, float YawDeg, int Size, float OffX, float OffY)> CountryLabelMeta = new()
-    {
-        ["Çerkezya"] = ("ÇERKEZYA", 0f, 44, 0f, 0f),
-        ["Haydarabad Nizamlığı"] = ("HAYDARABAD", 0f, 44, 0f, 0f),
-        ["Malay Sultanlıkları"] = ("MALAY\nSULTANLIKLARI", 0f, 40, 0f, 0f),
-        ["Azerbaycan Hanlıkları"] = ("AZERBAYCAN\nHANLIKLARI", 0f, 40, 0f, 0f),
-        ["Kazak Cüzleri"] = ("KAZAK\nCÜZLERİ", 0f, 52, 0f, 0f),
-        ["Hive Hanlığı"] = ("HİVE\nHANLIĞI", 0f, 42, 0f, 0f),
-        ["Buhara Emirliği"] = ("BUHARA\nEMİRLİĞİ", 0f, 42, 0f, 0f),
-        ["Hokand Hanlığı"] = ("HOKAND", 0f, 38, 0f, 0f),
-        ["Türkmen Boyları"] = ("TÜRKMEN\nBOYLARI", 0f, 40, 0f, 0f),
-        ["OSMANLI\nİMPARATORLUĞU"] = ("OSMANLI\nİMPARATORLUĞU", 5f, 30, 12f, 22f),
-        ["AVUSTURYA\nKUTSAL ROMA"] = ("AVUSTURYA", 8f, 24, 0f, 8f),
-        ["BÜYÜK\nBRİTANYA"] = ("BRİTANYA", 72f, 20, 0f, 0f),
-        ["DANİMARKA\nNORVEÇ"] = ("DANİMARKA-\nNORVEÇ", 48f, 18, 0f, 0f),
-        ["İSVEÇ"] = ("İSVEÇ", 56f, 24, 0f, 0f),
-        ["FRANSA"] = ("FRANSA", 4f, 28, 0f, 0f),
-        ["İSPANYA"] = ("İSPANYA", 3f, 26, 0f, 0f),
-        ["PORTEKİZ"] = ("PORTEKİZ", 82f, 13, 0f, 0f),
-        ["PRUSYA"] = ("PRUSYA", 6f, 19, 10f, -6f),
-        ["LEHİSTAN\nLİTVANYA"] = ("LEHİSTAN\nLİTVANYA", 5f, 22, 6f, 0f),
-        ["RUS\nİMPARATORLUĞU"] = ("RUS İMPARATORLUĞU", 4f, 40, 20f, 10f),
-        ["İRAN"] = ("İRAN", -10f, 26, 0f, 0f),
-        ["FAS"] = ("FAS", 28f, 18, 0f, 0f),
-        ["HOLLANDA"] = ("HOLLANDA", 12f, 12, 0f, 0f),
-        ["ABD (1792)"] = ("ABD (1792)", 10f, 28, 0f, 0f),
-        ["QING\nHANEDANI"] = ("QING HANEDANI", 4f, 40, 0f, 0f),
-        ["TOKUGAWA\nJAPONYA"] = ("JAPONYA", 42f, 20, 0f, 0f),
-        ["MARATHA"] = ("MARATHA", -8f, 24, 0f, 0f),
-    };
-
     private static Image Load(string p) => ResourceLoader.Load<Texture2D>(p).GetImage();
+
+    private void BuildIdGrid(Image idsImg, HashSet<int> activeIds)
+    {
+        if (idsImg.IsCompressed()) idsImg.Decompress();
+        _idsW = idsImg.GetWidth();
+        _idsH = idsImg.GetHeight();
+        int total = _idsW * _idsH;
+        _idGrid = new ushort[total];
+
+        var fmt = idsImg.GetFormat();
+        if (fmt == Image.Format.Rgb8 || fmt == Image.Format.Rgba8)
+        {
+            int stride = fmt == Image.Format.Rgba8 ? 4 : 3;
+            byte[] data = idsImg.GetData();
+            for (int i = 0; i < total; i++)
+            {
+                int o = i * stride;
+                int pid = data[o] + (data[o + 1] << 8);
+                _idGrid[i] = (ushort)pid;
+                if (pid >= 2) activeIds.Add(pid);
+            }
+        }
+        else
+        {
+            for (int y = 0; y < _idsH; y++)
+            {
+                int row = y * _idsW;
+                for (int x = 0; x < _idsW; x++)
+                {
+                    var c = idsImg.GetPixel(x, y);
+                    int pid = c.R8 + (c.G8 << 8);
+                    _idGrid[row + x] = (ushort)pid;
+                    if (pid >= 2) activeIds.Add(pid);
+                }
+            }
+        }
+    }
+
+    private int GetProvinceIdAtPixel(int px, int py)
+    {
+        if ((uint)px >= (uint)_idsW || (uint)py >= (uint)_idsH) return -1;
+        return _idGrid[py * _idsW + px];
+    }
 
     public override void _Ready()
     {
-        _ids = Load(Dir + "ids.png");
+        var idsImg = Load(Dir + "ids.png");
         _terrain = Load("res://assets/map/gpu/terrain_atlas.png");
         _coast = Load(Dir + "coast.png");
         var size = new Vector2(WorldW * S, (WorldH + Top) * S);
 
         var lut = Image.CreateEmpty(256, 16, false, Image.Format.Rgba8);
         var activeIds = new HashSet<int>();
-        // ids.png uzerinde gercekten yer alan (temizlenmemis) eyalet ID'lerini topla
-        for (int y = 0; y < _ids.GetHeight(); y += 8)
-        {
-            for (int x = 0; x < _ids.GetWidth(); x += 8)
-            {
-                var c = _ids.GetPixel(x, y);
-                int pid = c.R8 + c.G8 * 256;
-                if (pid >= 2) activeIds.Add(pid);
-            }
-        }
+        // Tum pikselleri eksiksiz tara (kucuk ada ve sehir devletleri kacmasin) + hizli ushort[] onbellegi
+        BuildIdGrid(idsImg, activeIds);
 
         var cityCapitals = new List<(string City, string Country, Vector2 WorldPos, bool IsCap, Color Bg)>();
 
@@ -227,86 +259,18 @@ public partial class Map3DPrototype : Node3D
             int id = 2;
             foreach (var p in doc.RootElement.GetProperty("provinces").EnumerateArray())
             {
-                string rawForCol = p.GetProperty("country").GetString() ?? "";
-                string mappedForCol = rawForCol switch
-                {
-                    "Hong Kong" => "Qing Hanedanı",
-                    "Kingdom of the Two Sicilies" => "Napoli ve Sicilya Krallığı",
-                    "Avusturya / Kutsal Roma" or "Milano (Avusturya)" or "Lombardy" or "Avusturya Hollandası" => "Habsburg / Kutsal Roma",
-                    "İran (Kaçar)" => "İran",
-                    "Cyrenaica" => "Osmanlı İmparatorluğu (Barka)",
-                    "Algiers" => "Cezayir Dayılığı",
-                    "Tunus Eyaleti" => "Tunus Beyliği",
-                    "Trablusgarp" => "Trablusgarp Beyliği",
-                    "Kingdom of Ireland" => "Büyük Britanya (İrlanda)",
-                    "Guanches" => "İspanya Krallığı",
-                    "Mahratta states" or "India" => "Maratha Konfederasyonu",
-                    "British Guiana" => "İngiliz Guyanası",
-                    "Burma (Konbaung)" => "Burma (Konbaung)",
-                    "Ceylon (Dutch)" => "Seylan (Hollanda)",
-                    "Hollanda Doğu Hint Adaları" => "Hollanda Doğu Hint Adaları",
-                    "Ethiopia" => "Etiyopya İmparatorluğu",
-                    "Golconda" => "Haydarabad Nizamlığı",
-                    "Hausa States" => "Hausa Devletleri",
-                    "Malaya" => "Malay Sultanlıkları",
-                    "Merina Kingdom" => "Merina Krallığı",
-                    "Oman" => "Umman İmamlığı",
-                    "Philippines" => "Filipinler (İspanya)",
-                    "Portuguese East Africa" => "Portekiz Doğu Afrikası",
-                    "Portuguese Guinea" => "Portekiz Ginesi",
-                    "Siyam (Rattanakosin)" => "Siyam (Rattanakosin)",
-                    "Republic of the Seven Zenden" => "Valais (Yedi Zenden)",
-                    "Spanish Guinea" => "İspanyol Ginesi",
-                    "Viceroyalty of Brazil" => "Brezilya Genel Valiliği",
-                    "Viceroyalty of New Granada" => "Yeni Granada Genel Valiliği",
-                    "Viceroyalty of Peru" => "Peru Genel Valiliği",
-                    "Viceroyalty of the Río de la Plata" => "Río de la Plata Genel Valiliği",
-                    _ => rawForCol
-                };
-                var col = GetProvinceColor(mappedForCol, p.GetProperty("color").GetString() ?? "#8c806c", id);
-                string pname = p.GetProperty("name").GetString() ?? "";
                 string rawCname = p.GetProperty("country").GetString() ?? "";
-                string cname = rawCname switch
-                {
-                    "Hong Kong" => "Qing Hanedanı",
-                    "Kingdom of the Two Sicilies" => "Napoli ve Sicilya Krallığı",
-                    "Avusturya / Kutsal Roma" or "Milano (Avusturya)" or "Lombardy" or "Avusturya Hollandası" => "Habsburg / Kutsal Roma",
-                    "İran (Kaçar)" => "İran",
-                    "Cyrenaica" => "Osmanlı İmparatorluğu (Barka)",
-                    "Algiers" => "Cezayir Dayılığı",
-                    "Tunus Eyaleti" => "Tunus Beyliği",
-                    "Trablusgarp" => "Trablusgarp Beyliği",
-                    "Kingdom of Ireland" => "Büyük Britanya (İrlanda)",
-                    "Guanches" => "İspanya Krallığı",
-                    "Mahratta states" or "India" => "Maratha Konfederasyonu",
-                    "British Guiana" => "İngiliz Guyanası",
-                    "Burma (Konbaung)" => "Burma (Konbaung)",
-                    "Ceylon (Dutch)" => "Seylan (Hollanda)",
-                    "Hollanda Doğu Hint Adaları" => "Hollanda Doğu Hint Adaları",
-                    "Ethiopia" => "Etiyopya İmparatorluğu",
-                    "Golconda" => "Haydarabad Nizamlığı",
-                    "Hausa States" => "Hausa Devletleri",
-                    "Malaya" => "Malay Sultanlıkları",
-                    "Merina Kingdom" => "Merina Krallığı",
-                    "Oman" => "Umman İmamlığı",
-                    "Philippines" => "Filipinler (İspanya)",
-                    "Portuguese East Africa" => "Portekiz Doğu Afrikası",
-                    "Portuguese Guinea" => "Portekiz Ginesi",
-                    "Siyam (Rattanakosin)" => "Siyam (Rattanakosin)",
-                    "Republic of the Seven Zenden" => "Valais (Yedi Zenden)",
-                    "Spanish Guinea" => "İspanyol Ginesi",
-                    "Viceroyalty of Brazil" => "Brezilya Genel Valiliği",
-                    "Viceroyalty of New Granada" => "Yeni Granada Genel Valiliği",
-                    "Viceroyalty of Peru" => "Peru Genel Valiliği",
-                    "Viceroyalty of the Río de la Plata" => "Río de la Plata Genel Valiliği",
-                    _ => rawCname
-                };
+                string cname = NormalizeCountryName(rawCname);
+                var col = GetProvinceColor(cname, p.GetProperty("color").GetString() ?? "#8c806c", id);
+                string pname = p.GetProperty("name").GetString() ?? "";
                 string cap = p.TryGetProperty("capital", out var capEl) ? (capEl.GetString() ?? "") : "";
                 bool isCap = p.TryGetProperty("isCountryCapital", out var icEl) && icEl.GetBoolean();
 
                 lut.SetPixel(id % 256, id / 256, col);
                 _provColors[id] = col;
-                _names[id] = (!string.IsNullOrEmpty(cap) && !pname.Contains(cap, StringComparison.OrdinalIgnoreCase)) ? $"{cname}  •  {pname} ({cap})" : $"{cname}  •  {pname}";
+                _names[id] = (!string.IsNullOrEmpty(cap) && !pname.Contains(cap, StringComparison.OrdinalIgnoreCase))
+                    ? $"{cname}  •  {pname} ({cap})"
+                    : $"{cname}  •  {pname}";
 
                 if (activeIds.Contains(id) && !string.IsNullOrEmpty(cap))
                 {
@@ -326,13 +290,25 @@ public partial class Map3DPrototype : Node3D
         }
 
         _land = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/terrain3d.gdshader") };
-        _land.SetShaderParameter("ids_tex", ImageTexture.CreateFromImage(_ids));
+        _land.SetShaderParameter("ids_tex", ImageTexture.CreateFromImage(idsImg));
+        // GPU dokusu olusturuldu, CPU tarafinda artik _idGrid kullaniliyor
+        idsImg.Dispose();
+
         _land.SetShaderParameter("lut_tex", ImageTexture.CreateFromImage(lut));
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
-        var normImg = ResourceLoader.Exists(Dir + "terrain_normal.png")
-            ? Load(Dir + "terrain_normal.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
+
+        Image normImg;
+        if (ResourceLoader.Exists(Dir + "terrain_normal.png"))
+        {
+            normImg = Load(Dir + "terrain_normal.png");
+        }
+        else
+        {
+            // Eksik normal haritasinda siyah (0,0,0) yerine duz yukari (Y-up) notr normal kullan
+            normImg = Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
+            normImg.Fill(new Color(0.5f, 1.0f, 0.5f));
+        }
         normImg.GenerateMipmaps();
         _land.SetShaderParameter("normal_tex", ImageTexture.CreateFromImage(normImg));
         _land.SetShaderParameter("coast_tex", ImageTexture.CreateFromImage(_coast));
@@ -380,10 +356,6 @@ public partial class Map3DPrototype : Node3D
             CustomAabb = new Aabb(new Vector3(0, -2, 0), new Vector3(size.X, 30, size.Y))
         });
 
-        // Kiyi ve sinirlar artik borders_overlay.png uzerinden sabit kalinlikta shader'da ciziliyor
-        // BuildBorders();
-        // Kaba mavi nehir seritleri sinirlari ve etiketleri kestigi icin kapatildi
-        // BuildRivers();
         BuildSeaLabels();
         BuildAtlasFrame(size);
         BuildCityLabels(cityCapitals);
@@ -429,7 +401,7 @@ public partial class Map3DPrototype : Node3D
         {
             var vigLayer = new CanvasLayer { Layer = 2 };
             _vignetteMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/paper_vignette.gdshader") };
-            _vignetteMat.SetShaderParameter("intensity", 0.22f);
+            _vignetteMat.SetShaderParameter("intensity", Mathf.Lerp(0.22f, 0.46f, _atlasBlend));
             _vignetteMat.SetShaderParameter("softness", 0.58f);
             var vigRect = new ColorRect
             {
@@ -451,6 +423,7 @@ public partial class Map3DPrototype : Node3D
         BuildHud();
         _targetFocus = Focus;
         _targetDistance = Distance;
+        SyncLabelHeightsAndSeaColors();
         UpdateCamera();
     }
 
@@ -459,7 +432,6 @@ public partial class Map3DPrototype : Node3D
         _land?.SetShaderParameter("season_phase", _seasonPhase);
         if (_sun != null)
         {
-            // Mevsime bagli hafif gunes egimi (gun-gece dongusu yok)
             float tilt = -48f - Mathf.Cos(_seasonPhase * Mathf.Tau) * 10f;
             _sun.RotationDegrees = new Vector3(tilt, -36f + Mathf.Sin(_seasonPhase * Mathf.Tau) * 8f, 0f);
         }
@@ -471,13 +443,39 @@ public partial class Map3DPrototype : Node3D
         string aPath = Dir + "adjacency.json";
         if (!FileAccess.FileExists(aPath)) return;
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(aPath));
-        if (!doc.RootElement.TryGetProperty("provinces", out var provs)) return;
-        foreach (var prop in provs.EnumerateObject())
+
+        // Kanonik sema: { "provinces": { "<id>": { "coastal": bool, "neighbors": [...] } } }
+        if (doc.RootElement.TryGetProperty("provinces", out var provs))
         {
-            if (!int.TryParse(prop.Name, out int pid)) continue;
-            bool coastal = prop.Value.TryGetProperty("coastal", out var cEl) && cEl.GetBoolean();
-            int nbCount = prop.Value.TryGetProperty("neighbors", out var nEl) ? nEl.GetArrayLength() : 0;
-            _adjMeta[pid] = (coastal, nbCount);
+            foreach (var prop in provs.EnumerateObject())
+            {
+                if (!int.TryParse(prop.Name, out int pid)) continue;
+                bool coastal = prop.Value.TryGetProperty("coastal", out var cEl) && cEl.GetBoolean();
+                int nbCount = prop.Value.TryGetProperty("neighbors", out var nEl) ? nEl.GetArrayLength() : 0;
+                _adjMeta[pid] = (coastal, nbCount);
+            }
+            return;
+        }
+
+        // Eski pipeline semasi yedegi: { "coastal": [...], "adj": { "<id>": [...] } }
+        var coastalSet = new HashSet<int>();
+        if (doc.RootElement.TryGetProperty("coastal", out var coastalArr))
+        {
+            foreach (var el in coastalArr.EnumerateArray())
+                coastalSet.Add(el.GetInt32());
+        }
+        if (doc.RootElement.TryGetProperty("adj", out var adjObj))
+        {
+            foreach (var prop in adjObj.EnumerateObject())
+            {
+                if (!int.TryParse(prop.Name, out int pid)) continue;
+                _adjMeta[pid] = (coastalSet.Contains(pid), prop.Value.GetArrayLength());
+            }
+        }
+        foreach (int cid in coastalSet)
+        {
+            if (!_adjMeta.ContainsKey(cid))
+                _adjMeta[cid] = (true, 0);
         }
     }
 
@@ -569,7 +567,7 @@ public partial class Map3DPrototype : Node3D
         _statusLabel = new Label
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            Text = "1792 3D Harita  |  Kaydır: WASD / Sağ Tık  •  Yakınlaş: Tekerlek  •  Modlar: 1 / 2 / 3"
+            Text = "1792 3D Harita  |  Kaydır: WASD / Sağ Tık  •  Yakınlaş: Tekerlek  •  Modlar: 1-6"
         };
         _statusLabel.AddThemeFontSizeOverride("font_size", 15);
         _statusLabel.AddThemeColorOverride("font_color", new Color("f3e7ce"));
@@ -634,7 +632,6 @@ public partial class Map3DPrototype : Node3D
         _cardMeta.AddThemeFontSizeOverride("font_size", 12);
         _cardMeta.AddThemeColorOverride("font_color", new Color("b8c4bd"));
 
-        cardBox.AddChild(_cardTitle);
         _cardLore = new Label
         {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
@@ -644,6 +641,7 @@ public partial class Map3DPrototype : Node3D
         _cardLore.AddThemeFontSizeOverride("font_size", 11);
         _cardLore.AddThemeColorOverride("font_color", new Color("d6cbb2"));
 
+        cardBox.AddChild(_cardTitle);
         cardBox.AddChild(_cardSub);
         cardBox.AddChild(_cardMeta);
         cardBox.AddChild(_cardLore);
@@ -662,152 +660,31 @@ public partial class Map3DPrototype : Node3D
         return Mathf.Lerp(a, b, y - iy);
     }
 
-    private float HeightAt(Vector2 w)
+    private float TerrainHeightAt(Vector2 w)
     {
         float coast = Mathf.SmoothStep(0.12f, 0.64f, Sample(_coast, w));
-        if (_mapMode == 2) return Mathf.Lerp(0.0f, 0.45f, coast);
         return Mathf.Lerp(-0.18f, Sample(_terrain, w) * HeightScale + 0.30f, coast);
     }
 
-    private float MaxHeightNear(Vector2 w, float r)
+    private float FlatHeightAt(Vector2 w)
     {
-        float best = HeightAt(w);
+        float coast = Mathf.SmoothStep(0.12f, 0.64f, Sample(_coast, w));
+        return Mathf.Lerp(0.0f, 0.42f, coast);
+    }
+
+    // terrain3d.gdshader vertex() ile birebir ayni yukseklik (Mod 2 & Mod 3 dahil)
+    private float HeightAt(Vector2 w) => Mathf.Lerp(TerrainHeightAt(w), FlatHeightAt(w), _atlasBlend);
+
+    private float MaxHeightNear(Vector2 w, float r, bool terrain)
+    {
+        float best = terrain ? TerrainHeightAt(w) : FlatHeightAt(w);
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -2; dx <= 2; dx++)
-                best = Mathf.Max(best, HeightAt(w + new Vector2(dx * r * 0.5f, dy * r * 0.5f)));
+            {
+                var pt = w + new Vector2(dx * r * 0.5f, dy * r * 0.5f);
+                best = Mathf.Max(best, terrain ? TerrainHeightAt(pt) : FlatHeightAt(pt));
+            }
         return best;
-    }
-
-    private void BuildBorders()
-    {
-        var verts = new List<Vector3>[] { new(), new(), new() };
-        var uvs = new List<Vector2>[] { new(), new(), new() };
-        var offs = new List<Vector2>[] { new(), new(), new() };
-
-        using var r = new BinaryReader(new MemoryStream(FileAccess.GetFileAsBytes(Dir + "borders.bin")));
-        int count = r.ReadInt32();
-        for (int c = 0; c < count; c++)
-        {
-            int kind = r.ReadByte();
-            int n = r.ReadInt32();
-            var raw = new Vector2[n];
-            for (int i = 0; i < n; i++) raw[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
-
-            var p = new List<Vector2> { raw[0] };
-            for (int i = 1; i < n; i++)
-            {
-                int steps = Math.Max(1, (int)Math.Ceiling(raw[i - 1].DistanceTo(raw[i]) / 4f));
-                for (int k = 1; k <= steps; k++) p.Add(raw[i - 1].Lerp(raw[i], (float)k / steps));
-            }
-
-            bool closed = p[0].DistanceTo(p[^1]) < 0.01f;
-            var miter = new Vector2[p.Count];
-            for (int i = 0; i < p.Count; i++)
-            {
-                Vector2 prev = i > 0 ? p[i - 1] : closed ? p[^2] : p[i];
-                Vector2 next = i < p.Count - 1 ? p[i + 1] : closed ? p[1] : p[i];
-                Vector2 d0 = (p[i] - prev).Normalized(), d1 = (next - p[i]).Normalized();
-                if (d0 == Vector2.Zero) d0 = d1;
-                if (d1 == Vector2.Zero) d1 = d0;
-                Vector2 n0 = d0.Orthogonal(), m = (n0 + d1.Orthogonal()).Normalized();
-                miter[i] = m / Math.Max(m.Dot(n0), 0.5f);
-            }
-
-            var pos = new Vector3[p.Count];
-            for (int i = 0; i < p.Count; i++)
-                pos[i] = new Vector3(p[i].X * S, HeightAt(p[i]) + 0.11f + 0.025f * (2 - kind), (p[i].Y + Top) * S);
-
-            for (int i = 0; i < p.Count - 1; i++)
-            {
-                void V(int j, float side) { verts[kind].Add(pos[j]); uvs[kind].Add(new Vector2(side, 0)); offs[kind].Add(miter[j] * side); }
-                V(i, -1); V(i, 1); V(i + 1, 1);
-                V(i, -1); V(i + 1, 1); V(i + 1, -1);
-            }
-        }
-
-        Color[] ink = { new(0.05f, 0.10f, 0.13f, 0.78f), new(0.07f, 0.045f, 0.025f, 0.96f), new(0.11f, 0.075f, 0.045f, 0.68f) };
-        var shader = GD.Load<Shader>("res://shaders/border3d.gdshader");
-        for (int k = 0; k < 3; k++)
-        {
-            var arr = new Godot.Collections.Array();
-            arr.Resize((int)Mesh.ArrayType.Max);
-            arr[(int)Mesh.ArrayType.Vertex] = verts[k].ToArray();
-            arr[(int)Mesh.ArrayType.TexUV] = uvs[k].ToArray();
-            arr[(int)Mesh.ArrayType.TexUV2] = offs[k].ToArray();
-            var mesh = new ArrayMesh();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
-            _borderMats[k] = new ShaderMaterial { Shader = shader, RenderPriority = 3 - k };
-            _borderMats[k].SetShaderParameter("ink", ink[k]);
-            _borderMats[k].SetShaderParameter("casing_alpha", k == 1 ? 0.38f : (k == 0 ? 0.18f : 0.0f));
-            AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _borderMats[k], ExtraCullMargin = 5 });
-        }
-    }
-
-    private void BuildRivers()
-    {
-        const string rPath = "res://assets/map/rivers_1792.json";
-        if (!FileAccess.FileExists(rPath)) return;
-
-        var verts = new List<Vector3>();
-        var uvs = new List<Vector2>();
-        var offs = new List<Vector2>();
-
-        using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(rPath));
-        string key = doc.RootElement.TryGetProperty("rivers", out _) ? "rivers" : "segments";
-        if (!doc.RootElement.TryGetProperty(key, out var listEl)) return;
-
-        foreach (var rv in listEl.EnumerateArray())
-        {
-            if (!rv.TryGetProperty("pts", out var ptsEl)) continue;
-            int n = ptsEl.GetArrayLength();
-            if (n < 2) continue;
-            var raw = new Vector2[n];
-            int k = 0;
-            foreach (var pt in ptsEl.EnumerateArray())
-                raw[k++] = new Vector2(pt[0].GetSingle(), pt[1].GetSingle());
-
-            var p = new List<Vector2> { raw[0] };
-            for (int i = 1; i < n; i++)
-            {
-                int steps = Math.Max(1, (int)Math.Ceiling(raw[i - 1].DistanceTo(raw[i]) / 5f));
-                for (int j = 1; j <= steps; j++) p.Add(raw[i - 1].Lerp(raw[i], (float)j / steps));
-            }
-
-            var miter = new Vector2[p.Count];
-            for (int i = 0; i < p.Count; i++)
-            {
-                Vector2 prev = i > 0 ? p[i - 1] : p[i];
-                Vector2 next = i < p.Count - 1 ? p[i + 1] : p[i];
-                Vector2 d0 = (p[i] - prev).Normalized(), d1 = (next - p[i]).Normalized();
-                if (d0 == Vector2.Zero) d0 = d1;
-                if (d1 == Vector2.Zero) d1 = d0;
-                Vector2 n0 = d0.Orthogonal(), m = (n0 + d1.Orthogonal()).Normalized();
-                miter[i] = m / Math.Max(m.Dot(n0), 0.5f);
-            }
-
-            var pos = new Vector3[p.Count];
-            for (int i = 0; i < p.Count; i++)
-                pos[i] = new Vector3(p[i].X * S, HeightAt(p[i]) + 0.085f, (p[i].Y + Top) * S);
-
-            for (int i = 0; i < p.Count - 1; i++)
-            {
-                void V(int j, float side) { verts.Add(pos[j]); uvs.Add(new Vector2(side, 0)); offs.Add(miter[j] * side); }
-                V(i, -1); V(i, 1); V(i + 1, 1);
-                V(i, -1); V(i + 1, 1); V(i + 1, -1);
-            }
-        }
-
-        if (verts.Count == 0) return;
-        var arr = new Godot.Collections.Array();
-        arr.Resize((int)Mesh.ArrayType.Max);
-        arr[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
-        arr[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
-        arr[(int)Mesh.ArrayType.TexUV2] = offs.ToArray();
-        var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
-        _riverMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/border3d.gdshader"), RenderPriority = 1 };
-        _riverMat.SetShaderParameter("ink", new Color(0.11f, 0.25f, 0.34f, 0.78f));
-        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _riverMat, ExtraCullMargin = 5 });
     }
 
     private void SpawnCurvedLabel(
@@ -854,7 +731,8 @@ public partial class Map3DPrototype : Node3D
         float cursor = (totalLen - finalSpan * fitScale) * 0.5f;
 
         Vector2 midPt = SamplePolyline(pts, cum, totalLen * 0.5f, out _);
-        float baseY = isSea ? 0.22f : Mathf.Max(MaxHeightNear(midPt, totalLen * 0.26f), 0.15f) + 0.24f;
+        float flatBaseY = isSea ? 0.22f : Mathf.Max(MaxHeightNear(midPt, totalLen * 0.26f, terrain: false), 0.15f) + 0.24f;
+        float terrBaseY = isSea ? 0.22f : Mathf.Max(MaxHeightNear(midPt, totalLen * 0.26f, terrain: true), 0.15f) + 0.28f;
 
         for (int ci = 0; ci < display.Length; ci++)
         {
@@ -868,6 +746,10 @@ public partial class Map3DPrototype : Node3D
             float yawDeg = Mathf.RadToDeg(Mathf.Atan2(-tan.Y, tan.X));
             if (yawDeg > 90f || yawDeg < -90f) yawDeg += 180f;
 
+            float flatY = isSea ? flatBaseY : Mathf.Max(flatBaseY, FlatHeightAt(pos) + 0.18f);
+            float terrY = isSea ? terrBaseY : Mathf.Max(terrBaseY, TerrainHeightAt(pos) + 0.24f);
+            float yNow = Mathf.Lerp(terrY, flatY, _atlasBlend);
+
             var chLbl = new Label3D
             {
                 Text = ch.ToString(),
@@ -876,7 +758,7 @@ public partial class Map3DPrototype : Node3D
                 PixelSize = pxSize * fitScale,
                 OutlineSize = 0,
                 Modulate = ink,
-                Position = new Vector3(pos.X * S, isSea ? baseY : Mathf.Max(baseY, HeightAt(pos) + 0.18f), (pos.Y + Top) * S),
+                Position = new Vector3(pos.X * S, yNow, (pos.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yawDeg, 0f),
                 DoubleSided = false,
                 RenderPriority = isSea ? 6 : 10,
@@ -885,7 +767,7 @@ public partial class Map3DPrototype : Node3D
             };
             AddChild(chLbl);
             if (isSea) _seaLabels.Add(chLbl);
-            else _countryLabels.Add(chLbl);
+            else _countryLabels.Add((chLbl, flatY, terrY));
         }
     }
 
@@ -921,7 +803,6 @@ public partial class Map3DPrototype : Node3D
                 SpawnCurvedLabel(display, pts, serifFont, sz * 3, 0.030f, ink, usableRatio, isSea: false);
             }
         }
-
     }
 
     private static Vector2 SamplePolyline(List<Vector2> pts, float[] cum, float dist, out Vector2 tangent)
@@ -979,7 +860,6 @@ public partial class Map3DPrototype : Node3D
 
     private void BuildAtlasFrame(Vector2 size)
     {
-        // Harita cevresinde koyu ceviz ahsap masa yuzeyi (boslukta kesilmez!)
         var deskMat = new StandardMaterial3D
         {
             AlbedoColor = new Color(0.14f, 0.095f, 0.068f),
@@ -993,7 +873,6 @@ public partial class Map3DPrototype : Node3D
         };
         AddChild(new MeshInstance3D { Mesh = deskMesh, MaterialOverride = deskMat });
 
-        // Enlem / boylam derece sayilari (neatline kenarlari boyunca MSDF)
         var degFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
@@ -1076,10 +955,12 @@ public partial class Map3DPrototype : Node3D
             GenerateMipmaps = true
         };
 
-        foreach (var (city, _, wp, isCap, bg) in cities)
+        foreach (var (city, _, wp, isCap, _) in cities)
         {
             var ink = new Color(0.12f, 0.09f, 0.06f, 0.95f);
             var halo = new Color(0.96f, 0.92f, 0.84f, 0.78f);
+            float flatY = FlatHeightAt(wp) + 0.30f;
+            float terrY = TerrainHeightAt(wp) + 0.34f;
 
             var lbl3d = new Label3D
             {
@@ -1090,7 +971,7 @@ public partial class Map3DPrototype : Node3D
                 OutlineSize = 2,
                 Modulate = ink,
                 OutlineModulate = halo,
-                Position = new Vector3(wp.X * S, HeightAt(wp) + 0.30f, (wp.Y + Top) * S),
+                Position = new Vector3(wp.X * S, Mathf.Lerp(terrY, flatY, _atlasBlend), (wp.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, 0f, 0f),
                 DoubleSided = false,
                 NoDepthTest = true,
@@ -1098,8 +979,38 @@ public partial class Map3DPrototype : Node3D
                 Visible = isCap
             };
             AddChild(lbl3d);
-            _cityLabels.Add((lbl3d, isCap));
+            _cityLabels.Add((lbl3d, isCap, flatY, terrY));
         }
+    }
+
+    private void SyncLabelHeightsAndSeaColors()
+    {
+        foreach (var (lbl, flatY, terrY) in _countryLabels)
+        {
+            var p = lbl.Position;
+            p.Y = Mathf.Lerp(terrY, flatY, _atlasBlend);
+            lbl.Position = p;
+        }
+        foreach (var (lbl, _, flatY, terrY) in _cityLabels)
+        {
+            var p = lbl.Position;
+            p.Y = Mathf.Lerp(terrY, flatY, _atlasBlend);
+            lbl.Position = p;
+        }
+        UpdateSeaLabelColors();
+    }
+
+    private void UpdateSeaLabelColors()
+    {
+        float seaAlpha = Mathf.Lerp(0.62f, 0.82f, Mathf.SmoothStep(60f, 300f, Distance));
+        var physCol = new Color(0.88f, 0.93f, 0.95f, seaAlpha);
+        var atlasCol = new Color(0.13f, 0.21f, 0.27f, seaAlpha);
+        var seaCol = physCol.Lerp(atlasCol, _atlasBlend);
+        if (Mathf.Abs(seaCol.R - _lastSeaCol.R) < 0.004f && Mathf.Abs(seaCol.A - _lastSeaCol.A) < 0.004f)
+            return;
+        _lastSeaCol = seaCol;
+        foreach (var sl in _seaLabels)
+            sl.Modulate = seaCol;
     }
 
     public void UpdateCamera()
@@ -1131,24 +1042,30 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        // Ulke isimleri koyu murekkep olarak kalir, cok yaklasinca nazikce soluklasir
         float cAlpha = Distance < 100f ? Mathf.Clamp(0.78f + (Distance - 32f) / 68f * 0.22f, 0.78f, 1.0f) : 1.0f;
-        foreach (var l in _countryLabels)
+        if (Mathf.Abs(cAlpha - _lastCountryAlpha) >= 0.005f)
         {
-            l.Modulate = new Color(0.09f, 0.065f, 0.042f, 0.88f * cAlpha);
-            l.OutlineModulate = new Color(0.93f, 0.89f, 0.80f, 0.26f * cAlpha);
+            _lastCountryAlpha = cAlpha;
+            var mod = new Color(0.09f, 0.065f, 0.042f, 0.88f * cAlpha);
+            var outMod = new Color(0.93f, 0.89f, 0.80f, 0.26f * cAlpha);
+            foreach (var (l, _, _) in _countryLabels)
+            {
+                l.Modulate = mod;
+                l.OutlineModulate = outMod;
+            }
         }
 
-        // Sehir/vilayet isimleri yalnizca yeterince yaklasinca acilir (kalabalik olmaz!)
-        float seaAlpha = Mathf.Lerp(0.62f, 0.82f, Mathf.SmoothStep(60f, 300f, Distance));
-        var seaCol = _atlasBlend > 0.5f ? new Color(0.13f, 0.21f, 0.27f, seaAlpha) : new Color(0.88f, 0.93f, 0.95f, seaAlpha);
-        foreach (var sl in _seaLabels)
-            sl.Modulate = seaCol;
+        UpdateSeaLabelColors();
 
         bool showCaps = Distance < 185f;
         bool showCities = Distance < 82f;
-        foreach (var (lbl, isCap) in _cityLabels)
-            lbl.Visible = isCap ? showCaps : showCities;
+        if (_lastShowCaps != showCaps || _lastShowCities != showCities)
+        {
+            _lastShowCaps = showCaps;
+            _lastShowCities = showCities;
+            foreach (var (lbl, isCap, _, _) in _cityLabels)
+                lbl.Visible = isCap ? showCaps : showCities;
+        }
 
         UpdateStatusBar();
     }
@@ -1180,7 +1097,7 @@ public partial class Map3DPrototype : Node3D
                    : tc.G > 0.48f ? "Çöl / Bozkır"
                    : tc.B > 0.45f ? "Orman"
                    : "Ova";
-        return $"{bio} • {elevM:N0} m";
+        return $"{bio} • {elevM.ToString("N0", TrCulture)} m";
     }
 
     private void UpdateStatusBar()
@@ -1227,12 +1144,16 @@ public partial class Map3DPrototype : Node3D
 
     public override void _Process(double delta)
     {
+        bool blendChanged = false;
         float targetBlend = (_mapMode == 2 || _mapMode == 3) ? 1f : 0f;
         if (Mathf.Abs(_atlasBlend - targetBlend) > 0.002f)
         {
             _atlasBlend = Mathf.Lerp(_atlasBlend, targetBlend, Mathf.Clamp((float)delta * 4.5f, 0f, 1f));
+            if (Mathf.Abs(_atlasBlend - targetBlend) <= 0.002f) _atlasBlend = targetBlend;
             _land.SetShaderParameter("atlas_blend", _atlasBlend);
             _vignetteMat?.SetShaderParameter("intensity", Mathf.Lerp(0.22f, 0.46f, _atlasBlend));
+            SyncLabelHeightsAndSeaColors();
+            blendChanged = true;
         }
 
         float speed = Distance * (Input.IsKeyPressed(Key.Shift) ? 1.8f : 0.85f) * (float)delta;
@@ -1246,15 +1167,17 @@ public partial class Map3DPrototype : Node3D
         _targetFocus.X = Mathf.Clamp(_targetFocus.X, 15f, WorldW * S - 15f);
         _targetFocus.Y = Mathf.Clamp(_targetFocus.Y, 15f, (WorldH + Top) * S - 15f);
         float camLerp = Mathf.Clamp((float)delta * 10.5f, 0f, 1f);
+        bool camMoved = false;
         if (Focus.DistanceSquaredTo(_targetFocus) > 0.0004f || Mathf.Abs(Distance - _targetDistance) > 0.01f)
         {
             Focus = Focus.Lerp(_targetFocus, camLerp);
             Distance = Mathf.Lerp(Distance, _targetDistance, camLerp);
             UpdateCamera();
+            camMoved = true;
         }
 
         var mouse = GetViewport().GetMousePosition();
-        if (mouse.DistanceSquaredTo(_lastMouseScreen) < 0.25f) return;
+        if (!camMoved && !blendChanged && mouse.DistanceSquaredTo(_lastMouseScreen) < 0.25f) return;
         _lastMouseScreen = mouse;
 
         Vector3 o = _cam.ProjectRayOrigin(mouse), d = _cam.ProjectRayNormal(mouse);
@@ -1267,13 +1190,9 @@ public partial class Map3DPrototype : Node3D
             w = new Vector2(hit.X / S, hit.Z / S - Top);
             y = HeightAt(w);
         }
-        int px = (int)(w.X / WorldW * _ids.GetWidth()), py = (int)((w.Y + Top) / (WorldH + Top) * _ids.GetHeight());
-        int id = -1;
-        if (px >= 0 && py >= 0 && px < _ids.GetWidth() && py < _ids.GetHeight())
-        {
-            var c = _ids.GetPixel(px, py);
-            id = c.R8 + c.G8 * 256;
-        }
+        int px = (int)(w.X / WorldW * _idsW);
+        int py = (int)((w.Y + Top) / (WorldH + Top) * _idsH);
+        int id = GetProvinceIdAtPixel(px, py);
         int nextHover = id >= 2 ? id : -1;
         if (nextHover != _hoveredId)
         {
@@ -1310,7 +1229,6 @@ public partial class Map3DPrototype : Node3D
         else if (e is InputEventMouseMotion m && (m.ButtonMask & (MouseButtonMask.Right | MouseButtonMask.Middle)) != 0)
         {
             _targetFocus -= m.Relative * Distance * 0.00072f;
-            UpdateCamera();
         }
     }
 }
