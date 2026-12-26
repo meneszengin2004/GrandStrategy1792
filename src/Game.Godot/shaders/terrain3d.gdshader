@@ -9,6 +9,8 @@ uniform sampler2D terrain_tex : filter_linear, repeat_disable;
 uniform sampler2D coast_tex : filter_linear, repeat_disable;
 uniform sampler2D bathy_tex : filter_linear, repeat_disable;
 uniform sampler2D parchment_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D labels_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D seas_tex : filter_linear_mipmap, repeat_disable;
 uniform vec2 map_size = vec2(800.0, 528.0);
 uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
@@ -220,6 +222,17 @@ void fragment() {
 		SPECULAR = 0.04;
 		ROUGHNESS = 0.92;
 	}
+
+	// Onceden cizilmis 4K kavisli tipografi katmanlari (Cormorant Garamond / EB Garamond)
+	vec4 sea_lbl = texture(seas_tex, muv);
+	vec3 sea_ink = mix(vec3(0.86, 0.92, 0.95), vec3(0.18, 0.24, 0.28), atlas_blend);
+	float sea_vis = sea_lbl.a * mix(0.55, 0.72, atlas_blend) * (1.0 - smoothstep(0.32, 0.65, coast_raw));
+	col = mix(col, sea_ink, sea_vis);
+
+	vec4 ctry_lbl = texture(labels_tex, muv);
+	float ctry_vis = ctry_lbl.a * mix(0.82, 0.94, atlas_blend) * mix(0.80, 1.0, smoothstep(42.0, 105.0, cam_dist));
+	vec3 ctry_ink = mix(ctry_lbl.rgb, ctry_lbl.rgb * (parch * 1.15), atlas_blend * 0.45);
+	col = mix(col, ctry_ink, ctry_vis);
 
 	ALBEDO = col;
 }

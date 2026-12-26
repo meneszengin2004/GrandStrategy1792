@@ -310,7 +310,7 @@ public partial class Map3DPrototype : Node3D
             }
 
             // 3D Ulke ve bolge isimleri
-            BuildCountryLabels(doc.RootElement);
+            // Ulke etiketleri artik labels_overlay.png uzerinden shader'da ciziliyor
         }
 
         _land = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/terrain3d.gdshader") };
@@ -328,6 +328,16 @@ public partial class Map3DPrototype : Node3D
             : Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
         parchImg.GenerateMipmaps();
         _land.SetShaderParameter("parchment_tex", ImageTexture.CreateFromImage(parchImg));
+        var lblImg = ResourceLoader.Exists(Dir + "labels_overlay.png")
+            ? Load(Dir + "labels_overlay.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
+        lblImg.GenerateMipmaps();
+        _land.SetShaderParameter("labels_tex", ImageTexture.CreateFromImage(lblImg));
+        var seaImg = ResourceLoader.Exists(Dir + "seas_overlay.png")
+            ? Load(Dir + "seas_overlay.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
+        seaImg.GenerateMipmaps();
+        _land.SetShaderParameter("seas_tex", ImageTexture.CreateFromImage(seaImg));
         _land.SetShaderParameter("map_size", size);
         _land.SetShaderParameter("map_mode", _mapMode);
         _land.SetShaderParameter("atlas_blend", _atlasBlend);
@@ -349,7 +359,7 @@ public partial class Map3DPrototype : Node3D
 
         BuildBorders();
         BuildRivers();
-        BuildSeaLabels();
+        // Deniz etiketleri artik seas_overlay.png uzerinden shader'da ciziliyor
         BuildCityLabels(cityCapitals);
 
         var sun = new DirectionalLight3D
