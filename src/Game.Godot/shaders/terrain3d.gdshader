@@ -67,7 +67,7 @@ void fragment() {
 
 	// Arazi normali (yaklasinca kabartma guclenir)
 	float close_boost = mix(1.15, 0.70, smoothstep(55.0, 340.0, cam_dist));
-	float n_str = (map_mode == 2) ? 0.22 : close_boost;
+	float n_str = mix(close_boost, 0.22, atlas_blend);
 	float hL = height_at(muv - vec2(t.x, 0.0));
 	float hR = height_at(muv + vec2(t.x, 0.0));
 	float hD = height_at(muv - vec2(0.0, t.y));
@@ -123,22 +123,20 @@ void fragment() {
 		ocean = mix(ocean, deep_sea * 0.78, hatch_band * 0.32);
 
 		// Kagit atlas modunda daha sakin murekkep-mavi deniz
-		if (map_mode == 2) {
-			ocean = mix(ocean, paper_sea, 0.45);
-		}
+		ocean = mix(ocean, paper_sea, 0.45 * atlas_blend);
 
 		// Cok zarif enlem / boylam (graticule) denizci cizgileri
 		vec2 g_uv = muv * vec2(18.0, 12.0);
 		vec2 g_f = abs(fract(g_uv - 0.5) - 0.5) / fwidth(g_uv);
 		float grid_line = 1.0 - min(min(g_f.x, g_f.y), 1.0);
-		float grid_alpha = (map_mode == 2) ? 0.16 : 0.085;
+		float grid_alpha = mix(0.085, 0.16, atlas_blend);
 		ocean = mix(ocean, vec3(0.76, 0.66, 0.45), grid_line * grid_alpha * (1.0 - shallow * 0.65));
 
 		// Zarif hareketli dalga pariltisi
 		float w1 = sin(muv.x * 260.0 + TIME * 0.52 + sin(muv.y * 140.0)) * 0.5 + 0.5;
 		float w2 = cos(muv.y * 280.0 - TIME * 0.40 + cos(muv.x * 165.0)) * 0.5 + 0.5;
 		float ripple = (w1 * 0.5 + w2 * 0.5) - 0.5;
-		ocean += ripple * ((map_mode == 2) ? 0.005 : 0.015);
+		ocean += ripple * mix(0.015, 0.005, atlas_blend);
 
 		// Su normali: hafif isik kirilmasi
 		vec3 wn = normalize(vec3(ripple * 0.042, 1.0, (w2 - w1) * 0.042));

@@ -229,6 +229,26 @@ public partial class Map3DPrototype : Node3D
                     "Kingdom of Ireland" => "Büyük Britanya (İrlanda)",
                     "Guanches" => "İspanya Krallığı",
                     "Mahratta states" or "India" => "Maratha Konfederasyonu",
+                    "British Guiana" => "İngiliz Guyanası",
+                    "Burma" => "Burma (Konbaung)",
+                    "Ceylon (Dutch)" => "Seylan (Hollanda)",
+                    "Dutch East Indies" => "Hollanda Doğu Hint Adaları",
+                    "Ethiopia" => "Etiyopya İmparatorluğu",
+                    "Golconda" => "Haydarabad Nizamlığı",
+                    "Hausa States" => "Hausa Devletleri",
+                    "Malaya" => "Malay Sultanlıkları",
+                    "Merina Kingdom" => "Merina Krallığı",
+                    "Oman" => "Umman İmamlığı",
+                    "Philippines" => "Filipinler (İspanya)",
+                    "Portuguese East Africa" => "Portekiz Doğu Afrikası",
+                    "Portuguese Guinea" => "Portekiz Ginesi",
+                    "Rattanakosin Kingdom" => "Siyam (Rattanakosin)",
+                    "Republic of the Seven Zenden" => "Valais (Yedi Zenden)",
+                    "Spanish Guinea" => "İspanyol Ginesi",
+                    "Viceroyalty of Brazil" => "Brezilya Genel Valiliği",
+                    "Viceroyalty of New Granada" => "Yeni Granada Genel Valiliği",
+                    "Viceroyalty of Peru" => "Peru Genel Valiliği",
+                    "Viceroyalty of the Río de la Plata" => "Río de la Plata Genel Valiliği",
                     _ => rawForCol
                 };
                 var col = GetProvinceColor(mappedForCol, p.GetProperty("color").GetString() ?? "#8c806c", id);
@@ -247,6 +267,26 @@ public partial class Map3DPrototype : Node3D
                     "Kingdom of Ireland" => "Büyük Britanya (İrlanda)",
                     "Guanches" => "İspanya Krallığı",
                     "Mahratta states" or "India" => "Maratha Konfederasyonu",
+                    "British Guiana" => "İngiliz Guyanası",
+                    "Burma" => "Burma (Konbaung)",
+                    "Ceylon (Dutch)" => "Seylan (Hollanda)",
+                    "Dutch East Indies" => "Hollanda Doğu Hint Adaları",
+                    "Ethiopia" => "Etiyopya İmparatorluğu",
+                    "Golconda" => "Haydarabad Nizamlığı",
+                    "Hausa States" => "Hausa Devletleri",
+                    "Malaya" => "Malay Sultanlıkları",
+                    "Merina Kingdom" => "Merina Krallığı",
+                    "Oman" => "Umman İmamlığı",
+                    "Philippines" => "Filipinler (İspanya)",
+                    "Portuguese East Africa" => "Portekiz Doğu Afrikası",
+                    "Portuguese Guinea" => "Portekiz Ginesi",
+                    "Rattanakosin Kingdom" => "Siyam (Rattanakosin)",
+                    "Republic of the Seven Zenden" => "Valais (Yedi Zenden)",
+                    "Spanish Guinea" => "İspanyol Ginesi",
+                    "Viceroyalty of Brazil" => "Brezilya Genel Valiliği",
+                    "Viceroyalty of New Granada" => "Yeni Granada Genel Valiliği",
+                    "Viceroyalty of Peru" => "Peru Genel Valiliği",
+                    "Viceroyalty of the Río de la Plata" => "Río de la Plata Genel Valiliği",
                     _ => rawCname
                 };
                 string cap = p.TryGetProperty("capital", out var capEl) ? (capEl.GetString() ?? "") : "";
@@ -649,14 +689,16 @@ public partial class Map3DPrototype : Node3D
         // Spine'i olmayan secili onemli Orta Asya / Kafkasya devletleri (cakisma olmayan koordinatlar)
         var extras = new (string Text, float X, float Y, int Size)[]
         {
-            ("ÇERKEZYA",    4890f, 1595f,  7),
-            ("HİVE",        5245f, 1690f,  8),
-            ("BUHARA",      5380f, 1785f,  9),
-            ("HOKAND",      5565f, 1745f,  8),
-            ("KAZAK\nCÜZÜ", 5380f, 1465f, 11),
-            ("HAYDARABAD",  5760f, 2555f,  9),
-            ("UMMAN",       5255f, 2385f,  8),
-            ("ETİYOPYA",    4890f, 2860f, 10),
+            ("ÇERKEZYA",    4883f, 1605f,  7),
+            ("AZERBAYCAN",  5033f, 1754f,  7),
+            ("HİVE",        5295f, 1682f,  8),
+            ("BUHARA",      5462f, 1779f,  8),
+            ("HOKAND",      5577f, 1752f,  8),
+            ("KAZAK\nCÜZÜ", 5480f, 1465f, 11),
+            ("BURMA",       6126f, 2384f, 10),
+            ("HAYDARABAD",  5748f, 2555f,  8),
+            ("UMMAN",       5283f, 2383f,  8),
+            ("ETİYOPYA",    4836f, 2709f, 10),
         };
         foreach (var (txt, ex, ey, esz) in extras)
         {
