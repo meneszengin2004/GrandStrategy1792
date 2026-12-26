@@ -23,6 +23,57 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 from shapely.geometry import LineString
 
+# 10 Ocak 1792 tarihinde var olmayan / anakronistik / placeholder devletler
+# -> fill=1 (sahipsiz temiz kara) veya en yakin tarihi devlete aktarilir
+DROP_ANACHRONISTIC = {
+    # Anakronistik / henuz kurulmamis veya yikilmis
+    "Songhai",                  # 1591'de yikildi
+    "Zulu",                     # ~1816'da kuruldu
+    "Sotho",                    # 1822'de kuruldu
+    "Papua New Guinea",         # 1792'de devlet yoktu
+    "Australian aboriginal hunter-gatherers",
+    # Anlamsiz placeholder / kaba parcalar
+    "Africa",
+    "Dutch settlements",
+    "Rift Valley States",
+    "Tuʻi Tonga Empire",
+    "Oromo",
+    "Lunda",
+    "Luba",
+    "Lozi",
+    "Bagirmi",
+    "Kaarta",
+    "Kong Empire",
+    "Mossi States",
+    "Air",
+    "Guanches",                 # 1496'da Ispanya'ya baglandi
+    "Cuxhaven",
+    "Fivizzano",
+    "Pontremoli",
+    "Schaumburg-Lippe",
+    "Lippe-Detmold",
+    "Waldeck",
+}
+
+# 1792 tarihi isim -> duzeltilmis gercek sahibi (country ID birlestirme)
+REMAP_TO_HISTORICAL = {
+    "Hong Kong": "Qing Hanedanı",            # 1842'de Ingiltere'ye gecti, 1792'de Qing!
+    "Milano (Avusturya)": "Avusturya / Kutsal Roma",
+    "Lombardy": "Avusturya / Kutsal Roma",
+    "Avusturya Hollandası": "Avusturya / Kutsal Roma",
+    "Cyrenaica": "Osmanlı İmparatorluğu",
+    "Kingdom of Ireland": "Büyük Britanya",
+    "Kingdom of the Two Sicilies": "Napoli ve Sicilya Krallığı", # 1816 oncesi!
+    "Guanches": "İspanya Krallığı",
+    "Algiers": "Cezayir Dayılığı",
+    "Tunus Eyaleti": "Tunus Beyliği",
+    "Trablusgarp": "Trablusgarp Beyliği",
+    "İran (Kaçar)": "İran",
+    "Avusturya / Kutsal Roma": "Habsburg / Kutsal Roma",
+    "Mahratta states": "Maratha Konfederasyonu",
+    "India": "Maratha Konfederasyonu",
+}
+
 # Amerikalarda (cx <= 3450) tutulacak 1792 egemen/koloni devletler
 KEEP_AMERICAS = {
     "ABD (1792)",
@@ -54,6 +105,8 @@ KEEP_AMERICAS = {
 
 def should_drop_province(p):
     name = p["country"]
+    if name in DROP_ANACHRONISTIC and name not in REMAP_TO_HISTORICAL:
+        return True
     xs = [pt[0] for r in p["rings"] for pt in r]
     ys = [pt[1] for r in p["rings"] for pt in r]
     if not xs:
@@ -62,14 +115,10 @@ def should_drop_province(p):
     cy = sum(ys) / len(ys)
 
     # 1) Avustralya anakarasi ve Tazmanya: tum yerli kabile poligonlari kaldirilir.
-    #    (Brunei cy=2941, Dutch East Indies cy=3177, Papua New Guinea cy=3296 korunur.)
-    if name == "Australian aboriginal hunter-gatherers":
-        return True
     if 6440 <= cx <= 7520 and cy >= 3320:
         return True
 
-    # 2) Kuzey & Guney Amerika: parca pincik yerli kabileler kaldirilir,
-    #    1792 egemen ve koloni devletler korunur.
+    # 2) Kuzey & Guney Amerika: parca pincik yerli kabileler kaldirilir.
     if cx <= 3450 and name not in KEEP_AMERICAS:
         return True
 
@@ -108,7 +157,8 @@ rings = []
 dropped_ids = set()
 dropped_names = set()
 for pid, p in enumerate(doc["provinces"], start=2):
-    country_of.append(countries.setdefault(p["country"], len(countries) + 2))
+    mapped_country = REMAP_TO_HISTORICAL.get(p["country"], p["country"])
+    country_of.append(countries.setdefault(mapped_country, len(countries) + 2))
     if should_drop_province(p):
         dropped_ids.add(pid)
         dropped_names.add(p["country"])

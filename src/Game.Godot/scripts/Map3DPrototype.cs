@@ -129,7 +129,22 @@ public partial class Map3DPrototype : Node3D
             {
                 var col = Color.FromHtml(p.GetProperty("color").GetString());
                 string pname = p.GetProperty("name").GetString() ?? "";
-                string cname = p.GetProperty("country").GetString() ?? "";
+                string rawCname = p.GetProperty("country").GetString() ?? "";
+                string cname = rawCname switch
+                {
+                    "Hong Kong" => "Qing Hanedanı",
+                    "Kingdom of the Two Sicilies" => "Napoli ve Sicilya Krallığı",
+                    "Avusturya / Kutsal Roma" or "Milano (Avusturya)" or "Lombardy" or "Avusturya Hollandası" => "Habsburg / Kutsal Roma",
+                    "İran (Kaçar)" => "İran",
+                    "Cyrenaica" => "Osmanlı İmparatorluğu (Barka)",
+                    "Algiers" => "Cezayir Dayılığı",
+                    "Tunus Eyaleti" => "Tunus Beyliği",
+                    "Trablusgarp" => "Trablusgarp Beyliği",
+                    "Kingdom of Ireland" => "Büyük Britanya (İrlanda)",
+                    "Guanches" => "İspanya Krallığı",
+                    "Mahratta states" or "India" => "Maratha Konfederasyonu",
+                    _ => rawCname
+                };
                 string cap = p.TryGetProperty("capital", out var capEl) ? (capEl.GetString() ?? "") : "";
                 bool isCap = p.TryGetProperty("isCountryCapital", out var icEl) && icEl.GetBoolean();
 
