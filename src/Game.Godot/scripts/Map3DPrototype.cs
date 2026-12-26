@@ -364,7 +364,8 @@ public partial class Map3DPrototype : Node3D
 
         // Kiyi ve sinirlar artik borders_overlay.png uzerinden sabit kalinlikta shader'da ciziliyor
         // BuildBorders();
-        BuildRivers();
+        // Kaba mavi nehir seritleri sinirlari ve etiketleri kestigi icin kapatildi
+        // BuildRivers();
         // Deniz etiketleri artik seas_overlay.png uzerinden shader'da ciziliyor
         BuildCityLabels(cityCapitals);
 
@@ -838,21 +839,19 @@ public partial class Map3DPrototype : Node3D
 
         foreach (var (city, _, wp, isCap, bg) in cities)
         {
-            float lum = bg.R * 0.299f + bg.G * 0.587f + bg.B * 0.114f;
-            bool dark = lum < 0.52f;
-            var ink = dark ? new Color(0.96f, 0.92f, 0.83f, 0.96f) : new Color(0.12f, 0.09f, 0.06f, 0.94f);
-            var halo = dark ? new Color(0.08f, 0.06f, 0.04f, 0.78f) : new Color(0.95f, 0.90f, 0.80f, 0.55f);
+            var ink = new Color(0.14f, 0.11f, 0.08f, 0.88f);
+            var halo = new Color(0.94f, 0.90f, 0.82f, 0.42f);
 
             var lbl3d = new Label3D
             {
-                Text = isCap ? $"★ {city.ToUpper(TrCulture)}" : $"• {city}",
+                Text = isCap ? $"• {city}" : city,
                 Font = isCap ? capFont : cityFont,
-                FontSize = isCap ? 44 : 34,
-                PixelSize = 0.022f,
-                OutlineSize = isCap ? 4 : 3,
+                FontSize = isCap ? 28 : 22,
+                PixelSize = 0.015f,
+                OutlineSize = 1,
                 Modulate = ink,
                 OutlineModulate = halo,
-                Position = new Vector3(wp.X * S, HeightAt(wp) + 0.28f, (wp.Y + Top) * S),
+                Position = new Vector3(wp.X * S, HeightAt(wp) + 0.08f, (wp.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, 0f, 0f),
                 DoubleSided = false,
                 RenderPriority = 11,

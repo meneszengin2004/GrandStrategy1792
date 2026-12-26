@@ -124,10 +124,13 @@ void fragment() {
 		vec3 slate_shore = vec3(0.45, 0.55, 0.58);
 		float h_hatch    = sin(muv.y * 2200.0) * 0.012;
 		float coast_ring = smoothstep(0.02, 0.32, coast_raw) * (0.55 + 0.45 * sin(coast_raw * 64.0));
-		vec3 sea_base    = mix(vec3(0.84, 0.80, 0.70), vec3(0.88, 0.89, 0.86), atlas_far * 0.65);
-		vec3 paper_sea   = parch * sea_base + h_hatch * 0.65;
-		paper_sea        = mix(paper_sea, parch * vec3(0.62, 0.74, 0.77), coast_ring * (1.0 - atlas_far * 0.35) * 0.78);
-		paper_sea        = mix(paper_sea, paper_sea * 0.90, smoothstep(0.35, 0.95, depth) * 0.28);
+		// Vic3 esinli serin mavi-gri parsomen okyanus (kara ile net ayrisir, sari/bej camur YOK!)
+		float sea_grain  = clamp(mix(parch_luma, 0.86, 0.45) * 1.12, 0.78, 1.08);
+		vec3 sea_mid     = mix(vec3(0.56, 0.67, 0.71), vec3(0.62, 0.72, 0.76), atlas_far * 0.45);
+		vec3 sea_shelf   = vec3(0.69, 0.79, 0.81);
+		vec3 paper_sea   = sea_mid * sea_grain + h_hatch * 0.35;
+		paper_sea        = mix(paper_sea, sea_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.30) * 0.72);
+		paper_sea        = mix(paper_sea, paper_sea * 0.88, smoothstep(0.35, 0.95, depth) * 0.32);
 
 		// Gercek NOAA ETOPO 2022 kita sahanligi, sirtlar ve cukurlar
 		vec3 ocean = mix(shelf_sea, mid_sea, smoothstep(0.06, 0.46, depth));
@@ -171,7 +174,7 @@ void fragment() {
 		if (map_mode == 1) {
 			col = bio + grain;
 		} else if (map_mode == 2) {
-			col = parch * 0.94;
+			col = mix(vec3(0.84, 0.80, 0.72), parch, 0.45);
 		} else {
 			col = mix(bio * 0.48 + uncol * 0.52, uncol, mix(0.42, 0.76, far)) + grain;
 		}
@@ -197,12 +200,12 @@ void fragment() {
 			col = mix(col, pol_soft, rim * 0.32);
 			col = mix(col, rim_tint, rim_sharp * 0.35);
 		} else if (map_mode == 2) {
-			// 1836 tasbaski: mat pastel guaj renk + yalnizca cok ince ic kenar golgesi (bulanik kirmizi leke YOK!)
-			// Suluboya carpma (multiply): gercek parsomen lifleri ve lekeleri ulke boyasinin icinden gorunur!
-			vec3 pastel = mix(pol, vec3(0.92, 0.89, 0.83), 0.22);
-			float rim_tight = 1.0 - smoothstep(0.0, 0.13, rim_dist);
-			col = pastel * (parch * 1.12);
-			col = mix(col, col * vec3(0.66, 0.60, 0.56), rim_tight * 0.36);
+			// 1836 tasbaski: ferah pastel guaj + notr kagit lifi (sari/kahverengi camurlasma yok)
+			vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.28) * 1.10;
+			vec3 pastel = mix(pol, vec3(0.94, 0.92, 0.88), 0.32);
+			float rim_tight = 1.0 - smoothstep(0.0, 0.12, rim_dist);
+			col = pastel * clamp(parch_neutral, vec3(0.76), vec3(1.06));
+			col = mix(col, col * vec3(0.72, 0.67, 0.63), rim_tight * 0.24);
 		} else {
 			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
 			float far = smoothstep(55.0, 300.0, cam_dist);
@@ -226,12 +229,12 @@ void fragment() {
 
 	// Onceden cizilmis 4K sabit kalinlikli bakir-baski kiyi ve sinir katmani (Z-fighting yok)
 	vec4 bdr = texture(borders_tex, muv);
-	col = mix(col, bdr.rgb, bdr.a * mix(0.85, 0.96, atlas_blend));
+	col = mix(col, bdr.rgb, bdr.a * mix(0.72, 0.86, atlas_blend));
 
 	// Onceden cizilmis 4K kavisli tipografi katmanlari (Cormorant Garamond / EB Garamond)
 	vec4 sea_lbl = texture(seas_tex, muv);
-	vec3 sea_ink = mix(vec3(0.86, 0.92, 0.95), vec3(0.18, 0.24, 0.28), atlas_blend);
-	float sea_vis = sea_lbl.a * mix(0.55, 0.72, atlas_blend) * (1.0 - smoothstep(0.32, 0.65, coast_raw));
+	vec3 sea_ink = mix(vec3(0.86, 0.92, 0.95), vec3(0.14, 0.22, 0.27), atlas_blend);
+	float sea_vis = sea_lbl.a * mix(0.55, 0.86, atlas_blend) * (1.0 - smoothstep(0.32, 0.65, coast_raw));
 	col = mix(col, sea_ink, sea_vis);
 
 	vec4 ctry_lbl = texture(labels_tex, muv);
