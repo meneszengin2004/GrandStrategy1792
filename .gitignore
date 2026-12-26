@@ -1,7 +1,8 @@
-﻿.godot/
+.godot/
 bin/
 obj/
 .vs/
 .vscode/
 *.user
 *.suo
+src/Game.Godot/assets/map/pipeline_out/

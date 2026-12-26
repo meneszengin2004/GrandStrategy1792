@@ -27,10 +27,50 @@ WORLD_W = 8000.0
 WORLD_H = 5000.0
 DEFAULT_TOP_PAD = 280.0
 
+# Dar bogazlarla okyanusa bagli (ids.png'de piksel temasiyla kapali kalabilen) acik deniz tohumlari
+OPEN_SEA_SEEDS = [
+    ("Marmara Denizi", 40.72, 28.25),
+    ("Karadeniz", 43.20, 34.00),
+    ("Azak Denizi", 46.00, 36.80),
+    ("Akdeniz", 35.50, 18.00),
+    ("Adriyatik Denizi", 43.00, 15.50),
+    ("Kizildeniz", 21.00, 38.50),
+    ("Basra Korfezi", 26.50, 52.00),
+    ("Baltik Denizi", 57.50, 19.50),
+    ("Beyaz Deniz", 65.50, 37.50),
+    ("Hudson Korfezi", 60.00, -85.00),
+]
+
+# 1792 tarihsel bogaz gecisleri (abluka/donanma mekanigi icin ayri katman)
+DEFAULT_STRAITS = [
+    {"id": "bosporus", "name": "İstanbul Boğazı", "from": 3, "to": 15},
+    {"id": "dardanelles", "name": "Çanakkale Boğazı", "from": 4, "to": 15},
+    {"id": "oresund", "name": "Öresund Boğazı", "from": 655, "to": 631},
+    {"id": "great_belt", "name": "Büyük Belt", "from": 655, "to": 656},
+    {"id": "gibraltar", "name": "Cebelitarık Boğazı", "from": 48, "to": 109},
+    {"id": "north_channel", "name": "Kuzey Kanalı", "from": 45, "to": 42},
+    {"id": "kerch", "name": "Kerç Boğazı", "from": 639, "to": 755},
+    {"id": "hormuz", "name": "Hürmüz Boğazı", "from": 181, "to": 102},
+    {"id": "bab_el_mandeb", "name": "Babülmendep Boğazı", "from": 104, "to": 168},
+    {"id": "malacca", "name": "Malakka Boğazı", "from": 60, "to": 76},
+    {"id": "palk", "name": "Palk Boğazı", "from": 213, "to": 161},
+]
+
 
 def miller_y_raw(lat_deg: float) -> float:
     phi = math.radians(max(-85.0, min(85.0, lat_deg)))
     return 1.25 * math.log(math.tan(math.pi / 4.0 + 0.4 * phi))
+
+
+def latlon_to_pixel(lat_deg: float, lon_deg: float, w: int, h: int, top_pad: float = DEFAULT_TOP_PAD) -> tuple[int, int]:
+    wx = (lon_deg + 180.0) / 360.0 * WORLD_W
+    my_top = miller_y_raw(78.0)
+    my_bot = miller_y_raw(-56.0)
+    my = miller_y_raw(lat_deg)
+    wy = (my_top - my) / (my_top - my_bot) * WORLD_H
+    px = int(round(wx / WORLD_W * (w - 1)))
+    py = int(round((wy + top_pad) / (WORLD_H + top_pad) * (h - 1)))
+    return max(0, min(w - 1, px)), max(0, min(h - 1, py))
 
 
 def build_miller_lat_lut(
@@ -108,7 +148,6 @@ def bake_r16_chunks(elev_m: np.ndarray, out_dir: str, cx: int, cy: int, tile_siz
                     dtype=np.uint16,
                 )
             tile.tofile(os.path.join(out_dir, f"dem_{i:02d}_{j:02d}.r16"))
-    # LOD 1 & LOD 2 pyramids
     for lod, scale in [(1, 2), (2, 4)]:
         lod_img = r16[::scale, ::scale]
         lod_img.tofile(os.path.join(out_dir, f"dem_lod{lod}_{lod_img.shape[1]}x{lod_img.shape[0]}.r16"))
@@ -143,36 +182,56 @@ def load_province_names(provinces_json: str | None) -> dict[int, str]:
     return names
 
 
-def build_ocean_mask(ids: np.ndarray, ocean_min_px: int = 15000) -> tuple[np.ndarray, int]:
+def build_ocean_mask(
+    ids: np.ndarray,
+    top_pad: float = DEFAULT_TOP_PAD,
+    inland_sea_min_px: int = 8000,
+) -> tuple[np.ndarray, np.ndarray, int, int]:
     """
-    id == 0 su kutlelerini bilesenlere ayirir; yalnizca harita kenarina dokunan veya
-    ocean_min_px pikselden buyuk deniz/okyanus bilesenlerini kiyi sayar.
-    Boylece kucuk ic goller kara ici vilayetleri yanlislikla coastal=True yapmaz.
+    id == 0 su kutlelerini 3 sinifa ayirir:
+      1) Acik deniz/okyanus: harita kenarina dokunan veya OPEN_SEA_SEEDS tohumlarina denk gelen bilesenler
+      2) Kapali ic deniz (Hazar, Aral vb.): acik denize bagli olmayan, >= inland_sea_min_px bilesenler
+      3) Kucuk ic goller: yoksayilir (kara ici vilayetleri kiyi yapmaz)
     """
     water = ids == 0
     labeled, num = ndimage.label(water)
     if num == 0:
-        return water, 0
+        empty = np.zeros_like(water)
+        return water, empty, 0, 0
+
     counts = np.bincount(labeled.ravel())
     border_labels = set(np.unique(np.concatenate([
         labeled[0, :], labeled[-1, :], labeled[:, 0], labeled[:, -1]
     ])))
     border_labels.discard(0)
 
-    ocean_labels = [
+    ocean_labels = {int(x) for x in border_labels}
+    h, w = ids.shape
+    for _, lat, lon in OPEN_SEA_SEEDS:
+        px, py = latlon_to_pixel(lat, lon, w, h, top_pad=top_pad)
+        r = 28
+        patch = labeled[max(0, py - r):min(h, py + r + 1), max(0, px - r):min(w, px + r + 1)]
+        nz = patch[patch > 0]
+        if nz.size > 0:
+            vals, cnts = np.unique(nz, return_counts=True)
+            ocean_labels.add(int(vals[np.argmax(cnts)]))
+
+    ocean_mask = np.isin(labeled, list(ocean_labels))
+    inland_sea_labels = [
         lbl for lbl in range(1, num + 1)
-        if counts[lbl] >= ocean_min_px or lbl in border_labels
+        if lbl not in ocean_labels and counts[lbl] >= inland_sea_min_px
     ]
-    ocean_mask = np.isin(labeled, ocean_labels)
-    ignored_lakes = num - len(ocean_labels)
-    return ocean_mask, ignored_lakes
+    inland_sea_mask = np.isin(labeled, inland_sea_labels) if inland_sea_labels else np.zeros_like(water)
+    ignored_lakes = num - len(ocean_labels) - len(inland_sea_labels)
+    return ocean_mask, inland_sea_mask, len(inland_sea_labels), ignored_lakes
 
 
 def bake_r16_id_map_and_adjacency(
     ids_png: str,
     out_dir: str,
     provinces_json: str | None = None,
-    ocean_min_px: int = 15000,
+    top_pad: float = DEFAULT_TOP_PAD,
+    inland_sea_min_px: int = 8000,
     min_border_px: int = 2,
 ) -> None:
     rgb = np.array(Image.open(ids_png).convert("RGB"), dtype=np.uint32)
@@ -180,21 +239,36 @@ def bake_r16_id_map_and_adjacency(
     h, w = ids.shape
     ids.tofile(os.path.join(out_dir, f"id_map_{w}x{h}.r16"))
 
-    ocean_mask, ignored_lakes = build_ocean_mask(ids, ocean_min_px=ocean_min_px)
+    ocean_mask, inland_sea_mask, inland_sea_count, ignored_lakes = build_ocean_mask(
+        ids, top_pad=top_pad, inland_sea_min_px=inland_sea_min_px
+    )
 
     present_ids = sorted(int(x) for x in np.unique(ids) if x >= 2)
+    present_set = set(present_ids)
     edge_counts: dict[tuple[int, int], int] = defaultdict(int)
-    coastal: set[int] = set()
+    coastal_px: dict[int, int] = defaultdict(int)
+    inland_sea_px: dict[int, int] = defaultdict(int)
 
-    for (a, b), (oa, ob) in [
-        ((ids[:, :-1], ids[:, 1:]), (ocean_mask[:, :-1], ocean_mask[:, 1:])),
-        ((ids[:-1, :], ids[1:, :]), (ocean_mask[:-1, :], ocean_mask[1:, :])),
+    for (a, b), (oa, ob), (ia, ib) in [
+        ((ids[:, :-1], ids[:, 1:]), (ocean_mask[:, :-1], ocean_mask[:, 1:]), (inland_sea_mask[:, :-1], inland_sea_mask[:, 1:])),
+        ((ids[:-1, :], ids[1:, :]), (ocean_mask[:-1, :], ocean_mask[1:, :]), (inland_sea_mask[:-1, :], inland_sea_mask[1:, :])),
     ]:
         m = a != b
         av, bv = a[m], b[m]
         oav, obv = oa[m], ob[m]
-        coastal.update(int(x) for x in np.unique(av[(av >= 2) & obv]))
-        coastal.update(int(x) for x in np.unique(bv[(bv >= 2) & oav]))
+        iav, ibv = ia[m], ib[m]
+
+        for arr in (av[(av >= 2) & obv], bv[(bv >= 2) & oav]):
+            if arr.size:
+                vals, cnts = np.unique(arr, return_counts=True)
+                for v, c in zip(vals.tolist(), cnts.tolist()):
+                    coastal_px[int(v)] += int(c)
+
+        for arr in (av[(av >= 2) & ibv], bv[(bv >= 2) & iav]):
+            if arr.size:
+                vals, cnts = np.unique(arr, return_counts=True)
+                for v, c in zip(vals.tolist(), cnts.tolist()):
+                    inland_sea_px[int(v)] += int(c)
 
         pm = (av >= 2) & (bv >= 2)
         if np.any(pm):
@@ -206,26 +280,48 @@ def bake_r16_id_map_and_adjacency(
 
     adj: dict[int, list[dict[str, int]]] = {pid: [] for pid in present_ids}
     edge_count = 0
-    tiny_edges = []
     for (a, b), c in edge_counts.items():
         if c >= min_border_px:
             adj[a].append({"id": b, "borderPx": c})
             adj[b].append({"id": a, "borderPx": c})
             edge_count += 1
-            if c < 10:
-                tiny_edges.append((a, b, c))
+
+    active_straits = [
+        st for st in DEFAULT_STRAITS
+        if st["from"] in present_set and st["to"] in present_set
+    ]
+    strait_nodes = set()
+    for st in active_straits:
+        strait_nodes.add(st["from"])
+        strait_nodes.add(st["to"])
 
     prov_names = load_province_names(provinces_json)
     provinces_out = {}
     isolated = []
+    tiny_coasts = []
+    coastal_total = 0
+    inland_sea_total = 0
+
     for pid in present_ids:
         nbs = sorted(adj[pid], key=lambda item: (-item["borderPx"], item["id"]))
-        if not nbs:
+        cpx = coastal_px.get(pid, 0)
+        is_coastal = cpx > 0
+        is_inland_sea = (not is_coastal) and (inland_sea_px.get(pid, 0) > 0)
+        if is_coastal:
+            coastal_total += 1
+            if cpx < 20:
+                tiny_coasts.append((pid, prov_names.get(pid, str(pid)), cpx))
+        if is_inland_sea:
+            inland_sea_total += 1
+        if not nbs and pid not in strait_nodes:
             isolated.append(pid)
-        entry = {
-            "coastal": pid in coastal,
+
+        entry: dict[str, object] = {
+            "coastal": is_coastal,
             "neighbors": nbs,
         }
+        if is_inland_sea:
+            entry["inlandSea"] = True
         if pid in prov_names:
             entry = {"name": prov_names[pid], **entry}
         provinces_out[str(pid)] = entry
@@ -234,21 +330,27 @@ def bake_r16_id_map_and_adjacency(
         "source": os.path.basename(ids_png),
         "resolution": [w, h],
         "provinceCount": len(present_ids),
-        "coastalCount": len(coastal),
+        "coastalCount": coastal_total,
+        "inlandSeaCount": inland_sea_total,
         "edgeCount": edge_count,
+        "straitCount": len(active_straits),
+        "straits": active_straits,
         "provinces": provinces_out,
     }
     with open(os.path.join(out_dir, "adjacency.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
 
     print(
-        f"    -> {len(present_ids)} vilayet, {len(coastal)} kiyi, {edge_count} komsuluk "
-        f"(yoksayilan ic gol bileseni: {ignored_lakes})"
+        f"    -> {len(present_ids)} vilayet, {coastal_total} acik deniz kiyisi, "
+        f"{inland_sea_total} ic deniz vilayeti ({inland_sea_count} kapali deniz), "
+        f"{edge_count} kara komsulugu, {len(active_straits)} bogaz (yoksayilan kucuk gol: {ignored_lakes})"
     )
+    if tiny_coasts:
+        print("    [TESHIS] 20 px altinda zayif kiyi temasi (olasi sizinti):")
+        for pid, pname, cpx in sorted(tiny_coasts, key=lambda x: x[2]):
+            print(f"      - {pid}: {pname} ({cpx} px)")
     if isolated:
-        print(f"    [UYARI] Komsu bulunmayan ({len(isolated)}) vilayet ID'si: {isolated[:15]}")
-    if tiny_edges:
-        print(f"    [UYARI] 10 pikselden kisa ({len(tiny_edges)}) sinir temasi (olasi kose/deniz temasi): {tiny_edges[:10]}")
+        print(f"    [BILGI] Kara ve bogaz komsusu olmayan ({len(isolated)}) ada/izole vilayet: {isolated[:15]}")
 
 
 def main() -> None:
@@ -264,7 +366,7 @@ def main() -> None:
     ap.add_argument("--out-w", type=int, default=0, help="DEM cikti genisligi (0 = ids.png ile esitle)")
     ap.add_argument("--out-h", type=int, default=0, help="DEM cikti yuksekligi (0 = ids.png ile esitle)")
     ap.add_argument("--top-pad", type=float, default=DEFAULT_TOP_PAD, help="Ust bosluk birimi (varsayilan 280)")
-    ap.add_argument("--ocean-min-px", type=int, default=15000, help="Okyanus/deniz sayilacak minimum su kutlesi (px)")
+    ap.add_argument("--inland-sea-min-px", type=int, default=8000, help="Kapali ic deniz sayilacak minimum su kutlesi (px)")
     ap.add_argument("--adjacency-only", action="store_true", help="Yalnizca id_map + adjacency.json uret ve dogrula")
     args = ap.parse_args()
 
@@ -292,12 +394,13 @@ def main() -> None:
         print("[3/4] Tangent-space normal haritasi...")
         bake_normal_map(elev, os.path.join(args.out, "terrain_normal.png"))
 
-    print("[4/4] R16_UINT id-map + kanonik adjacency.json + topoloji dogrulama...")
+    print("[4/4] R16_UINT id-map + kanonik adjacency.json (acik deniz tohumu + bogazlar)...")
     bake_r16_id_map_and_adjacency(
         args.ids,
         args.out,
         provinces_json=provinces_json,
-        ocean_min_px=args.ocean_min_px,
+        top_pad=args.top_pad,
+        inland_sea_min_px=args.inland_sea_min_px,
     )
     print("Tamamlandi:", args.out)
 

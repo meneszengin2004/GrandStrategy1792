@@ -50,7 +50,7 @@ public partial class Map3DPrototype : Node3D
     private float _seasonPhase = 0.025f; // 10 Ocak 1792 baslangici
     private static readonly string[] MonthsTr = { "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık" };
     private ImageTexture _modeLutTex = null!;
-    private readonly Dictionary<int, (bool Coastal, int NeighborCount)> _adjMeta = new();
+    private readonly Dictionary<int, (bool Coastal, bool InlandSea, int NeighborCount, int StraitCount)> _adjMeta = new();
     private Label _modeLabel = null!;
 
     private int _hoveredId = -1;
@@ -444,15 +444,30 @@ public partial class Map3DPrototype : Node3D
         if (!FileAccess.FileExists(aPath)) return;
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(aPath));
 
-        // Kanonik sema: { "provinces": { "<id>": { "coastal": bool, "neighbors": [...] } } }
+        var straitCounts = new Dictionary<int, int>();
+        if (doc.RootElement.TryGetProperty("straits", out var straitsArr))
+        {
+            foreach (var st in straitsArr.EnumerateArray())
+            {
+                if (st.TryGetProperty("from", out var fEl) && st.TryGetProperty("to", out var tEl))
+                {
+                    int a = fEl.GetInt32(), b = tEl.GetInt32();
+                    straitCounts[a] = straitCounts.GetValueOrDefault(a) + 1;
+                    straitCounts[b] = straitCounts.GetValueOrDefault(b) + 1;
+                }
+            }
+        }
+
+        // Kanonik sema: { "provinces": { "<id>": { "coastal": bool, "inlandSea": bool, "neighbors": [...] } } }
         if (doc.RootElement.TryGetProperty("provinces", out var provs))
         {
             foreach (var prop in provs.EnumerateObject())
             {
                 if (!int.TryParse(prop.Name, out int pid)) continue;
                 bool coastal = prop.Value.TryGetProperty("coastal", out var cEl) && cEl.GetBoolean();
+                bool inlandSea = prop.Value.TryGetProperty("inlandSea", out var iEl) && iEl.GetBoolean();
                 int nbCount = prop.Value.TryGetProperty("neighbors", out var nEl) ? nEl.GetArrayLength() : 0;
-                _adjMeta[pid] = (coastal, nbCount);
+                _adjMeta[pid] = (coastal, inlandSea, nbCount, straitCounts.GetValueOrDefault(pid));
             }
             return;
         }
@@ -469,13 +484,13 @@ public partial class Map3DPrototype : Node3D
             foreach (var prop in adjObj.EnumerateObject())
             {
                 if (!int.TryParse(prop.Name, out int pid)) continue;
-                _adjMeta[pid] = (coastalSet.Contains(pid), prop.Value.GetArrayLength());
+                _adjMeta[pid] = (coastalSet.Contains(pid), false, prop.Value.GetArrayLength(), straitCounts.GetValueOrDefault(pid));
             }
         }
         foreach (int cid in coastalSet)
         {
             if (!_adjMeta.ContainsKey(cid))
-                _adjMeta[cid] = (true, 0);
+                _adjMeta[cid] = (true, false, 0, straitCounts.GetValueOrDefault(cid));
         }
     }
 
@@ -496,10 +511,12 @@ public partial class Map3DPrototype : Node3D
             Color col = new Color(0f, 0f, 0f, 0f);
             if (mode == 5 && _adjMeta.TryGetValue(pid, out var am))
             {
-                float t = Mathf.Clamp(am.NeighborCount / 8f, 0f, 1f);
+                float t = Mathf.Clamp((am.NeighborCount + am.StraitCount) / 8f, 0f, 1f);
                 col = am.Coastal
-                    ? new Color(0.18f, 0.56f - t * 0.14f, 0.62f, 0.84f)   // Kiyi vilayeti: deniz turkuazi
-                    : new Color(0.76f - t * 0.16f, 0.62f - t * 0.18f, 0.36f, 0.82f); // Ic bolge: sicak okre
+                    ? new Color(0.18f, 0.56f - t * 0.14f, 0.62f, 0.84f)   // Acik deniz kiyisi: turkuaz
+                    : am.InlandSea
+                        ? new Color(0.28f, 0.44f, 0.50f, 0.82f)           // Kapali ic deniz (Hazar/Aral): petrol mavisi
+                        : new Color(0.76f - t * 0.16f, 0.62f - t * 0.18f, 0.36f, 0.82f); // Ic bolge: sicak okre
             }
             _modeLutImg.SetPixel(pid, 0, col);
         }
@@ -1115,7 +1132,13 @@ public partial class Map3DPrototype : Node3D
                 var parts = fullName.Split('•');
                 string cName = parts[0].Trim();
                 string pName = parts.Length > 1 ? parts[1].Trim() : "Vilayet";
-                string adjInfo = _adjMeta.TryGetValue(active, out var am) ? $" • {(am.Coastal ? "Kıyı" : "İç Bölge")} ({am.NeighborCount} komşu)" : "";
+                string adjInfo = "";
+                if (_adjMeta.TryGetValue(active, out var am))
+                {
+                    string coastTag = am.Coastal ? "Kıyı" : (am.InlandSea ? "İç Deniz" : "İç Bölge");
+                    string straitTxt = am.StraitCount > 0 ? $", {am.StraitCount} boğaz" : "";
+                    adjInfo = $" • {coastTag} ({am.NeighborCount} komşu{straitTxt})";
+                }
                 string terr = (_provCenters.TryGetValue(active, out var cpt) ? DescribeTerrain(cpt) : "Arazi verisi yok") + adjInfo;
                 if (_countryMeta.TryGetValue(cName, out var meta))
                 {
