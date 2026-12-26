@@ -21,6 +21,7 @@ uniform int hovered_id = -1;
 uniform int selected_id = -1;
 uniform int map_mode = 0; // 0=Hibrit, 1=Fiziki, 2=Atlas, 3=Ticaret, 4=Rakim, 5=Kiyi/Strateji (mode_lut)
 uniform float atlas_blend = 0.0;
+uniform float season_phase = 0.025; // 0.0=Ocak(Kis), 0.25=Nisan, 0.50=Temmuz(Yaz), 0.75=Ekim
 
 varying vec2 muv;
 
@@ -99,8 +100,16 @@ void fragment() {
 	float rock_mask = clamp(smoothstep(0.28, 0.68, terr.r) * 0.70 + smoothstep(0.05, 0.22, slope) * 0.82, 0.0, 1.0);
 	vec3 rock_col = mix(vec3(0.30, 0.26, 0.21), vec3(0.46, 0.44, 0.41), smoothstep(0.10, 0.28, slope));
 	bio = mix(bio, rock_col, rock_mask);                                              // egim + rakim kayaligi
-	float snow_mask = smoothstep(0.32, 0.68, terr.a + max(terr.r - 0.34, 0.0) * 0.90);
-	bio = mix(bio, vec3(0.93, 0.94, 0.95), snow_mask);                                // parlak kar zirveleri
+	// 4.6 Mevsimsel dinamik kar (enlem + yukseklik + season_phase)
+	float my_top_s = 1.25 * log(tan(0.78539816 + 0.4 * radians(78.0)));
+	float my_bot_s = 1.25 * log(tan(0.78539816 + 0.4 * radians(-56.0)));
+	float my_cur_s = mix(my_top_s, my_bot_s, clamp((muv.y * 5280.0 - 280.0) / 5000.0, 0.0, 1.0));
+	float lat_deg_s = degrees((atan(exp(my_cur_s * 0.8)) - 0.78539816) / 0.4);
+	float hemi_winter = cos(season_phase * 6.2831853) * (lat_deg_s >= 0.0 ? 1.0 : -1.0); // +1 kis, -1 yaz
+	float lat_snow = smoothstep(32.0, 68.0, abs(lat_deg_s)) * clamp(hemi_winter * 0.5 + 0.35, 0.0, 1.0);
+	float snow_line = terr.a + max(terr.r - (0.34 - hemi_winter * 0.14), 0.0) * 0.95 + lat_snow * 0.42;
+	float snow_mask = smoothstep(0.36, 0.72, snow_line);
+	bio = mix(bio, vec3(0.92, 0.94, 0.96), snow_mask);                                // mevsimsel kar
 	bio *= valley_ao;
 
 	// Gercek kesintisiz 2048x2048 parsomen dokusu (lif, cay lekesi, ince kat izi)
@@ -171,14 +180,21 @@ void fragment() {
 		vec3 grid_col = mix(vec3(0.76, 0.66, 0.45), vec3(0.26, 0.22, 0.17), atlas_blend);
 		ocean = mix(ocean, grid_col, grid_line * grid_alpha * (1.0 - shallow * 0.65));
 
-		// Zarif hareketli dalga pariltisi
-		float w1 = sin(muv.x * 260.0 + TIME * 0.52 + sin(muv.y * 140.0)) * 0.5 + 0.5;
-		float w2 = cos(muv.y * 280.0 - TIME * 0.40 + cos(muv.x * 165.0)) * 0.5 + 0.5;
-		float ripple = (w1 * 0.5 + w2 * 0.5) - 0.5;
-		ocean += ripple * mix(0.015, 0.005, atlas_blend);
-
-		// Su normali: hafif isik kirilmasi
-		vec3 wn = normalize(mix(vec3(ripple * 0.042, 1.0, (w2 - w1) * 0.042), vec3(0.0, 1.0, 0.0), atlas_blend));
+		// 4.6: 3 Gerstner dalgasi + iki kayan su normali + SDF kiyi kopugu (yakin planda)
+		float g1 = sin(dot(muv, vec2(420.0, 180.0)) + TIME * 0.85);
+		float g2 = sin(dot(muv, vec2(-290.0, 510.0)) + TIME * 1.12);
+		float g3 = sin(dot(muv, vec2(610.0, -340.0)) + TIME * 1.48);
+		float g_sum = g1 * 0.45 + g2 * 0.35 + g3 * 0.20;
+		// Cift kayan su normal katmani
+		float sn1 = vnoise(muv * vec2(420.0, 275.0) + vec2(TIME * 0.018, TIME * 0.010)) - 0.5;
+		float sn2 = vnoise(muv * vec2(690.0, 455.0) + vec2(-TIME * 0.014, TIME * 0.022)) - 0.5;
+		float close_sea = 1.0 - smoothstep(45.0, 180.0, cam_dist);
+		ocean += (g_sum * 0.014 * close_sea + (sn1 + sn2) * 0.016) * (1.0 - atlas_blend);
+		// SDF tabanli hafif kiyi kopugu (yalnizca fiziki/hibrit deniz)
+		float foam_wave = smoothstep(0.29, 0.36, coast_raw) * (0.45 + 0.55 * sin(coast_raw * 140.0 - TIME * 1.8));
+		ocean = mix(ocean, vec3(0.84, 0.90, 0.92), foam_wave * 0.32 * (1.0 - atlas_blend));
+		vec3 wn_phys = normalize(vec3((g_sum * 0.036 + sn1 * 0.055), 1.0, (g2 * 0.032 + sn2 * 0.055)));
+		vec3 wn = normalize(mix(wn_phys, vec3(0.0, 1.0, 0.0), atlas_blend));
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
 		col = ocean + grain * 0.32;
@@ -306,7 +322,15 @@ void fragment() {
 
 	// Gercek Natural Earth 50m ince murekkep nehir katmani (Z-fighting yok)
 	vec4 riv = texture(rivers_tex, muv);
-	col = mix(col, riv.rgb, riv.a * mix(0.70, 0.86, atlas_blend));
+	float riv_flow = 0.5 + 0.5 * sin((muv.x + muv.y) * 2400.0 - TIME * 2.2);
+	vec3 riv_col = mix(riv.rgb, vec3(0.72, 0.86, 0.92), riv_flow * 0.16 * (1.0 - atlas_blend));
+	col = mix(col, riv_col, riv.a * mix(0.70, 0.86, atlas_blend));
+
+	// 4.6: Tek kayan gurultu dokusuyla yumusak bulut golgeleri
+	float cld_a = vnoise(muv * vec2(11.5, 7.6) + vec2(TIME * 0.0045, TIME * 0.0022));
+	float cld_b = vnoise(muv * vec2(23.0, 15.2) + vec2(TIME * 0.0072, -TIME * 0.0018));
+	float cloud_sh = smoothstep(0.54, 0.86, cld_a * 0.65 + cld_b * 0.35);
+	col *= 1.0 - cloud_sh * mix(0.16, 0.035, atlas_blend);
 
 	// Onceden cizilmis 4K sabit kalinlikli bakir-baski kiyi ve sinir katmani (Z-fighting yok)
 	vec4 bdr = texture(borders_tex, muv);

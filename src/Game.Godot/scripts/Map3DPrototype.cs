@@ -44,6 +44,9 @@ public partial class Map3DPrototype : Node3D
     private Label _cardLore = null!;
     private readonly Dictionary<string, (string Tag, string Regime, int Tier, string Head, string Gov, string Note)> _countryMeta = new();
     private Image _modeLutImg = null!;
+    private DirectionalLight3D _sun = null!;
+    private float _seasonPhase = 0.025f; // 10 Ocak 1792 baslangici
+    private static readonly string[] MonthsTr = { "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık" };
     private ImageTexture _modeLutTex = null!;
     private readonly Dictionary<int, (bool Coastal, int NeighborCount)> _adjMeta = new();
     private Label _modeLabel = null!;
@@ -360,6 +363,7 @@ public partial class Map3DPrototype : Node3D
         _land.SetShaderParameter("map_size", size);
         _land.SetShaderParameter("map_mode", _mapMode);
         _land.SetShaderParameter("atlas_blend", _atlasBlend);
+        _land.SetShaderParameter("season_phase", _seasonPhase);
         _land.SetShaderParameter("height_scale", HeightScale);
 
         var plane = new PlaneMesh
@@ -384,7 +388,7 @@ public partial class Map3DPrototype : Node3D
         BuildAtlasFrame(size);
         BuildCityLabels(cityCapitals);
 
-        var sun = new DirectionalLight3D
+        _sun = new DirectionalLight3D
         {
             LightEnergy = 0.90f,
             LightColor = new Color(1.0f, 0.95f, 0.86f),
@@ -394,8 +398,8 @@ public partial class Map3DPrototype : Node3D
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
             DirectionalShadowMaxDistance = 420f
         };
-        sun.RotationDegrees = new Vector3(-40, -48, 0);
-        AddChild(sun);
+        _sun.RotationDegrees = new Vector3(-40, -48, 0);
+        AddChild(_sun);
 
         var fill = new DirectionalLight3D { LightEnergy = 0.16f, LightColor = new Color(0.72f, 0.82f, 0.96f) };
         fill.RotationDegrees = new Vector3(-55, 132, 0);
@@ -448,6 +452,18 @@ public partial class Map3DPrototype : Node3D
         _targetFocus = Focus;
         _targetDistance = Distance;
         UpdateCamera();
+    }
+
+    private void ApplySeason()
+    {
+        _land?.SetShaderParameter("season_phase", _seasonPhase);
+        if (_sun != null)
+        {
+            // Mevsime bagli hafif gunes egimi (gun-gece dongusu yok)
+            float tilt = -48f - Mathf.Cos(_seasonPhase * Mathf.Tau) * 10f;
+            _sun.RotationDegrees = new Vector3(tilt, -36f + Mathf.Sin(_seasonPhase * Mathf.Tau) * 8f, 0f);
+        }
+        UpdateStatusBar();
     }
 
     private void LoadAdjacencyMeta()
@@ -1173,7 +1189,8 @@ public partial class Map3DPrototype : Node3D
         string name = active >= 2 && _names.TryGetValue(active, out var n) ? n : "Açık Deniz / Sahipsiz Bölge";
         string tag = active == _selectedId && _selectedId >= 2 ? " [Seçili]" : "";
         string terrInfo = active >= 2 && _provCenters.TryGetValue(active, out var pc) ? $"   |   {DescribeTerrain(pc)}" : "";
-        if (_statusLabel != null) _statusLabel.Text = $"{name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   WASD / Sağ Tık / Tekerlek";
+        int mIdx = Mathf.Clamp((int)(_seasonPhase * 12f) % 12, 0, 11);
+        if (_statusLabel != null) _statusLabel.Text = $"{MonthsTr[mIdx]} 1792  •  {name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   Q/E: Mevsim";
         if (_infoCard != null)
         {
             if (active >= 2 && _names.TryGetValue(active, out var fullName))
@@ -1276,6 +1293,8 @@ public partial class Map3DPrototype : Node3D
             else if (k.Keycode == Key.Key4) SetMapMode(3);
             else if (k.Keycode == Key.Key5) SetMapMode(4);
             else if (k.Keycode == Key.Key6) SetMapMode(5);
+            else if (k.Keycode == Key.Q) { _seasonPhase = (_seasonPhase + 11f / 12f) % 1f; ApplySeason(); }
+            else if (k.Keycode == Key.E) { _seasonPhase = (_seasonPhase + 1f / 12f) % 1f; ApplySeason(); }
         }
         else if (e is InputEventMouseButton { Pressed: true } b)
         {
