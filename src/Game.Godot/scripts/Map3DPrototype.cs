@@ -43,6 +43,9 @@ public partial class Map3DPrototype : Node3D
     private Label _cardTitle = null!, _cardSub = null!, _cardMeta = null!;
     private Label _cardLore = null!;
     private readonly Dictionary<string, (string Tag, string Regime, int Tier, string Head, string Gov, string Note)> _countryMeta = new();
+    private Image _modeLutImg = null!;
+    private ImageTexture _modeLutTex = null!;
+    private readonly Dictionary<int, (bool Coastal, int NeighborCount)> _adjMeta = new();
     private Label _modeLabel = null!;
 
     private int _hoveredId = -1;
@@ -438,11 +441,55 @@ public partial class Map3DPrototype : Node3D
         _cam = new Camera3D { Fov = 35, Far = 3000 };
         AddChild(_cam);
 
+        LoadAdjacencyMeta();
+        InitModeLut();
         LoadCountryMeta();
         BuildHud();
         _targetFocus = Focus;
         _targetDistance = Distance;
         UpdateCamera();
+    }
+
+    private void LoadAdjacencyMeta()
+    {
+        string aPath = Dir + "adjacency.json";
+        if (!FileAccess.FileExists(aPath)) return;
+        using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(aPath));
+        if (!doc.RootElement.TryGetProperty("provinces", out var provs)) return;
+        foreach (var prop in provs.EnumerateObject())
+        {
+            if (!int.TryParse(prop.Name, out int pid)) continue;
+            bool coastal = prop.Value.TryGetProperty("coastal", out var cEl) && cEl.GetBoolean();
+            int nbCount = prop.Value.TryGetProperty("neighbors", out var nEl) ? nEl.GetArrayLength() : 0;
+            _adjMeta[pid] = (coastal, nbCount);
+        }
+    }
+
+    private void InitModeLut()
+    {
+        _modeLutImg = Image.CreateEmpty(4096, 1, false, Image.Format.Rgba8);
+        _modeLutTex = ImageTexture.CreateFromImage(_modeLutImg);
+        UpdateModeLut(_mapMode);
+        _land.SetShaderParameter("mode_lut", _modeLutTex);
+    }
+
+    private void UpdateModeLut(int mode)
+    {
+        if (_modeLutImg == null || _modeLutTex == null) return;
+        // 4096x1 = 16 KB RGBA8: mod degisimi sadece bu tabloyu gunceller (Bolum 4.5)
+        for (int pid = 2; pid < 4096; pid++)
+        {
+            Color col = new Color(0f, 0f, 0f, 0f);
+            if (mode == 5 && _adjMeta.TryGetValue(pid, out var am))
+            {
+                float t = Mathf.Clamp(am.NeighborCount / 8f, 0f, 1f);
+                col = am.Coastal
+                    ? new Color(0.18f, 0.56f - t * 0.14f, 0.62f, 0.84f)   // Kiyi vilayeti: deniz turkuazi
+                    : new Color(0.76f - t * 0.16f, 0.62f - t * 0.18f, 0.36f, 0.82f); // Ic bolge: sicak okre
+            }
+            _modeLutImg.SetPixel(pid, 0, col);
+        }
+        _modeLutTex.Update(_modeLutImg);
     }
 
     private void LoadCountryMeta()
@@ -513,7 +560,7 @@ public partial class Map3DPrototype : Node3D
 
         _modeLabel = new Label
         {
-            Text = "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım",
+            Text = "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
             HorizontalAlignment = HorizontalAlignment.Right
         };
         _modeLabel.AddThemeFontSizeOverride("font_size", 13);
@@ -1093,14 +1140,16 @@ public partial class Map3DPrototype : Node3D
     private void SetMapMode(int mode)
     {
         _mapMode = mode;
+        UpdateModeLut(mode);
         _land.SetShaderParameter("map_mode", mode);
         _modeLabel.Text = mode switch
         {
-            0 => "[1] ● Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım",
-            1 => "[1] Hibrit  [2] ● Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım",
-            2 => "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım",
-            3 => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] ● Ticaret  [5] Rakım",
-            _ => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] ● Rakım"
+            0 => "[1] ● Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
+            1 => "[1] Hibrit  [2] ● Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
+            2 => "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
+            3 => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] ● Ticaret  [5] Rakım  [6] Kıyı",
+            4 => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] ● Rakım  [6] Kıyı",
+            _ => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım  [6] ● Kıyı"
         };
     }
 
@@ -1132,7 +1181,8 @@ public partial class Map3DPrototype : Node3D
                 var parts = fullName.Split('•');
                 string cName = parts[0].Trim();
                 string pName = parts.Length > 1 ? parts[1].Trim() : "Vilayet";
-                string terr = _provCenters.TryGetValue(active, out var cpt) ? DescribeTerrain(cpt) : "Arazi verisi yok";
+                string adjInfo = _adjMeta.TryGetValue(active, out var am) ? $" • {(am.Coastal ? "Kıyı" : "İç Bölge")} ({am.NeighborCount} komşu)" : "";
+                string terr = (_provCenters.TryGetValue(active, out var cpt) ? DescribeTerrain(cpt) : "Arazi verisi yok") + adjInfo;
                 if (_countryMeta.TryGetValue(cName, out var meta))
                 {
                     _cardTitle.Text = $"{cName} [{meta.Tag}]" + (active == _selectedId ? "  • Seçili" : "");
@@ -1225,6 +1275,7 @@ public partial class Map3DPrototype : Node3D
             else if (k.Keycode == Key.Key3) SetMapMode(2);
             else if (k.Keycode == Key.Key4) SetMapMode(3);
             else if (k.Keycode == Key.Key5) SetMapMode(4);
+            else if (k.Keycode == Key.Key6) SetMapMode(5);
         }
         else if (e is InputEventMouseButton { Pressed: true } b)
         {

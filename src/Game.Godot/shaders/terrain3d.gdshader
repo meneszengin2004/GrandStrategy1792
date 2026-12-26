@@ -4,6 +4,7 @@ render_mode cull_disabled;
 // ID dokusu ASLA filtrelenmez ve mipmap almaz.
 uniform sampler2D ids_tex : filter_nearest, repeat_disable;
 uniform sampler2D lut_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D mode_lut : source_color, filter_nearest, repeat_disable; // 4096x1 = 16 KB (Bolum 4.5)
 uniform sampler2D rim_tex : filter_linear, repeat_disable;
 uniform sampler2D terrain_tex : filter_linear, repeat_disable;
 uniform sampler2D normal_tex : filter_linear_mipmap, repeat_disable;
@@ -18,7 +19,7 @@ uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
 uniform int hovered_id = -1;
 uniform int selected_id = -1;
-uniform int map_mode = 0; // 0=Siyasi Hibrit, 1=Fiziki, 2=Kagit Atlas, 3=Deniz Ticareti, 4=Rakim
+uniform int map_mode = 0; // 0=Hibrit, 1=Fiziki, 2=Atlas, 3=Ticaret, 4=Rakim, 5=Kiyi/Strateji (mode_lut)
 uniform float atlas_blend = 0.0;
 
 varying vec2 muv;
@@ -254,6 +255,13 @@ void fragment() {
 			vec3 calm = mix(vec3(0.76, 0.73, 0.66), pol, 0.16) * (0.94 * clamp(parch_luma * 1.12, 0.82, 1.04));
 			float edge_w = 1.0 - smoothstep(0.0, 0.18, rim_dist);
 			col = mix(calm, calm * vec3(0.68, 0.63, 0.56), edge_w * 0.38);
+		} else if (map_mode == 5) {
+			// 4.5 mode_lut: yalnizca 16 KB 4096x1 tablo okuma (Kiyi / Ic Bolge / Komsu sayisi)
+			vec4 mt = texelFetch(mode_lut, ivec2(clamp(id, 0, 4095), 0), 0);
+			vec3 base_m = mix(bio * 0.90, vec3(0.88, 0.85, 0.78), 0.35);
+			float edge_m = 1.0 - smoothstep(0.0, 0.16, rim_dist);
+			col = mix(base_m, mt.rgb, mt.a);
+			col = mix(col, col * vec3(0.62, 0.58, 0.52), edge_m * 0.38);
 		} else if (map_mode == 4) {
 			// Yukseklik / Rakim modu: gercek ETOPO 2022 hipsometrik renk skalasi
 			float e = terr.r;
