@@ -6,6 +6,7 @@ uniform sampler2D ids_tex : filter_nearest, repeat_disable;
 uniform sampler2D lut_tex : source_color, filter_nearest, repeat_disable;
 uniform sampler2D rim_tex : filter_linear, repeat_disable;
 uniform sampler2D terrain_tex : filter_linear, repeat_disable;
+uniform sampler2D normal_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D coast_tex : filter_linear, repeat_disable;
 uniform sampler2D bathy_tex : filter_linear, repeat_disable;
 uniform sampler2D parchment_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -80,11 +81,9 @@ void fragment() {
 		(hL - hR) / (2.0 * st.x) * n_str,
 		1.0,
 		(hD - hU) / (2.0 * st.y) * n_str));
-	// Kagit Atlas icin bagimsiz ETOPO 2022 kabartma normali (ovalar duz, daglar belirgin!)
-	vec3 n_rel = normalize(vec3(
-		(hL - hR) / (2.0 * st.x) * 2.35,
-		1.0,
-		(hD - hU) / (2.0 * st.y) * 2.35));
+	// On-hesaplanmis ETOPO/GEBCO normal haritasi (4.4 hatti: daha hizli ve keskin dag sirtlari!)
+	vec3 n_baked = texture(normal_tex, muv).rgb * 2.0 - 1.0;
+	vec3 n_rel = normalize(vec3(n_baked.x * 1.35, max(n_baked.y, 0.25), n_baked.z * 1.35));
 	float rel_slope = 1.0 - clamp(n_rel.y, 0.0, 1.0);
 
 	// Vadi icinde yumusak ortam golgelemesi (AO)

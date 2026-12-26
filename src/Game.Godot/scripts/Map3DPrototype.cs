@@ -324,6 +324,11 @@ public partial class Map3DPrototype : Node3D
         _land.SetShaderParameter("lut_tex", ImageTexture.CreateFromImage(lut));
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
+        var normImg = ResourceLoader.Exists(Dir + "terrain_normal.png")
+            ? Load(Dir + "terrain_normal.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
+        normImg.GenerateMipmaps();
+        _land.SetShaderParameter("normal_tex", ImageTexture.CreateFromImage(normImg));
         _land.SetShaderParameter("coast_tex", ImageTexture.CreateFromImage(_coast));
         var bathyImg = ResourceLoader.Exists(Dir + "bathy.png")
             ? Load(Dir + "bathy.png")
@@ -524,7 +529,7 @@ public partial class Map3DPrototype : Node3D
         {
             AnchorLeft = 1f,
             AnchorRight = 1f,
-            OffsetLeft = -346f,
+            OffsetLeft = -286f,
             OffsetRight = -16f,
             OffsetTop = 16f,
             Visible = false,
@@ -570,7 +575,7 @@ public partial class Map3DPrototype : Node3D
         _cardLore = new Label
         {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            CustomMinimumSize = new Vector2(308f, 0f),
+            CustomMinimumSize = new Vector2(248f, 0f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _cardLore.AddThemeFontSizeOverride("font_size", 11);
@@ -1011,15 +1016,15 @@ public partial class Map3DPrototype : Node3D
         foreach (var (city, _, wp, isCap, bg) in cities)
         {
             var ink = new Color(0.12f, 0.09f, 0.06f, 0.95f);
-            var halo = new Color(0.97f, 0.93f, 0.85f, 0.88f);
+            var halo = new Color(0.96f, 0.92f, 0.84f, 0.78f);
 
             var lbl3d = new Label3D
             {
                 Text = isCap ? $"★ {city}" : $"• {city}",
                 Font = isCap ? capFont : cityFont,
-                FontSize = isCap ? 40 : 30,
-                PixelSize = 0.022f,
-                OutlineSize = 3,
+                FontSize = isCap ? 36 : 28,
+                PixelSize = 0.019f,
+                OutlineSize = 2,
                 Modulate = ink,
                 OutlineModulate = halo,
                 Position = new Vector3(wp.X * S, HeightAt(wp) + 0.30f, (wp.Y + Top) * S),
