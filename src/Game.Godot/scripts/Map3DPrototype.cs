@@ -39,8 +39,8 @@ public partial class Map3DPrototype : Node3D
 
     private Camera3D _cam = null!;
     private Label _statusLabel = null!;
-    private PanelContainer _infoCard;
-    private Label _cardTitle, _cardSub, _cardMeta;
+    private PanelContainer _infoCard = null!;
+    private Label _cardTitle = null!, _cardSub = null!, _cardMeta = null!;
     private Label _modeLabel = null!;
 
     private int _hoveredId = -1;

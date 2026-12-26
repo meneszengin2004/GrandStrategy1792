@@ -80,6 +80,12 @@ void fragment() {
 		(hL - hR) / (2.0 * st.x) * n_str,
 		1.0,
 		(hD - hU) / (2.0 * st.y) * n_str));
+	// Kagit Atlas icin bagimsiz ETOPO 2022 kabartma normali (ovalar duz, daglar belirgin!)
+	vec3 n_rel = normalize(vec3(
+		(hL - hR) / (2.0 * st.x) * 2.35,
+		1.0,
+		(hD - hU) / (2.0 * st.y) * 2.35));
+	float rel_slope = 1.0 - clamp(n_rel.y, 0.0, 1.0);
 
 	// Vadi icinde yumusak ortam golgelemesi (AO)
 	float lap = ((hL + hR + hD + hU) * 0.25) - height_at(muv);
@@ -232,6 +238,17 @@ void fragment() {
 			col = pastel * clamp(parch_neutral, vec3(0.76), vec3(1.06));
 			col = mix(col, col * vec3(0.78, 0.72, 0.68), rim_wide * 0.24);
 			col = mix(col, col * vec3(0.60, 0.54, 0.50), rim_tight * 0.42);
+			// 1836 oyma dag kabartmasi: KB kartografik gunes + dik yamaclarda ince tarama (ovalar tertemiz kalir)
+			float mtn_mask = clamp(smoothstep(0.10, 0.36, terr.r) * 0.85 + smoothstep(0.03, 0.16, rel_slope) * 0.90, 0.0, 1.0);
+			vec3 sun_nw = normalize(vec3(-0.65, 0.62, -0.44));
+			float hill = dot(n_rel, sun_nw) - dot(vec3(0.0, 1.0, 0.0), sun_nw);
+			float shade_neg = clamp(-hill * 1.45, 0.0, 1.0) * mtn_mask;
+			float shade_pos = clamp(hill * 0.95, 0.0, 1.0) * mtn_mask;
+			float hach = (0.5 + 0.5 * sin(muv.x * 2600.0 - muv.y * 1900.0)) * smoothstep(0.04, 0.18, rel_slope) * mtn_mask;
+			col = mix(col, col * vec3(0.68, 0.63, 0.58), shade_neg * 0.56);
+			col = mix(col, vec3(0.96, 0.93, 0.87), shade_pos * 0.14);
+			col = mix(col, col * vec3(0.58, 0.53, 0.48), hach * 0.28);
+			col *= mix(1.0, valley_ao, 0.55 * mtn_mask);
 		} else {
 			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
 			float far = smoothstep(55.0, 300.0, cam_dist);
@@ -250,7 +267,8 @@ void fragment() {
 			col = mix(col, vec3(0.99, 0.94, 0.80), 0.12 + edge_hov * 0.34);
 		}
 
-		vec3 n_out = normalize(mix(n, vec3(0.0, 1.0, 0.0), atlas_blend));
+		float n_keep = mix(1.0, smoothstep(0.03, 0.18, rel_slope) * 0.42, atlas_blend);
+		vec3 n_out = normalize(mix(vec3(0.0, 1.0, 0.0), mix(n, n_rel, atlas_blend), n_keep));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n_out, 0.0)).xyz);
 		SPECULAR = 0.04;
 		ROUGHNESS = 0.92;
