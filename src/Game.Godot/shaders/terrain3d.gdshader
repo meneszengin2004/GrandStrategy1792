@@ -8,6 +8,7 @@ uniform sampler2D rim_tex : filter_linear, repeat_disable;
 uniform sampler2D terrain_tex : filter_linear, repeat_disable;
 uniform sampler2D coast_tex : filter_linear, repeat_disable;
 uniform sampler2D bathy_tex : filter_linear, repeat_disable;
+uniform sampler2D parchment_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec2 map_size = vec2(800.0, 528.0);
 uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
@@ -93,9 +94,13 @@ void fragment() {
 	bio = mix(bio, vec3(0.93, 0.94, 0.95), snow_mask);                                // parlak kar zirveleri
 	bio *= valley_ao;
 
-	// Yumusak pamuk-parsomen kagidi dokusu
-	float pnoise = paper_fbm(muv);
-	float grain = pnoise * 0.042;
+	// Gercek kesintisiz 2048x2048 parsomen dokusu (lif, cay lekesi, ince kat izi)
+	vec3 parch_a = texture(parchment_tex, muv * vec2(7.0, 4.6)).rgb;
+	vec3 parch_b = texture(parchment_tex, muv * vec2(17.5, 11.5) + vec2(0.37, 0.21)).rgb;
+	vec3 parch = mix(parch_a, parch_b, 0.36);
+	float parch_luma = dot(parch, vec3(0.299, 0.587, 0.114));
+	vec3 parch_norm = parch / max(parch_luma, 0.05);
+	float grain = (parch_luma - 0.80) * 0.16;
 	vec3 col = bio + grain;
 
 	if (id == 0) {
@@ -116,9 +121,10 @@ void fragment() {
 		vec3 slate_shore = vec3(0.45, 0.55, 0.58);
 		float h_hatch    = sin(muv.y * 2200.0) * 0.012;
 		float coast_ring = smoothstep(0.02, 0.32, coast_raw) * (0.55 + 0.45 * sin(coast_raw * 64.0));
-		vec3 paper_sea   = mix(khaki_sea, linen_sea, atlas_far * 0.78) + h_hatch;
-		paper_sea        = mix(paper_sea, slate_shore, coast_ring * (1.0 - atlas_far * 0.45) * 0.72);
-		paper_sea        = mix(paper_sea, paper_sea * 0.90, smoothstep(0.35, 0.95, depth) * 0.35);
+		vec3 sea_base    = mix(vec3(0.84, 0.80, 0.70), vec3(0.88, 0.89, 0.86), atlas_far * 0.65);
+		vec3 paper_sea   = parch * sea_base + h_hatch * 0.65;
+		paper_sea        = mix(paper_sea, parch * vec3(0.62, 0.74, 0.77), coast_ring * (1.0 - atlas_far * 0.35) * 0.78);
+		paper_sea        = mix(paper_sea, paper_sea * 0.90, smoothstep(0.35, 0.95, depth) * 0.28);
 
 		// Gercek NOAA ETOPO 2022 kita sahanligi, sirtlar ve cukurlar
 		vec3 ocean = mix(shelf_sea, mid_sea, smoothstep(0.06, 0.46, depth));
@@ -162,7 +168,7 @@ void fragment() {
 		if (map_mode == 1) {
 			col = bio + grain;
 		} else if (map_mode == 2) {
-			col = vec3(0.76, 0.71, 0.60) + grain * 1.20;
+			col = parch * 0.94;
 		} else {
 			col = mix(bio * 0.48 + uncol * 0.52, uncol, mix(0.42, 0.76, far)) + grain;
 		}
@@ -189,10 +195,11 @@ void fragment() {
 			col = mix(col, rim_tint, rim_sharp * 0.35);
 		} else if (map_mode == 2) {
 			// 1836 tasbaski: mat pastel guaj renk + yalnizca cok ince ic kenar golgesi (bulanik kirmizi leke YOK!)
-			vec3 pastel = mix(pol, vec3(0.84, 0.80, 0.70), 0.28);
-			float rim_tight = 1.0 - smoothstep(0.0, 0.14, rim_dist);
-			col = pastel + grain * 1.15;
-			col = mix(col, pol * vec3(0.62, 0.58, 0.55), rim_tight * 0.32);
+			// Suluboya carpma (multiply): gercek parsomen lifleri ve lekeleri ulke boyasinin icinden gorunur!
+			vec3 pastel = mix(pol, vec3(0.92, 0.89, 0.83), 0.22);
+			float rim_tight = 1.0 - smoothstep(0.0, 0.13, rim_dist);
+			col = pastel * (parch * 1.12);
+			col = mix(col, col * vec3(0.66, 0.60, 0.56), rim_tight * 0.36);
 		} else {
 			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
 			float far = smoothstep(55.0, 300.0, cam_dist);

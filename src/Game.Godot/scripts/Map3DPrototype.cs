@@ -323,6 +323,11 @@ public partial class Map3DPrototype : Node3D
             ? Load(Dir + "bathy.png")
             : Image.CreateEmpty(2, 2, false, Image.Format.L8);
         _land.SetShaderParameter("bathy_tex", ImageTexture.CreateFromImage(bathyImg));
+        var parchImg = ResourceLoader.Exists(Dir + "parchment_tile_2048.png")
+            ? Load(Dir + "parchment_tile_2048.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
+        parchImg.GenerateMipmaps();
+        _land.SetShaderParameter("parchment_tex", ImageTexture.CreateFromImage(parchImg));
         _land.SetShaderParameter("map_size", size);
         _land.SetShaderParameter("map_mode", _mapMode);
         _land.SetShaderParameter("atlas_blend", _atlasBlend);
