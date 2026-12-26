@@ -39,6 +39,8 @@ public partial class Map3DPrototype : Node3D
 
     private Camera3D _cam = null!;
     private Label _statusLabel = null!;
+    private PanelContainer _infoCard;
+    private Label _cardTitle, _cardSub, _cardMeta;
     private Label _modeLabel = null!;
 
     private int _hoveredId = -1;
@@ -328,16 +330,6 @@ public partial class Map3DPrototype : Node3D
             : Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
         parchImg.GenerateMipmaps();
         _land.SetShaderParameter("parchment_tex", ImageTexture.CreateFromImage(parchImg));
-        var lblImg = ResourceLoader.Exists(Dir + "labels_overlay.png")
-            ? Load(Dir + "labels_overlay.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
-        lblImg.GenerateMipmaps();
-        _land.SetShaderParameter("labels_tex", ImageTexture.CreateFromImage(lblImg));
-        var seaImg = ResourceLoader.Exists(Dir + "seas_overlay.png")
-            ? Load(Dir + "seas_overlay.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
-        seaImg.GenerateMipmaps();
-        _land.SetShaderParameter("seas_tex", ImageTexture.CreateFromImage(seaImg));
         var bdrImg = ResourceLoader.Exists(Dir + "borders_overlay.png")
             ? Load(Dir + "borders_overlay.png")
             : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
@@ -377,6 +369,7 @@ public partial class Map3DPrototype : Node3D
         // Kaba mavi nehir seritleri sinirlari ve etiketleri kestigi icin kapatildi
         // BuildRivers();
         BuildSeaLabels();
+        BuildAtlasFrame(size);
         BuildCityLabels(cityCapitals);
 
         var sun = new DirectionalLight3D
@@ -487,6 +480,59 @@ public partial class Map3DPrototype : Node3D
         row.AddChild(_modeLabel);
         panel.AddChild(row);
         ui.AddChild(panel);
+
+        // Faz 4: Victoria 3 esinli koyu yesil & pirinc cerceveli vilayet bilgi karti (sag ust)
+        _infoCard = new PanelContainer
+        {
+            AnchorLeft = 1f,
+            AnchorRight = 1f,
+            OffsetLeft = -286f,
+            OffsetRight = -16f,
+            OffsetTop = 16f,
+            Visible = false,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var cardStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(0.07f, 0.125f, 0.112f, 0.92f),
+            BorderColor = new Color(0.68f, 0.54f, 0.30f, 0.88f),
+            BorderWidthLeft = 2,
+            BorderWidthTop = 2,
+            BorderWidthRight = 2,
+            BorderWidthBottom = 2,
+            CornerRadiusTopLeft = 4,
+            CornerRadiusTopRight = 4,
+            CornerRadiusBottomLeft = 4,
+            CornerRadiusBottomRight = 4,
+            ContentMarginLeft = 14,
+            ContentMarginRight = 14,
+            ContentMarginTop = 10,
+            ContentMarginBottom = 10,
+            ShadowColor = new Color(0f, 0f, 0f, 0.45f),
+            ShadowSize = 6
+        };
+        _infoCard.AddThemeStyleboxOverride("panel", cardStyle);
+
+        var cardBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        cardBox.AddThemeConstantOverride("separation", 4);
+
+        _cardTitle = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _cardTitle.AddThemeFontSizeOverride("font_size", 16);
+        _cardTitle.AddThemeColorOverride("font_color", new Color("f0d494"));
+
+        _cardSub = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _cardSub.AddThemeFontSizeOverride("font_size", 13);
+        _cardSub.AddThemeColorOverride("font_color", new Color("f3ead6"));
+
+        _cardMeta = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _cardMeta.AddThemeFontSizeOverride("font_size", 12);
+        _cardMeta.AddThemeColorOverride("font_color", new Color("b8c4bd"));
+
+        cardBox.AddChild(_cardTitle);
+        cardBox.AddChild(_cardSub);
+        cardBox.AddChild(_cardMeta);
+        _infoCard.AddChild(cardBox);
+        ui.AddChild(_infoCard);
         AddChild(ui);
     }
 
@@ -852,6 +898,83 @@ public partial class Map3DPrototype : Node3D
         }
     }
 
+    private void BuildAtlasFrame(Vector2 size)
+    {
+        // Harita cevresinde koyu ceviz ahsap masa yuzeyi (boslukta kesilmez!)
+        var deskMat = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.14f, 0.095f, 0.068f),
+            Roughness = 0.88f,
+            MetallicSpecular = 0.12f
+        };
+        var deskMesh = new PlaneMesh
+        {
+            Size = new Vector2(size.X + 420f, size.Y + 420f),
+            CenterOffset = new Vector3(size.X * 0.5f, -0.55f, size.Y * 0.5f)
+        };
+        AddChild(new MeshInstance3D { Mesh = deskMesh, MaterialOverride = deskMat });
+
+        // Enlem / boylam derece sayilari (neatline kenarlari boyunca MSDF)
+        var degFont = new SystemFont
+        {
+            FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
+            FontWeight = 600,
+            MultichannelSignedDistanceField = true,
+            MsdfPixelRange = 12,
+            MsdfSize = 40,
+            GenerateMipmaps = true
+        };
+        var degInk = new Color(0.92f, 0.88f, 0.78f, 0.90f);
+
+        for (int lon = -160; lon <= 160; lon += 20)
+        {
+            float x = (lon + 180f) / 360f * size.X;
+            string txt = lon == 0 ? "0°" : (lon < 0 ? $"{-lon}°B" : $"{lon}°D");
+            foreach (float z in new[] { -6.5f, size.Y + 6.5f })
+            {
+                AddChild(new Label3D
+                {
+                    Text = txt,
+                    Font = degFont,
+                    FontSize = 36,
+                    PixelSize = 0.045f,
+                    OutlineSize = 0,
+                    Modulate = degInk,
+                    Position = new Vector3(x, 0.65f, z),
+                    RotationDegrees = new Vector3(-90f, 0f, 0f),
+                    DoubleSided = false,
+                    RenderPriority = 8
+                });
+            }
+        }
+
+        float myTop = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(78f)));
+        float myBot = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(-56f)));
+        for (int lat = -40; lat <= 70; lat += 20)
+        {
+            float my = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(lat)));
+            float wy = (myTop - my) / (myTop - myBot) * 5000f;
+            float z = (wy + Top) * S;
+            string txt = lat == 0 ? "0°" : (lat > 0 ? $"{lat}°K" : $"{-lat}°G");
+            foreach (float x in new[] { -9.5f, size.X + 9.5f })
+            {
+                AddChild(new Label3D
+                {
+                    Text = txt,
+                    Font = degFont,
+                    FontSize = 36,
+                    PixelSize = 0.045f,
+                    OutlineSize = 0,
+                    Modulate = degInk,
+                    Position = new Vector3(x, 0.65f, z),
+                    RotationDegrees = new Vector3(-90f, 0f, 0f),
+                    DoubleSided = false,
+                    RenderPriority = 8
+                });
+            }
+        }
+    }
+
     private void BuildCityLabels(List<(string City, string Country, Vector2 WorldPos, bool IsCap, Color Bg)> cities)
     {
         var cityFont = new SystemFont
@@ -983,7 +1106,24 @@ public partial class Map3DPrototype : Node3D
         string name = active >= 2 && _names.TryGetValue(active, out var n) ? n : "Açık Deniz / Sahipsiz Bölge";
         string tag = active == _selectedId && _selectedId >= 2 ? " [Seçili]" : "";
         string terrInfo = active >= 2 && _provCenters.TryGetValue(active, out var pc) ? $"   |   {DescribeTerrain(pc)}" : "";
-        _statusLabel.Text = $"{name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   WASD / Sağ Tık / Tekerlek";
+        if (_statusLabel != null) _statusLabel.Text = $"{name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   WASD / Sağ Tık / Tekerlek";
+        if (_infoCard != null)
+        {
+            if (active >= 2 && _names.TryGetValue(active, out var fullName))
+            {
+                var parts = fullName.Split('•');
+                _cardTitle.Text = parts[0].Trim() + (active == _selectedId ? "  [Seçili]" : "");
+                _cardSub.Text = parts.Length > 1 ? parts[1].Trim() : "Vilayet";
+                _cardMeta.Text = _provCenters.TryGetValue(active, out var cpt)
+                    ? DescribeTerrain(cpt)
+                    : "Arazi verisi yok";
+                _infoCard.Visible = true;
+            }
+            else
+            {
+                _infoCard.Visible = false;
+            }
+        }
     }
 
     public override void _Process(double delta)

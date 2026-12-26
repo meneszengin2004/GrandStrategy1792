@@ -9,8 +9,6 @@ uniform sampler2D terrain_tex : filter_linear, repeat_disable;
 uniform sampler2D coast_tex : filter_linear, repeat_disable;
 uniform sampler2D bathy_tex : filter_linear, repeat_disable;
 uniform sampler2D parchment_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D labels_tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D seas_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D borders_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D rivers_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D ocean_details_tex : source_color, filter_linear_mipmap, repeat_disable;
@@ -133,9 +131,12 @@ void fragment() {
 		vec3 paper_sea   = sea_mid * sea_grain + h_hatch * 0.35;
 		paper_sea        = mix(paper_sea, sea_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.30) * 0.72);
 		// Tasbaski 3'lu kiyi kontur / dalga halkalari + yumusak kiyi golgesi
-		float r1 = exp(-pow((coast_raw - 0.31) / 0.011, 2.0));
-		float r2 = exp(-pow((coast_raw - 0.23) / 0.012, 2.0));
-		float r3 = exp(-pow((coast_raw - 0.14) / 0.014, 2.0));
+		float d1 = (coast_raw - 0.31) / 0.011;
+		float d2 = (coast_raw - 0.23) / 0.012;
+		float d3 = (coast_raw - 0.14) / 0.014;
+		float r1 = exp(-(d1 * d1));
+		float r2 = exp(-(d2 * d2));
+		float r3 = exp(-(d3 * d3));
 		float ring_ink = clamp(r1 * 0.46 + r2 * 0.32 + r3 * 0.20, 0.0, 0.58);
 		paper_sea        = mix(paper_sea, vec3(0.24, 0.35, 0.42), ring_ink);
 		float shore_ao   = smoothstep(0.28, 0.36, coast_raw) * 0.18;
@@ -178,19 +179,31 @@ void fragment() {
 		SPECULAR = mix(0.48, 0.10, atlas_blend);
 		ROUGHNESS = mix(0.24, 0.72, atlas_blend);
 	} else if (id == 1) {
-		// Temizlenmis Avustralya / Sahra / Buyuk Ovalar: sicak antika parsomen
-		vec3 uncol = vec3(0.67, 0.59, 0.44) * valley_ao;
+		// Sahipsiz topraklar (Sahra, Arabistan, Buyuk Ovalar, Avustralya): ETOPO golge + kum noktalama + tarama
+		float elev = terr.r;
+		float stipple = vnoise(muv * vec2(1250.0, 820.0));
+		float dune_wave = sin((muv.x * 165.0 + muv.y * 85.0) + stipple * 3.8) * 0.5 + 0.5;
+		float diag_hatch = smoothstep(0.18, 0.42, elev) * (0.5 + 0.5 * sin((muv.x * 1800.0 + muv.y * 1200.0)));
+		vec3 desert_base = mix(vec3(0.76, 0.70, 0.56), vec3(0.68, 0.61, 0.47), dune_wave * 0.35 + (1.0 - valley_ao) * 0.65);
+		desert_base -= vec3(0.045, 0.040, 0.032) * smoothstep(0.62, 0.95, stipple);
+		desert_base = mix(desert_base, vec3(0.46, 0.40, 0.32), diag_hatch * 0.16);
+		vec3 uncol = desert_base * valley_ao;
 		float far = smoothstep(68.0, 330.0, cam_dist);
 		if (map_mode == 1) {
 			col = bio + grain;
 		} else if (map_mode == 2) {
-			col = mix(vec3(0.84, 0.80, 0.72), parch, 0.45);
+			vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.42) * 1.08;
+			col = desert_base * clamp(parch_neutral, vec3(0.78), vec3(1.06));
+			col = mix(col, col * vec3(0.84, 0.78, 0.70), (1.0 - valley_ao) * 0.48);
 		} else {
-			col = mix(bio * 0.48 + uncol * 0.52, uncol, mix(0.42, 0.76, far)) + grain;
+			col = mix(bio * 0.45 + uncol * 0.55, uncol, mix(0.42, 0.76, far)) + grain;
 		}
-		float rim = 1.0 - smoothstep(0.0, 0.90, texture(rim_tex, muv).r);
-		col = mix(col, uncol * 0.70, rim * 0.55);
-		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+		float rim_d = texture(rim_tex, muv).r;
+		float rim_w = 1.0 - smoothstep(0.0, 0.42, rim_d);
+		float rim_t = 1.0 - smoothstep(0.0, 0.12, rim_d);
+		col = mix(col, col * vec3(0.76, 0.70, 0.62), rim_w * 0.22 + rim_t * 0.32);
+		vec3 n_un = normalize(mix(n, vec3(0.0, 1.0, 0.0), atlas_blend * 0.85));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n_un, 0.0)).xyz);
 		SPECULAR = 0.04;
 		ROUGHNESS = 0.96;
 	} else {
@@ -226,12 +239,15 @@ void fragment() {
 			col = mix(col, rim_tint, rim * 0.62 + rim_sharp * 0.36);
 		}
 
-		// Fare uzerinde ve secili vilayet vurgulari (canli altin nabiz)
+		// Fare uzerinde ve secili vilayet vurgulari (Victoria 3 tarzi ic kenar pirinc parlamasi)
 		if (id == selected_id) {
-			float pulse = 0.5 + 0.5 * sin(TIME * 3.0);
-			col = mix(col, vec3(0.95, 0.78, 0.38), 0.30 + pulse * 0.10 + rim_sharp * 0.25);
+			float pulse = 0.5 + 0.5 * sin(TIME * 2.8);
+			float edge_glow = 1.0 - smoothstep(0.0, 0.22, rim_dist);
+			col = mix(col, vec3(0.95, 0.80, 0.44), 0.16 + pulse * 0.06);
+			col = mix(col, vec3(0.98, 0.86, 0.50), edge_glow * (0.48 + pulse * 0.14));
 		} else if (id == hovered_id) {
-			col = mix(col, vec3(0.99, 0.92, 0.74), 0.22 + rim_sharp * 0.18);
+			float edge_hov = 1.0 - smoothstep(0.0, 0.18, rim_dist);
+			col = mix(col, vec3(0.99, 0.94, 0.80), 0.12 + edge_hov * 0.34);
 		}
 
 		vec3 n_out = normalize(mix(n, vec3(0.0, 1.0, 0.0), atlas_blend));
@@ -254,6 +270,34 @@ void fragment() {
 	col = mix(col, bdr.rgb, bdr.a * mix(0.72, 0.86, atlas_blend));
 
 	// Tipografi artik her yakinlasmada jilet gibi keskin MSDF Label3D ile ciziliyor (bulanik raster PNG yok)
+
+	// Cift cizgili, 10° siyah/krem derece cetvelli 1836 atlas cercevesi (neatline)
+	vec2 edge_uv = min(muv, vec2(1.0) - muv) * vec2(1.0, 0.66);
+	float e_dist = min(edge_uv.x, edge_uv.y);
+	if (e_dist < 0.0115) {
+		// Enlem / boylam 10° bloklari
+		float lon_deg = muv.x * 360.0 - 180.0;
+		float my_top = 1.25 * log(tan(0.78539816 + 0.4 * radians(78.0)));
+		float my_bot = 1.25 * log(tan(0.78539816 + 0.4 * radians(-56.0)));
+		float y_world = muv.y * 5280.0 - 280.0;
+		float my_val = mix(my_top, my_bot, clamp(y_world / 5000.0, 0.0, 1.0));
+		float lat_deg = degrees((atan(exp(my_val * 0.8)) - 0.78539816) / 0.4);
+		bool is_horiz = edge_uv.y < edge_uv.x;
+		float deg_idx = floor((is_horiz ? lon_deg : lat_deg) / 10.0);
+		float checker = mod(abs(deg_idx), 2.0);
+		vec3 ivory = vec3(0.91, 0.87, 0.78);
+		vec3 ink_n = vec3(0.14, 0.11, 0.09);
+		vec3 bar_col = mix(ivory, ink_n, checker);
+		vec3 frame_col = ivory;
+		if (e_dist < 0.0022 || (e_dist > 0.0044 && e_dist < 0.0052) || (e_dist > 0.0094 && e_dist < 0.0106)) {
+			frame_col = ink_n;
+		} else if (e_dist >= 0.0052 && e_dist <= 0.0094) {
+			frame_col = bar_col;
+		} else if (e_dist >= 0.0022 && e_dist <= 0.0044) {
+			frame_col = vec3(0.82, 0.76, 0.65);
+		}
+		col = mix(col, frame_col, mix(0.65, 0.98, atlas_blend));
+	}
 
 	ALBEDO = col;
 }
