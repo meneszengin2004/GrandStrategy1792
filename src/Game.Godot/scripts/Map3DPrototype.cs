@@ -272,6 +272,10 @@ public partial class Map3DPrototype : Node3D
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
         _land.SetShaderParameter("coast_tex", ImageTexture.CreateFromImage(_coast));
+        var bathyImg = ResourceLoader.Exists(Dir + "bathy.png")
+            ? Load(Dir + "bathy.png")
+            : Image.CreateEmpty(2, 2, false, Image.Format.L8);
+        _land.SetShaderParameter("bathy_tex", ImageTexture.CreateFromImage(bathyImg));
         _land.SetShaderParameter("map_size", size);
         _land.SetShaderParameter("height_scale", HeightScale);
 
@@ -386,7 +390,7 @@ public partial class Map3DPrototype : Node3D
 
     private float HeightAt(Vector2 w)
     {
-        float coast = Mathf.SmoothStep(0.15f, 0.60f, Sample(_coast, w));
+        float coast = Mathf.SmoothStep(0.12f, 0.64f, Sample(_coast, w));
         if (_mapMode == 2) return Mathf.Lerp(0.0f, 0.45f, coast);
         return Mathf.Lerp(-0.18f, Sample(_terrain, w) * HeightScale + 0.30f, coast);
     }
@@ -437,7 +441,7 @@ public partial class Map3DPrototype : Node3D
 
             var pos = new Vector3[p.Count];
             for (int i = 0; i < p.Count; i++)
-                pos[i] = new Vector3(p[i].X * S, HeightAt(p[i]) + 0.12f + 0.025f * (2 - kind), (p[i].Y + Top) * S);
+                pos[i] = new Vector3(p[i].X * S, HeightAt(p[i]) + 0.11f + 0.025f * (2 - kind), (p[i].Y + Top) * S);
 
             for (int i = 0; i < p.Count - 1; i++)
             {
@@ -508,7 +512,7 @@ public partial class Map3DPrototype : Node3D
 
             var pos = new Vector3[p.Count];
             for (int i = 0; i < p.Count; i++)
-                pos[i] = new Vector3(p[i].X * S, HeightAt(p[i]) + 0.09f, (p[i].Y + Top) * S);
+                pos[i] = new Vector3(p[i].X * S, HeightAt(p[i]) + 0.085f, (p[i].Y + Top) * S);
 
             for (int i = 0; i < p.Count - 1; i++)
             {

@@ -7,6 +7,7 @@ uniform sampler2D lut_tex : source_color, filter_nearest, repeat_disable;
 uniform sampler2D rim_tex : filter_linear, repeat_disable;
 uniform sampler2D terrain_tex : filter_linear, repeat_disable;
 uniform sampler2D coast_tex : filter_linear, repeat_disable;
+uniform sampler2D bathy_tex : filter_linear, repeat_disable;
 uniform vec2 map_size = vec2(800.0, 528.0);
 uniform float height_scale = 3.6;
 uniform float cam_dist = 180.0;
@@ -20,7 +21,7 @@ int decode(vec4 c) { return int(c.r * 255.0 + 0.5) + int(c.g * 255.0 + 0.5) * 25
 
 float height_at(vec2 uv) {
 	float h = textureLod(terrain_tex, uv, 0.0).r * height_scale + 0.30;
-	float coast = smoothstep(0.10, 0.68, textureLod(coast_tex, uv, 0.0).r);
+	float coast = smoothstep(0.12, 0.64, textureLod(coast_tex, uv, 0.0).r);
 	return mix(-0.18, h, coast);
 }
 
@@ -49,9 +50,9 @@ float paper_fbm(vec2 uv) {
 
 void vertex() {
 	muv = VERTEX.xz / map_size;
-	float h = mix(height_at(muv), (height_at(muv + vec2(0.0007, 0.0)) + height_at(muv - vec2(0.0007, 0.0)) + height_at(muv + vec2(0.0, 0.0010)) + height_at(muv - vec2(0.0, 0.0010))) * 0.25, 0.55);
+	float h = height_at(muv);
 	// Kagit atlas modunda araziyi neredeyse duzlestir
-	float flat_h = mix(0.0, 0.42, smoothstep(0.14, 0.58, textureLod(coast_tex, muv, 0.0).r));
+	float flat_h = mix(0.0, 0.42, smoothstep(0.12, 0.64, textureLod(coast_tex, muv, 0.0).r));
 	VERTEX.y = (map_mode == 2) ? flat_h : h;
 }
 
@@ -83,8 +84,11 @@ void fragment() {
 	vec3 bio = vec3(0.24, 0.28, 0.14);                                                // ova
 	bio = mix(bio, vec3(0.09, 0.17, 0.08), smoothstep(0.18, 0.78, terr.b));           // orman
 	bio = mix(bio, vec3(0.58, 0.45, 0.26), smoothstep(0.26, 0.74, terr.g));           // col/bozkir
-	bio = mix(bio, vec3(0.30, 0.23, 0.16), smoothstep(0.40, 0.76, terr.r));           // dag/kayalik
-	bio = mix(bio, vec3(0.84, 0.82, 0.76), smoothstep(0.50, 0.84, terr.a));           // zirve/kar
+	float slope = 1.0 - clamp(n.y, 0.0, 1.0);
+	float rock_mask = clamp(smoothstep(0.30, 0.72, terr.r) * 0.75 + smoothstep(0.055, 0.24, slope) * 0.85, 0.0, 1.0);
+	vec3 rock_col = mix(vec3(0.34, 0.27, 0.20), vec3(0.44, 0.40, 0.35), smoothstep(0.12, 0.32, slope));
+	bio = mix(bio, rock_col, rock_mask);                                              // egime + yukseklige bagli kayalik
+	bio = mix(bio, vec3(0.86, 0.84, 0.79), smoothstep(0.46, 0.82, terr.a));           // zirve/kar
 	bio *= valley_ao;
 
 	// Yumusak pamuk-parsomen kagidi dokusu
@@ -98,14 +102,20 @@ void fragment() {
 		float foam_band = smoothstep(0.22, 0.28, coast_raw) * (1.0 - smoothstep(0.28, 0.34, coast_raw));
 		float hatch_band = smoothstep(0.06, 0.12, coast_raw) * (1.0 - smoothstep(0.12, 0.20, coast_raw));
 
-		vec3 deep_sea  = vec3(0.036, 0.084, 0.130);
-		vec3 mid_sea   = vec3(0.072, 0.148, 0.206);
-		vec3 shore_sea = vec3(0.175, 0.305, 0.355);
-		vec3 paper_sea = vec3(0.105, 0.165, 0.205);
+		float depth = texture(bathy_tex, muv).r;
+		vec3 abyss_sea = vec3(0.028, 0.068, 0.114);
+		vec3 deep_sea  = vec3(0.044, 0.098, 0.152);
+		vec3 mid_sea   = vec3(0.082, 0.174, 0.236);
+		vec3 shelf_sea = vec3(0.165, 0.308, 0.362);
+		vec3 paper_sea = vec3(0.108, 0.168, 0.208);
 
-		float lat_grad = 1.0 - abs(muv.y - 0.46) * 1.12;
-		vec3 ocean = mix(deep_sea, mid_sea, clamp(lat_grad, 0.0, 1.0) * 0.82);
-		ocean = mix(ocean, shore_sea, shallow * 0.86);
+		// Gercek NOAA ETOPO 2022 kita sahanligi, sirtlar ve cukurlar
+		vec3 ocean = mix(shelf_sea, mid_sea, smoothstep(0.08, 0.48, depth));
+		ocean = mix(ocean, deep_sea, smoothstep(0.42, 0.82, depth));
+		ocean = mix(ocean, abyss_sea, smoothstep(0.78, 1.00, depth) * 0.72);
+		// Kiyi siglik vurgusu (shore_sea)
+		vec3 shore_sea = vec3(0.195, 0.335, 0.382);
+		ocean = mix(ocean, shore_sea, shallow * 0.68);
 
 		// Cift kiyi cizgisi (eski atlas tarama efekti)
 		ocean = mix(ocean, shore_sea * 1.18, foam_band * 0.42);
