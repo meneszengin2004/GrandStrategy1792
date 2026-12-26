@@ -33,6 +33,8 @@ public partial class Map3DPrototype : Node3D
     private readonly Dictionary<int, string> _names = new();
     private readonly Dictionary<int, Color> _provColors = new();
     private readonly List<Label3D> _countryLabels = new();
+    private readonly List<Label3D> _seaLabels = new();
+    private readonly Dictionary<int, Vector2> _provCenters = new();
     private readonly List<(Label3D Lbl, bool IsCapital)> _cityLabels = new();
 
     private Camera3D _cam = null!;
@@ -259,7 +261,10 @@ public partial class Map3DPrototype : Node3D
                     float cx = p.GetProperty("capX").GetSingle();
                     float cy = p.GetProperty("capY").GetSingle();
                     if (cx > 1f && cy > 1f)
+                    {
                         cityCapitals.Add((cap, cname, new Vector2(cx, cy), isCap, col));
+                        _provCenters[id] = new Vector2(cx, cy);
+                    }
                 }
                 id++;
             }
@@ -297,11 +302,12 @@ public partial class Map3DPrototype : Node3D
 
         BuildBorders();
         BuildRivers();
+        BuildSeaLabels();
         BuildCityLabels(cityCapitals);
 
         var sun = new DirectionalLight3D
         {
-            LightEnergy = 1.38f,
+            LightEnergy = 0.90f,
             LightColor = new Color(1.0f, 0.95f, 0.86f),
             ShadowEnabled = true,
             ShadowBlur = 2.0f,
@@ -312,7 +318,7 @@ public partial class Map3DPrototype : Node3D
         sun.RotationDegrees = new Vector3(-40, -48, 0);
         AddChild(sun);
 
-        var fill = new DirectionalLight3D { LightEnergy = 0.28f, LightColor = new Color(0.72f, 0.82f, 0.96f) };
+        var fill = new DirectionalLight3D { LightEnergy = 0.16f, LightColor = new Color(0.72f, 0.82f, 0.96f) };
         fill.RotationDegrees = new Vector3(-55, 132, 0);
         AddChild(fill);
 
@@ -322,17 +328,17 @@ public partial class Map3DPrototype : Node3D
             BackgroundColor = new Color(0.036f, 0.084f, 0.130f),
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
             AmbientLightColor = new Color(0.74f, 0.80f, 0.89f),
-            AmbientLightEnergy = 0.52f,
+            AmbientLightEnergy = 0.34f,
             TonemapMode = Godot.Environment.ToneMapper.Aces,
-            TonemapExposure = 1.05f,
+            TonemapExposure = 0.90f,
             AdjustmentEnabled = true,
             AdjustmentBrightness = 1.02f,
-            AdjustmentContrast = 1.08f,
-            AdjustmentSaturation = 1.12f,
+            AdjustmentContrast = 1.12f,
+            AdjustmentSaturation = 1.18f,
             FogEnabled = true,
             FogLightColor = new Color(0.72f, 0.77f, 0.82f),
-            FogDensity = 0.00038f,
-            FogAerialPerspective = 0.35f,
+            FogDensity = 0.00014f,
+            FogAerialPerspective = 0.18f,
         };
         AddChild(new WorldEnvironment { Environment = env });
 
@@ -568,29 +574,89 @@ public partial class Map3DPrototype : Node3D
         AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _riverMat, ExtraCullMargin = 5 });
     }
 
-    private void BuildCountryLabels(JsonElement root)
+    private void BuildCountryLabels(JsonElement docRoot)
     {
-        if (!root.TryGetProperty("labels", out var labelsEl)) return;
-
         var serifFont = new SystemFont
         {
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
             FontWeight = 700,
             MultichannelSignedDistanceField = true,
-            MsdfPixelRange = 16,
-            MsdfSize = 48,
+            MsdfPixelRange = 14,
+            MsdfSize = 56,
             GenerateMipmaps = true
         };
 
-        foreach (var l in labelsEl.EnumerateArray())
-        {
-            bool major = l.GetProperty("major").GetBoolean();
-            if (!major) continue;
+        var curvedUsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        // 1) Kavisli ulke isimleri (labelSpines - Victoria 3 tarzi)
+        if (docRoot.TryGetProperty("labelSpines", out var spines))
+        {
+            foreach (var sp in spines.EnumerateArray())
+            {
+                string rawText = sp.GetProperty("text").GetString() ?? "";
+                if (string.IsNullOrWhiteSpace(rawText)) continue;
+                var pts = new List<Vector2>();
+                foreach (var p in sp.GetProperty("pts").EnumerateArray())
+                    pts.Add(new Vector2(p[0].GetSingle(), p[1].GetSingle()));
+                if (pts.Count < 2) continue;
+
+                var cum = new float[pts.Count];
+                for (int i = 1; i < pts.Count; i++)
+                    cum[i] = cum[i - 1] + pts[i].DistanceTo(pts[i - 1]);
+                float totalLen = cum[^1];
+                if (totalLen < 40f) continue;
+
+                string display = rawText.Replace("\n", " ").Trim();
+                int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 14, 44) : 22;
+                float usableLen = totalLen * 0.76f;
+                float startS = (totalLen - usableLen) * 0.5f;
+                float step = display.Length > 1 ? usableLen / (display.Length - 1) : 0f;
+
+                Vector2 midPt = SamplePolyline(pts, cum, totalLen * 0.5f, out _);
+                float baseY = MaxHeightNear(midPt, totalLen * 0.35f) + 0.46f;
+
+                for (int ci = 0; ci < display.Length; ci++)
+                {
+                    char ch = display[ci];
+                    if (ch == ' ') continue;
+                    float distS = display.Length > 1 ? startS + ci * step : totalLen * 0.5f;
+                    Vector2 pos = SamplePolyline(pts, cum, distS, out Vector2 tan);
+                    float yawDeg = Mathf.RadToDeg(Mathf.Atan2(-tan.Y, tan.X));
+                    if (yawDeg > 90f || yawDeg < -90f) yawDeg += 180f;
+
+                    var chLbl = new Label3D
+                    {
+                        Text = ch.ToString(),
+                        Font = serifFont,
+                        FontSize = sz * 3,
+                        PixelSize = 0.034f,
+                        OutlineSize = 3,
+                        Modulate = new Color(0.11f, 0.082f, 0.055f, 0.88f),
+                        OutlineModulate = new Color(0.94f, 0.89f, 0.78f, 0.44f),
+                        Position = new Vector3(pos.X * S, Mathf.Max(baseY, HeightAt(pos) + 0.42f), (pos.Y + Top) * S),
+                        RotationDegrees = new Vector3(-90f, yawDeg, 0f),
+                        DoubleSided = false,
+                        RenderPriority = 10,
+                        AlphaCut = Label3D.AlphaCutMode.Disabled,
+                        Billboard = BaseMaterial3D.BillboardModeEnum.Disabled
+                    };
+                    AddChild(chLbl);
+                    _countryLabels.Add(chLbl);
+                }
+                curvedUsed.Add(rawText);
+                curvedUsed.Add(display);
+            }
+        }
+
+        // 2) Spine'i olmayan ulkeler icin duz MSDF etiketler
+        if (!docRoot.TryGetProperty("labels", out var labels)) return;
+        foreach (var l in labels.EnumerateArray())
+        {
             string rawText = l.GetProperty("text").GetString() ?? "";
+            string normRaw = rawText.Replace("\n", " ").Trim();
+            if (curvedUsed.Contains(rawText) || curvedUsed.Contains(normRaw)) continue;
             float lx = l.GetProperty("x").GetSingle();
             float ly = l.GetProperty("y").GetSingle();
-            var worldPt = new Vector2(lx, ly);
 
             string display = rawText;
             float yaw = 0f;
@@ -604,9 +670,9 @@ public partial class Map3DPrototype : Node3D
                 ox = meta.OffX;
                 oy = meta.OffY;
             }
+            if (curvedUsed.Contains(display.Replace("\n", " ").Trim())) continue;
             var adjPt = new Vector2(lx + ox, ly + oy);
 
-            // Victoria 3 kagit harita: koyu sepya murekkep + ince acik parsomen hale (sticker konturu YOK!)
             var lbl3d = new Label3D
             {
                 Text = display,
@@ -626,6 +692,73 @@ public partial class Map3DPrototype : Node3D
             };
             AddChild(lbl3d);
             _countryLabels.Add(lbl3d);
+        }
+    }
+
+    private static Vector2 SamplePolyline(List<Vector2> pts, float[] cum, float dist, out Vector2 tangent)
+    {
+        dist = Mathf.Clamp(dist, 0f, cum[^1]);
+        for (int i = 1; i < pts.Count; i++)
+        {
+            if (dist <= cum[i] || i == pts.Count - 1)
+            {
+                float seg = Mathf.Max(0.0001f, cum[i] - cum[i - 1]);
+                float t = Mathf.Clamp((dist - cum[i - 1]) / seg, 0f, 1f);
+                tangent = (pts[i] - pts[i - 1]).Normalized();
+                return pts[i - 1].Lerp(pts[i], t);
+            }
+        }
+        tangent = Vector2.Right;
+        return pts[^1];
+    }
+
+    private void BuildSeaLabels()
+    {
+        var seaFont = new SystemFont
+        {
+            FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
+            FontWeight = 500,
+            FontItalic = true,
+            MultichannelSignedDistanceField = true,
+            MsdfPixelRange = 14,
+            MsdfSize = 52,
+            GenerateMipmaps = true
+        };
+
+        var seas = new (string Name, float X, float Y, int Size, float Yaw)[]
+        {
+            ("ATLAS OKYANUSU",  3180f, 2120f, 34,  10f),
+            ("BÜYÜK OKYANUS",    960f, 2680f, 36,  -8f),
+            ("HİNT OKYANUSU",   5750f, 3400f, 32,   6f),
+            ("AKDENİZ",         4340f, 1935f, 16,  -6f),
+            ("KARADENİZ",       4775f, 1625f, 12,   4f),
+            ("KUZEY DENİZİ",    4065f, 1135f, 12,  -4f),
+            ("BALTIK DENİZİ",   4410f, 1080f, 10,  28f),
+            ("KIZILDENİZ",      4865f, 2400f, 11, -60f),
+            ("BASRA KÖRFEZİ",   5145f, 2235f,  9, -28f),
+            ("ARAP DENİZİ",     5460f, 2560f, 18,   0f),
+            ("BENGAL KÖRFEZİ",  5980f, 2600f, 17,   0f),
+        };
+
+        foreach (var (name, x, y, sz, yaw) in seas)
+        {
+            var lbl = new Label3D
+            {
+                Text = name,
+                Font = seaFont,
+                FontSize = sz * 3,
+                PixelSize = 0.036f,
+                OutlineSize = 0,
+                Modulate = new Color(0.76f, 0.84f, 0.89f, 0.42f),
+                Position = new Vector3(x * S, 0.16f, (y + Top) * S),
+                RotationDegrees = new Vector3(-90f, yaw, 0f),
+                DoubleSided = false,
+                RenderPriority = 6,
+                AlphaCut = Label3D.AlphaCutMode.Disabled,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Disabled
+            };
+            AddChild(lbl);
+            _seaLabels.Add(lbl);
         }
     }
 
@@ -660,7 +793,7 @@ public partial class Map3DPrototype : Node3D
 
             var lbl3d = new Label3D
             {
-                Text = isCap ? $"★ {city.ToUpper(TrCulture)}" : city,
+                Text = isCap ? $"★ {city.ToUpper(TrCulture)}" : $"• {city}",
                 Font = isCap ? capFont : cityFont,
                 FontSize = isCap ? 44 : 34,
                 PixelSize = 0.022f,
@@ -707,9 +840,16 @@ public partial class Map3DPrototype : Node3D
         // Ulke isimleri koyu murekkep olarak kalir, cok yaklasinca nazikce soluklasir
         float cAlpha = Distance < 120f ? Mathf.Clamp((Distance - 52f) / 68f, 0.22f, 1.0f) : 1.0f;
         foreach (var l in _countryLabels)
-            l.Modulate = new Color(0.11f, 0.082f, 0.055f, 0.88f * cAlpha);
+        {
+            l.Modulate = new Color(0.085f, 0.060f, 0.038f, 0.92f * cAlpha);
+            l.OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.42f * cAlpha);
+        }
 
         // Sehir/vilayet isimleri yalnizca yeterince yaklasinca acilir (kalabalik olmaz!)
+        float seaAlpha = Mathf.Lerp(0.18f, 0.50f, Mathf.SmoothStep(85f, 380f, Distance));
+        foreach (var sl in _seaLabels)
+            sl.Modulate = new Color(0.76f, 0.84f, 0.89f, seaAlpha);
+
         bool showCaps = Distance < 185f;
         bool showCities = Distance < 102f;
         foreach (var (lbl, isCap) in _cityLabels)
@@ -730,12 +870,27 @@ public partial class Map3DPrototype : Node3D
         };
     }
 
+    private string DescribeTerrain(Vector2 w)
+    {
+        float x = Mathf.Clamp(w.X / WorldW * _terrain.GetWidth() - 0.5f, 0, _terrain.GetWidth() - 1.001f);
+        float y = Mathf.Clamp((w.Y + Top) / (WorldH + Top) * _terrain.GetHeight() - 0.5f, 0, _terrain.GetHeight() - 1.001f);
+        var tc = _terrain.GetPixel((int)x, (int)y);
+        int elevM = Mathf.RoundToInt(8850f * Mathf.Pow(Mathf.Clamp(tc.R, 0f, 1f), 1f / 0.78f));
+        string bio = tc.A > 0.45f ? "Zirve / Kar"
+                   : tc.R > 0.42f ? "Dağlık"
+                   : tc.G > 0.48f ? "Çöl / Bozkır"
+                   : tc.B > 0.45f ? "Orman"
+                   : "Ova";
+        return $"{bio} • {elevM:N0} m";
+    }
+
     private void UpdateStatusBar()
     {
         int active = _selectedId >= 2 ? _selectedId : _hoveredId;
         string name = active >= 2 && _names.TryGetValue(active, out var n) ? n : "Açık Deniz / Sahipsiz Bölge";
-        string tag = active == _selectedId && _selectedId >= 2 ? "  [Seçili]" : "";
-        _statusLabel.Text = $"{name}{tag}   |   Mesafe: {Distance:F0}   |   WASD / Sağ Tık / Tekerlek";
+        string tag = active == _selectedId && _selectedId >= 2 ? " [Seçili]" : "";
+        string terrInfo = active >= 2 && _provCenters.TryGetValue(active, out var pc) ? $"   |   {DescribeTerrain(pc)}" : "";
+        _statusLabel.Text = $"{name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   WASD / Sağ Tık / Tekerlek";
     }
 
     public override void _Process(double delta)

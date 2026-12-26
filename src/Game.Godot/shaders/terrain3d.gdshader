@@ -154,7 +154,7 @@ void fragment() {
 		if (map_mode == 1) {
 			col = bio + grain;
 		} else if (map_mode == 2) {
-			col = uncol * 1.05 + grain * 1.25;
+			col = uncol * 0.90 + grain * 1.25;
 		} else {
 			col = mix(bio * 0.48 + uncol * 0.52, uncol, mix(0.42, 0.76, far)) + grain;
 		}
@@ -167,7 +167,7 @@ void fragment() {
 		vec3 pol = texelFetch(lut_tex, ivec2(id % 256, id / 256), 0).rgb;
 		// Victoria 3 tasbaski/suluboya doygunluk ve kagit yumusatmasi
 		vec3 paper = vec3(0.79, 0.72, 0.59);
-		vec3 pol_soft = mix(pol, paper, 0.10);
+		vec3 pol_soft = mix(pol, paper, 0.06);
 		vec3 rim_tint = pol * vec3(0.56, 0.52, 0.50); // koyu ve zengin ic cerceve bandi
 
 		float rim_dist = texture(rim_tex, muv).r;
@@ -181,7 +181,7 @@ void fragment() {
 			col = mix(col, rim_tint, rim_sharp * 0.35);
 		} else if (map_mode == 2) {
 			// Kagit atlas modu: sicak duz litografi renk + keskin ic kenar golgesi
-			col = mix(pol_soft, paper, 0.08) + grain * 1.3;
+			col = mix(pol_soft, paper, 0.05) * 0.92 + grain * 1.2;
 			col = mix(col, rim_tint, rim * 0.58 + rim_sharp * 0.34);
 		} else {
 			// Victoria 3 Hibrit: uzakta net siyasi renk, yakinda kabartma + doku one cikar
