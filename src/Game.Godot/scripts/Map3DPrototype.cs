@@ -648,6 +648,85 @@ public partial class Map3DPrototype : Node3D
         AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _riverMat, ExtraCullMargin = 5 });
     }
 
+    private void SpawnCurvedLabel(
+        string text, List<Vector2> rawPts, SystemFont font, int fontSize, float pxSize,
+        Color ink, float usableRatio, bool isSea, float extraTracking = 0.0f)
+    {
+        if (rawPts.Count < 2 || string.IsNullOrWhiteSpace(text)) return;
+        var pts = new List<Vector2>(rawPts);
+        for (int it = 0; it < 2 && pts.Count >= 3; it++)
+        {
+            var nxt = new List<Vector2>(pts.Count * 2) { pts[0] };
+            for (int k = 0; k < pts.Count - 1; k++)
+            {
+                nxt.Add(pts[k] * 0.75f + pts[k + 1] * 0.25f);
+                nxt.Add(pts[k] * 0.25f + pts[k + 1] * 0.75f);
+            }
+            nxt.Add(pts[^1]);
+            pts = nxt;
+        }
+
+        var cum = new float[pts.Count];
+        for (int i = 1; i < pts.Count; i++)
+            cum[i] = cum[i - 1] + pts[i].DistanceTo(pts[i - 1]);
+        float totalLen = cum[^1];
+        if (totalLen < 24f) return;
+
+        string display = text.Replace("\n", " ").Trim();
+        var advances = new float[display.Length];
+        float textWorldLen = 0f;
+        for (int ci = 0; ci < display.Length; ci++)
+        {
+            float gw = font.GetStringSize(display[ci].ToString(), HorizontalAlignment.Left, -1, fontSize).X * pxSize / S;
+            if (display[ci] == ' ') gw *= 0.80f;
+            advances[ci] = Mathf.Max(gw, 1.5f);
+            textWorldLen += advances[ci];
+        }
+
+        float usableLen = totalLen * usableRatio;
+        float maxGap = fontSize * pxSize / S * (isSea ? 0.65f : 0.34f);
+        float autoGap = display.Length > 1 ? Mathf.Clamp((usableLen - textWorldLen) / (display.Length - 1), 0f, maxGap) : 0f;
+        float gap = Mathf.Max(autoGap, extraTracking * fontSize * pxSize / S);
+        float finalSpan = textWorldLen + gap * Mathf.Max(display.Length - 1, 0);
+        float fitScale = finalSpan > usableLen && finalSpan > 0.1f ? usableLen / finalSpan : 1.0f;
+        float cursor = (totalLen - finalSpan * fitScale) * 0.5f;
+
+        Vector2 midPt = SamplePolyline(pts, cum, totalLen * 0.5f, out _);
+        float baseY = isSea ? 0.22f : Mathf.Max(MaxHeightNear(midPt, totalLen * 0.26f), 0.15f) + 0.24f;
+
+        for (int ci = 0; ci < display.Length; ci++)
+        {
+            char ch = display[ci];
+            float adv = advances[ci] * fitScale;
+            float distS = cursor + adv * 0.5f;
+            cursor += adv + gap * fitScale;
+            if (ch == ' ') continue;
+
+            Vector2 pos = SamplePolyline(pts, cum, Mathf.Clamp(distS, 0f, totalLen), out Vector2 tan);
+            float yawDeg = Mathf.RadToDeg(Mathf.Atan2(-tan.Y, tan.X));
+            if (yawDeg > 90f || yawDeg < -90f) yawDeg += 180f;
+
+            var chLbl = new Label3D
+            {
+                Text = ch.ToString(),
+                Font = font,
+                FontSize = fontSize,
+                PixelSize = pxSize * fitScale,
+                OutlineSize = 0,
+                Modulate = ink,
+                Position = new Vector3(pos.X * S, isSea ? baseY : Mathf.Max(baseY, HeightAt(pos) + 0.18f), (pos.Y + Top) * S),
+                RotationDegrees = new Vector3(-90f, yawDeg, 0f),
+                DoubleSided = false,
+                RenderPriority = isSea ? 6 : 10,
+                AlphaCut = Label3D.AlphaCutMode.Disabled,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Disabled
+            };
+            AddChild(chLbl);
+            if (isSea) _seaLabels.Add(chLbl);
+            else _countryLabels.Add(chLbl);
+        }
+    }
+
     private void BuildCountryLabels(JsonElement docRoot)
     {
         var serifFont = new SystemFont
@@ -660,8 +739,9 @@ public partial class Map3DPrototype : Node3D
             GenerateMipmaps = true
         };
 
-        // Yalnizca temiz, cakismayan kavisli ulke/bolge etiketleri (333'luk mikro-devlet/anakronik spam YOK!)
+        var ink = new Color(0.11f, 0.085f, 0.060f, 0.90f);
         var skipSpines = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "RUMELİ", "SURİYE" };
+
         if (docRoot.TryGetProperty("labelSpines", out var spines))
         {
             foreach (var sp in spines.EnumerateArray())
@@ -672,119 +752,50 @@ public partial class Map3DPrototype : Node3D
                 var pts = new List<Vector2>();
                 foreach (var pt in sp.GetProperty("pts").EnumerateArray())
                     pts.Add(new Vector2(pt[0].GetSingle(), pt[1].GetSingle()));
-                if (pts.Count < 2) continue;
-                // Chaikin yumusatma (2 iterasyon): puruzsuz harita egrisi
-                for (int it = 0; it < 2 && pts.Count >= 3; it++)
+
+                // OSMANLI IMPARATORLUGU Anadolu icinde tasmadan otursun
+                if (rawText.Equals("OSMANLI İMPARATORLUĞU", StringComparison.OrdinalIgnoreCase))
                 {
-                    var nxt = new List<Vector2>(pts.Count * 2) { pts[0] };
-                    for (int k = 0; k < pts.Count - 1; k++)
-                    {
-                        nxt.Add(pts[k] * 0.75f + pts[k + 1] * 0.25f);
-                        nxt.Add(pts[k] * 0.25f + pts[k + 1] * 0.75f);
-                    }
-                    nxt.Add(pts[^1]);
-                    pts = nxt;
+                    pts = new List<Vector2> { new(4638f, 1824f), new(4765f, 1812f), new(4882f, 1848f) };
                 }
 
-                var cum = new float[pts.Count];
-                for (int i = 1; i < pts.Count; i++)
-                    cum[i] = cum[i - 1] + pts[i].DistanceTo(pts[i - 1]);
-                float totalLen = cum[^1];
-                if (totalLen < 42f) continue;
-
+                int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 10, 30) : 16;
                 string display = rawText.Replace("\n", " ").Trim();
-                int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 11, 36) : 18;
-                int fontSize = sz * 3;
-                float pxSize = 0.032f;
-
-                // Gercek glif genisligi (orantili kerning - I/i ile M/O esit araliga konmaz!)
-                var advances = new float[display.Length];
-                float textWorldLen = 0f;
-                for (int ci = 0; ci < display.Length; ci++)
-                {
-                    string gs = display[ci].ToString();
-                    float gw = serifFont.GetStringSize(gs, HorizontalAlignment.Left, -1, fontSize).X * pxSize / S;
-                    if (display[ci] == ' ') gw *= 0.85f;
-                    advances[ci] = Mathf.Max(gw, 1.8f);
-                    textWorldLen += advances[ci];
-                }
-                float usableLen = totalLen * 0.78f;
-                float extraGap = display.Length > 1 ? Mathf.Clamp((usableLen - textWorldLen) / (display.Length - 1), 0f, fontSize * pxSize / S * 0.42f) : 0f;
-                float finalSpan = textWorldLen + extraGap * Mathf.Max(display.Length - 1, 0);
-                float fitScale = finalSpan > usableLen && finalSpan > 0.1f ? usableLen / finalSpan : 1.0f;
-                float cursor = (totalLen - finalSpan * fitScale) * 0.5f;
-
-                Vector2 midPt = SamplePolyline(pts, cum, totalLen * 0.5f, out _);
-                float baseY = Mathf.Max(MaxHeightNear(midPt, totalLen * 0.28f), 0.15f) + 0.24f;
-
-                for (int ci = 0; ci < display.Length; ci++)
-                {
-                    char ch = display[ci];
-                    float adv = advances[ci] * fitScale;
-                    float distS = cursor + adv * 0.5f;
-                    cursor += adv + extraGap * fitScale;
-                    if (ch == ' ') continue;
-
-                    Vector2 pos = SamplePolyline(pts, cum, Mathf.Clamp(distS, 0f, totalLen), out Vector2 tan);
-                    float yawDeg = Mathf.RadToDeg(Mathf.Atan2(-tan.Y, tan.X));
-                    if (yawDeg > 90f || yawDeg < -90f) yawDeg += 180f;
-
-                    var chLbl = new Label3D
-                    {
-                        Text = ch.ToString(),
-                        Font = serifFont,
-                        FontSize = fontSize,
-                        PixelSize = pxSize * fitScale,
-                        OutlineSize = 0,
-                        Modulate = new Color(0.11f, 0.085f, 0.060f, 0.90f),
-                        Position = new Vector3(pos.X * S, Mathf.Max(baseY, HeightAt(pos) + 0.18f), (pos.Y + Top) * S),
-                        RotationDegrees = new Vector3(-90f, yawDeg, 0f),
-                        DoubleSided = false,
-                        RenderPriority = 10,
-                        AlphaCut = Label3D.AlphaCutMode.Disabled,
-                        Billboard = BaseMaterial3D.BillboardModeEnum.Disabled
-                    };
-                    AddChild(chLbl);
-                    _countryLabels.Add(chLbl);
-                }
+                float usableRatio = display.Length >= 14 ? 0.68f : 0.74f;
+                SpawnCurvedLabel(display, pts, serifFont, sz * 3, 0.030f, ink, usableRatio, isSea: false);
             }
         }
 
-        // Spine'i olmayan secili onemli Orta Asya / Kafkasya devletleri (cakisma olmayan koordinatlar)
-        var extras = new (string Text, float X, float Y, int Size)[]
+        // JSON'daki 27 spine'a ek 22 bolgesel/orta-olcekli kavisli devlet etiketi (toplam 49+)
+        var extraSpines = new (string Text, float X0, float Y0, float Xm, float Ym, float X1, float Y1, int Size)[]
         {
-            ("ÇERKEZYA",    4883f, 1605f,  7),
-            ("AZERBAYCAN",  5033f, 1754f,  7),
-            ("HİVE",        5295f, 1682f,  8),
-            ("BUHARA",      5462f, 1779f,  8),
-            ("HOKAND",      5577f, 1752f,  8),
-            ("KAZAK\nCÜZÜ", 5480f, 1465f, 11),
-            ("BURMA",       6126f, 2384f, 10),
-            ("HAYDARABAD",  5748f, 2555f,  8),
-            ("UMMAN",       5283f, 2383f,  8),
-            ("ETİYOPYA",    4836f, 2709f, 10),
+            ("ÇERKEZYA",    4840f, 1612f, 4888f, 1602f, 4938f, 1620f,  7),
+            ("AZERBAYCAN",  4980f, 1758f, 5032f, 1748f, 5088f, 1762f,  7),
+            ("HİVE",        5255f, 1686f, 5295f, 1678f, 5338f, 1688f,  8),
+            ("BUHARA",      5418f, 1786f, 5462f, 1776f, 5508f, 1786f,  7),
+            ("HOKAND",      5542f, 1742f, 5584f, 1732f, 5628f, 1742f,  7),
+            ("KAZAK CÜZÜ",  5380f, 1478f, 5495f, 1458f, 5610f, 1478f, 11),
+            ("AFGANİSTAN",  5345f, 2005f, 5410f, 1995f, 5475f, 2015f,  9),
+            ("BURMA",       6080f, 2340f, 6126f, 2384f, 6170f, 2430f,  9),
+            ("HAYDARABAD",  5695f, 2565f, 5748f, 2555f, 5805f, 2568f,  8),
+            ("SİYAM",       6205f, 2540f, 6245f, 2575f, 6285f, 2610f,  8),
+            ("VİETNAM",     6340f, 2430f, 6385f, 2540f, 6395f, 2645f,  8),
+            ("KORE",        6765f, 1840f, 6785f, 1885f, 6815f, 1925f,  7),
+            ("NEPAL",       5840f, 2110f, 5888f, 2120f, 5935f, 2138f,  7),
+            ("UMMAN",       5235f, 2388f, 5283f, 2376f, 5330f, 2394f,  8),
+            ("ETİYOPYA",    4785f, 2720f, 4842f, 2704f, 4900f, 2718f,  9),
+            ("TUNUS",       4195f, 1982f, 4226f, 1974f, 4258f, 1988f,  6),
+            ("NAPOLİ",      4288f, 1805f, 4318f, 1825f, 4352f, 1852f,  7),
+            ("İSVİÇRE",     4140f, 1602f, 4172f, 1596f, 4205f, 1604f,  6),
+            ("BAVYERA",     4210f, 1510f, 4242f, 1502f, 4276f, 1512f,  6),
+            ("SARDUNYA",    4155f, 1740f, 4175f, 1765f, 4188f, 1795f,  6),
+            ("YENİ GRANADA",2225f, 2790f, 2335f, 2770f, 2445f, 2810f, 11),
+            ("PERU",        2230f, 3240f, 2295f, 3320f, 2365f, 3395f, 11),
         };
-        foreach (var (txt, ex, ey, esz) in extras)
+        foreach (var (txt, x0, y0, xm, ym, x1, y1, esz) in extraSpines)
         {
-            var pt = new Vector2(ex, ey);
-            var lbl = new Label3D
-            {
-                Text = txt,
-                Font = serifFont,
-                FontSize = esz * 3,
-                PixelSize = 0.030f,
-                OutlineSize = 0,
-                Modulate = new Color(0.085f, 0.060f, 0.038f, 0.88f),
-                OutlineModulate = new Color(0.92f, 0.86f, 0.74f, 0.38f),
-                Position = new Vector3(pt.X * S, MaxHeightNear(pt, 90f) + 0.42f, (pt.Y + Top) * S),
-                RotationDegrees = new Vector3(-90f, 0f, 0f),
-                DoubleSided = false,
-                RenderPriority = 10,
-                AlphaCut = Label3D.AlphaCutMode.Disabled,
-                Billboard = BaseMaterial3D.BillboardModeEnum.Disabled
-            };
-            AddChild(lbl);
-            _countryLabels.Add(lbl);
+            var pts = new List<Vector2> { new(x0, y0), new(xm, ym), new(x1, y1) };
+            SpawnCurvedLabel(txt, pts, serifFont, esz * 3, 0.028f, ink, 0.78f, isSea: false);
         }
     }
 
@@ -813,45 +824,31 @@ public partial class Map3DPrototype : Node3D
             FontWeight = 500,
             FontItalic = true,
             MultichannelSignedDistanceField = true,
-            MsdfPixelRange = 14,
-            MsdfSize = 52,
+            MsdfPixelRange = 16,
+            MsdfSize = 60,
             GenerateMipmaps = true
         };
 
-        var seas = new (string Name, float X, float Y, int Size, float Yaw)[]
+        var seaInk = new Color(0.13f, 0.21f, 0.27f, 0.76f);
+        var seas = new (string Name, float X0, float Y0, float Xm, float Ym, float X1, float Y1, int Size)[]
         {
-            ("ATLAS OKYANUSU",  3180f, 2120f, 34,  10f),
-            ("BÜYÜK OKYANUS",    960f, 2680f, 36,  -8f),
-            ("HİNT OKYANUSU",   5750f, 3400f, 32,   6f),
-            ("AKDENİZ",         4340f, 1935f, 16,  -6f),
-            ("KARADENİZ",       4775f, 1625f, 12,   4f),
-            ("KUZEY DENİZİ",    4065f, 1135f, 12,  -4f),
-            ("BALTIK DENİZİ",   4410f, 1080f, 10,  28f),
-            ("KIZILDENİZ",      4865f, 2400f, 11, -60f),
-            ("BASRA KÖRFEZİ",   5145f, 2235f,  9, -28f),
-            ("ARAP DENİZİ",     5460f, 2560f, 18,   0f),
-            ("BENGAL KÖRFEZİ",  5980f, 2600f, 17,   0f),
+            ("ATLAS OKYANUSU",  2900f, 2210f, 3190f, 2110f, 3480f, 2060f, 32),
+            ("BÜYÜK OKYANUS",    660f, 2740f,  980f, 2670f, 1300f, 2620f, 34),
+            ("HİNT OKYANUSU",   5440f, 3360f, 5760f, 3410f, 6080f, 3350f, 30),
+            ("AKDENİZ",         4185f, 1958f, 4345f, 1938f, 4505f, 1958f, 15),
+            ("KARADENİZ",       4665f, 1682f, 4752f, 1664f, 4838f, 1680f, 11),
+            ("KUZEY DENİZİ",    4015f, 1190f, 4068f, 1152f, 4125f, 1125f, 11),
+            ("BALTIK DENİZİ",   4355f, 1142f, 4412f, 1085f, 4465f, 1032f,  9),
+            ("KIZILDENİZ",      4798f, 2285f, 4855f, 2395f, 4915f, 2500f, 10),
+            ("BASRA KÖRFEZİ",   5085f, 2180f, 5142f, 2226f, 5198f, 2265f,  8),
+            ("ARAP DENİZİ",     5320f, 2550f, 5460f, 2528f, 5600f, 2555f, 16),
+            ("BENGAL KÖRFEZİ",  5840f, 2580f, 5980f, 2555f, 6120f, 2582f, 16),
         };
 
-        foreach (var (name, x, y, sz, yaw) in seas)
+        foreach (var (name, x0, y0, xm, ym, x1, y1, sz) in seas)
         {
-            var lbl = new Label3D
-            {
-                Text = name,
-                Font = seaFont,
-                FontSize = sz * 3,
-                PixelSize = 0.036f,
-                OutlineSize = 0,
-                Modulate = new Color(0.14f, 0.21f, 0.26f, 0.72f),
-                Position = new Vector3(x * S, 0.16f, (y + Top) * S),
-                RotationDegrees = new Vector3(-90f, yaw, 0f),
-                DoubleSided = false,
-                RenderPriority = 6,
-                AlphaCut = Label3D.AlphaCutMode.Disabled,
-                Billboard = BaseMaterial3D.BillboardModeEnum.Disabled
-            };
-            AddChild(lbl);
-            _seaLabels.Add(lbl);
+            var pts = new List<Vector2> { new(x0, y0), new(xm, ym), new(x1, y1) };
+            SpawnCurvedLabel(name, pts, seaFont, sz * 3, 0.032f, seaInk, 0.86f, isSea: true, extraTracking: 0.14f);
         }
     }
 
