@@ -53,14 +53,21 @@ DROP_ANACHRONISTIC = {
     "Schaumburg-Lippe",
     "Lippe-Detmold",
     "Waldeck",
+    # 1792'de birlesik devlet olmayan / kabile / placeholder
+    "Madagascar",               # 1792'de sadece ic kesimde Merina Kralligi vardi
+    "Māori",                    # 1792'de birlesik devlet yoktu (kabile yapisi)
+    "Polynesians",              # genel etnik placeholder
 }
 
 # 1792 tarihi isim -> duzeltilmis gercek sahibi (country ID birlestirme)
 REMAP_TO_HISTORICAL = {
     "Hong Kong": "Qing Hanedanı",            # 1842'de Ingiltere'ye gecti, 1792'de Qing!
-    "Milano (Avusturya)": "Avusturya / Kutsal Roma",
-    "Lombardy": "Avusturya / Kutsal Roma",
-    "Avusturya Hollandası": "Avusturya / Kutsal Roma",
+    "Milano (Avusturya)": "Habsburg / Kutsal Roma",
+    "Lombardy": "Habsburg / Kutsal Roma",
+    "Avusturya Hollandası": "Habsburg / Kutsal Roma",
+    "Arakan": "Burma",                       # 1784-1785'te Burma tarafindan ilhak edildi
+    "Golconda": "Haydarabad Nizamlığı",      # 1687'de yikildi, 1792'de Haydarabad Nizami
+    "Malaya": "Malay Sultanlıkları",
     "Cyrenaica": "Osmanlı İmparatorluğu",
     "Kingdom of Ireland": "Büyük Britanya",
     "Kingdom of the Two Sicilies": "Napoli ve Sicilya Krallığı", # 1816 oncesi!
