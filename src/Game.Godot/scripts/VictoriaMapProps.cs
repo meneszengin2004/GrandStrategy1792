@@ -190,18 +190,18 @@ public partial class VictoriaMapProps : Node3D
                     {
                         pineXforms[regIdx].Add(xf);
                         pineColors[regIdx].Add(new Color(
-                            Mathf.Clamp(0.92f + hueShift * 0.14f, 0.76f, 1.08f),
-                            Mathf.Clamp(1.02f + hueShift * 0.12f, 0.86f, 1.14f),
-                            Mathf.Clamp(0.88f - hueShift * 0.08f, 0.74f, 1.04f)
+                            Mathf.Clamp(0.42f + hueShift * 0.10f, 0.32f, 0.54f),
+                            Mathf.Clamp(0.50f + hueShift * 0.10f, 0.40f, 0.62f),
+                            Mathf.Clamp(0.36f - hueShift * 0.06f, 0.28f, 0.46f)
                         ));
                     }
                     else
                     {
                         oakXforms[regIdx].Add(xf);
                         oakColors[regIdx].Add(new Color(
-                            Mathf.Clamp(0.98f + hueShift * 0.18f, 0.80f, 1.16f),
-                            Mathf.Clamp(1.05f + hueShift * 0.14f, 0.88f, 1.18f),
-                            Mathf.Clamp(0.84f - hueShift * 0.10f, 0.70f, 1.02f)
+                            Mathf.Clamp(0.48f + hueShift * 0.12f, 0.36f, 0.60f),
+                            Mathf.Clamp(0.56f + hueShift * 0.10f, 0.44f, 0.68f),
+                            Mathf.Clamp(0.38f - hueShift * 0.08f, 0.28f, 0.48f)
                         ));
                     }
                 }
@@ -353,6 +353,34 @@ public partial class VictoriaMapProps : Node3D
         var shipColors = new List<Color>(64);
         var placedShips = new List<Vector2>(64);
         const float MinShipSpacingSq = 24.0f * 24.0f;
+
+        // 1792 acik deniz gemi rotalari (0px kiyi tasmasi nedeniyle coastCand bos kaldiginda garantili yelkenli yerlesimi)
+        var openSeaShips = new (float Wx, float Wy)[]
+        {
+            (4720f, 1685f), (4810f, 1700f), // Karadeniz
+            (4552f, 1825f),                 // Ege
+            (4510f, 1985f), (4310f, 1965f), (4110f, 1915f), // Akdeniz
+            (3890f, 1380f), (4090f, 1185f), (4390f, 1105f), // Mans, Kuzey, Baltik
+            (3660f, 1795f), (3360f, 1885f), (2690f, 2320f), // Atlantik & Karayipler
+            (2040f, 2265f), (2550f, 1765f),                 // Meksika Korfezi & ABD dogusu
+            (4850f, 2375f), (5145f, 2235f),                 // Kizildeniz & Basra
+            (5410f, 2555f), (5735f, 2835f), (5950f, 2545f), // Hint Okyanusu
+            (6225f, 2905f), (6560f, 2450f), (7150f, 1960f), // Malakka, Guney Cin, Japonya
+        };
+        for (int s = 0; s < openSeaShips.Length; s++)
+        {
+            float sx = openSeaShips[s].Wx * WorldScale;
+            float sz = (openSeaShips[s].Wy + WorldTop) * WorldScale;
+            float su = Mathf.Clamp(sx / mapSize.X, 0.01f, 0.99f);
+            float sv = Mathf.Clamp(sz / mapSize.Y, 0.01f, 0.99f);
+            if (SampleBilinearR(coastImg, su, sv) > 0.24f) continue;
+            var pos2 = new Vector2(sx, sz);
+            placedShips.Add(pos2);
+            float rotY = (s * 2.13f) % (Mathf.Pi * 2f);
+            var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f)).Scaled(new Vector3(0.32f, 0.32f, 0.32f));
+            shipXforms.Add(new Transform3D(basis, new Vector3(sx, 0.14f, sz)));
+            shipColors.Add(new Color(0.95f, 0.93f, 0.88f));
+        }
 
         foreach (var kv in coastCand)
         {
