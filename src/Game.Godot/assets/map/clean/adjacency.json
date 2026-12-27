@@ -5,7 +5,7 @@
     5407
   ],
   "provinceCount": 312,
-  "coastalCount": 197,
+  "coastalCount": 198,
   "inlandSeaCount": 11,
   "edgeCount": 595,
   "straitCount": 13,
@@ -1375,27 +1375,27 @@
       "neighbors": [
         {
           "id": 767,
-          "borderPx": 733
-        },
-        {
-          "id": 73,
-          "borderPx": 431
+          "borderPx": 706
         },
         {
           "id": 765,
-          "borderPx": 367
+          "borderPx": 633
         },
         {
           "id": 766,
-          "borderPx": 303
+          "borderPx": 556
         },
         {
-          "id": 768,
-          "borderPx": 166
+          "id": 73,
+          "borderPx": 451
         },
         {
           "id": 74,
-          "borderPx": 28
+          "borderPx": 274
+        },
+        {
+          "id": 768,
+          "borderPx": 173
         }
       ]
     },
@@ -1409,19 +1409,19 @@
         },
         {
           "id": 68,
-          "borderPx": 431
+          "borderPx": 451
         },
         {
           "id": 74,
-          "borderPx": 360
-        },
-        {
-          "id": 767,
-          "borderPx": 229
+          "borderPx": 383
         },
         {
           "id": 768,
-          "borderPx": 138
+          "borderPx": 317
+        },
+        {
+          "id": 767,
+          "borderPx": 223
         }
       ]
     },
@@ -1431,11 +1431,7 @@
       "neighbors": [
         {
           "id": 768,
-          "borderPx": 796
-        },
-        {
-          "id": 766,
-          "borderPx": 581
+          "borderPx": 773
         },
         {
           "id": 66,
@@ -1447,15 +1443,19 @@
         },
         {
           "id": 73,
-          "borderPx": 360
+          "borderPx": 383
+        },
+        {
+          "id": 766,
+          "borderPx": 335
+        },
+        {
+          "id": 68,
+          "borderPx": 274
         },
         {
           "id": 759,
           "borderPx": 68
-        },
-        {
-          "id": 68,
-          "borderPx": 28
         }
       ]
     },
@@ -2289,7 +2289,7 @@
       "neighbors": [
         {
           "id": 769,
-          "borderPx": 297
+          "borderPx": 453
         },
         {
           "id": 750,
@@ -3532,7 +3532,7 @@
       "neighbors": [
         {
           "id": 770,
-          "borderPx": 874
+          "borderPx": 1451
         }
       ]
     },
@@ -5025,27 +5025,27 @@
       "neighbors": [
         {
           "id": 775,
-          "borderPx": 594
+          "borderPx": 547
         },
         {
           "id": 650,
-          "borderPx": 558
+          "borderPx": 507
         },
         {
           "id": 643,
           "borderPx": 437
         },
         {
+          "id": 773,
+          "borderPx": 233
+        },
+        {
           "id": 646,
           "borderPx": 205
         },
         {
-          "id": 773,
-          "borderPx": 182
-        },
-        {
           "id": 648,
-          "borderPx": 86
+          "borderPx": 133
         }
       ]
     },
@@ -5054,12 +5054,12 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 635,
-          "borderPx": 431
+          "id": 775,
+          "borderPx": 619
         },
         {
-          "id": 775,
-          "borderPx": 303
+          "id": 635,
+          "borderPx": 431
         },
         {
           "id": 634,
@@ -5070,12 +5070,12 @@
           "borderPx": 147
         },
         {
-          "id": 636,
-          "borderPx": 99
+          "id": 647,
+          "borderPx": 133
         },
         {
-          "id": 647,
-          "borderPx": 86
+          "id": 636,
+          "borderPx": 99
         },
         {
           "id": 638,
@@ -5111,19 +5111,19 @@
     },
     "650": {
       "name": "Rus İmparatorluğu - Batı Sibirya (Tobolsk)",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 651,
-          "borderPx": 578
-        },
-        {
-          "id": 647,
-          "borderPx": 558
+          "borderPx": 633
         },
         {
           "id": 773,
-          "borderPx": 409
+          "borderPx": 590
+        },
+        {
+          "id": 647,
+          "borderPx": 507
         },
         {
           "id": 745,
@@ -5132,10 +5132,6 @@
         {
           "id": 646,
           "borderPx": 85
-        },
-        {
-          "id": 772,
-          "borderPx": 48
         }
       ]
     },
@@ -5144,16 +5140,16 @@
       "coastal": false,
       "neighbors": [
         {
+          "id": 772,
+          "borderPx": 772
+        },
+        {
           "id": 652,
-          "borderPx": 770
+          "borderPx": 666
         },
         {
           "id": 650,
-          "borderPx": 578
-        },
-        {
-          "id": 772,
-          "borderPx": 539
+          "borderPx": 633
         },
         {
           "id": 745,
@@ -5162,6 +5158,10 @@
         {
           "id": 673,
           "borderPx": 350
+        },
+        {
+          "id": 773,
+          "borderPx": 8
         }
       ]
     },
@@ -5170,24 +5170,24 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 651,
-          "borderPx": 770
-        },
-        {
           "id": 774,
-          "borderPx": 604
+          "borderPx": 1010
         },
         {
           "id": 671,
-          "borderPx": 573
+          "borderPx": 717
         },
         {
-          "id": 653,
-          "borderPx": 181
+          "id": 651,
+          "borderPx": 666
         },
         {
           "id": 772,
-          "borderPx": 86
+          "borderPx": 190
+        },
+        {
+          "id": 653,
+          "borderPx": 97
         }
       ]
     },
@@ -5197,27 +5197,27 @@
       "neighbors": [
         {
           "id": 771,
-          "borderPx": 924
+          "borderPx": 1213
+        },
+        {
+          "id": 774,
+          "borderPx": 799
         },
         {
           "id": 772,
           "borderPx": 761
         },
         {
-          "id": 774,
-          "borderPx": 715
-        },
-        {
-          "id": 776,
-          "borderPx": 322
-        },
-        {
           "id": 671,
           "borderPx": 286
         },
         {
+          "id": 776,
+          "borderPx": 105
+        },
+        {
           "id": 652,
-          "borderPx": 181
+          "borderPx": 97
         }
       ]
     },
@@ -5382,7 +5382,7 @@
       "neighbors": [
         {
           "id": 776,
-          "borderPx": 470
+          "borderPx": 693
         },
         {
           "id": 674,
@@ -5394,7 +5394,7 @@
         },
         {
           "id": 671,
-          "borderPx": 208
+          "borderPx": 178
         }
       ]
     },
@@ -5627,20 +5627,20 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 774,
-          "borderPx": 713
-        },
-        {
           "id": 652,
-          "borderPx": 573
+          "borderPx": 717
         },
         {
-          "id": 673,
-          "borderPx": 535
+          "id": 774,
+          "borderPx": 569
         },
         {
           "id": 776,
-          "borderPx": 524
+          "borderPx": 554
+        },
+        {
+          "id": 673,
+          "borderPx": 481
         },
         {
           "id": 661,
@@ -5652,15 +5652,15 @@
         },
         {
           "id": 662,
-          "borderPx": 208
+          "borderPx": 178
+        },
+        {
+          "id": 777,
+          "borderPx": 137
         },
         {
           "id": 667,
           "borderPx": 124
-        },
-        {
-          "id": 777,
-          "borderPx": 83
         }
       ]
     },
@@ -5670,7 +5670,7 @@
       "neighbors": [
         {
           "id": 777,
-          "borderPx": 488
+          "borderPx": 461
         },
         {
           "id": 678,
@@ -5682,7 +5682,7 @@
         },
         {
           "id": 673,
-          "borderPx": 257
+          "borderPx": 284
         },
         {
           "id": 666,
@@ -5708,12 +5708,12 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 671,
-          "borderPx": 535
+          "id": 777,
+          "borderPx": 570
         },
         {
-          "id": 777,
-          "borderPx": 409
+          "id": 671,
+          "borderPx": 481
         },
         {
           "id": 651,
@@ -5721,7 +5721,7 @@
         },
         {
           "id": 672,
-          "borderPx": 257
+          "borderPx": 284
         },
         {
           "id": 746,
@@ -6449,12 +6449,12 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 766,
-          "borderPx": 442
+          "id": 68,
+          "borderPx": 633
         },
         {
-          "id": 68,
-          "borderPx": 367
+          "id": 766,
+          "borderPx": 419
         }
       ]
     },
@@ -6467,16 +6467,16 @@
           "borderPx": 591
         },
         {
-          "id": 74,
-          "borderPx": 581
+          "id": 68,
+          "borderPx": 556
         },
         {
           "id": 765,
-          "borderPx": 442
+          "borderPx": 419
         },
         {
-          "id": 68,
-          "borderPx": 303
+          "id": 74,
+          "borderPx": 335
         },
         {
           "id": 67,
@@ -6490,15 +6490,15 @@
       "neighbors": [
         {
           "id": 68,
-          "borderPx": 733
+          "borderPx": 706
         },
         {
           "id": 768,
-          "borderPx": 430
+          "borderPx": 693
         },
         {
           "id": 73,
-          "borderPx": 229
+          "borderPx": 223
         }
       ]
     },
@@ -6508,19 +6508,19 @@
       "neighbors": [
         {
           "id": 74,
-          "borderPx": 796
+          "borderPx": 773
         },
         {
           "id": 767,
-          "borderPx": 430
-        },
-        {
-          "id": 68,
-          "borderPx": 166
+          "borderPx": 693
         },
         {
           "id": 73,
-          "borderPx": 138
+          "borderPx": 317
+        },
+        {
+          "id": 68,
+          "borderPx": 173
         }
       ]
     },
@@ -6530,7 +6530,7 @@
       "neighbors": [
         {
           "id": 132,
-          "borderPx": 297
+          "borderPx": 453
         },
         {
           "id": 223,
@@ -6543,12 +6543,12 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 199,
-          "borderPx": 1298
+          "id": 210,
+          "borderPx": 1451
         },
         {
-          "id": 210,
-          "borderPx": 874
+          "id": 199,
+          "borderPx": 1298
         },
         {
           "id": 220,
@@ -6562,11 +6562,11 @@
       "neighbors": [
         {
           "id": 653,
-          "borderPx": 924
+          "borderPx": 1213
         },
         {
           "id": 776,
-          "borderPx": 167
+          "borderPx": 384
         }
       ]
     },
@@ -6575,24 +6575,20 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": 651,
+          "borderPx": 772
+        },
+        {
           "id": 653,
           "borderPx": 761
         },
         {
-          "id": 651,
-          "borderPx": 539
-        },
-        {
           "id": 773,
-          "borderPx": 530
+          "borderPx": 515
         },
         {
           "id": 652,
-          "borderPx": 86
-        },
-        {
-          "id": 650,
-          "borderPx": 48
+          "borderPx": 190
         }
       ]
     },
@@ -6601,20 +6597,24 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 772,
-          "borderPx": 530
+          "id": 650,
+          "borderPx": 590
         },
         {
-          "id": 650,
-          "borderPx": 409
+          "id": 772,
+          "borderPx": 515
         },
         {
           "id": 647,
-          "borderPx": 182
+          "borderPx": 233
         },
         {
           "id": 775,
           "borderPx": 115
+        },
+        {
+          "id": 651,
+          "borderPx": 8
         }
       ]
     },
@@ -6623,16 +6623,16 @@
       "coastal": false,
       "neighbors": [
         {
+          "id": 652,
+          "borderPx": 1010
+        },
+        {
           "id": 653,
-          "borderPx": 715
+          "borderPx": 799
         },
         {
           "id": 671,
-          "borderPx": 713
-        },
-        {
-          "id": 652,
-          "borderPx": 604
+          "borderPx": 569
         }
       ]
     },
@@ -6641,12 +6641,12 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 647,
-          "borderPx": 594
+          "id": 648,
+          "borderPx": 619
         },
         {
-          "id": 648,
-          "borderPx": 303
+          "id": 647,
+          "borderPx": 547
         },
         {
           "id": 773,
@@ -6659,20 +6659,20 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 671,
-          "borderPx": 524
-        },
-        {
           "id": 662,
-          "borderPx": 470
+          "borderPx": 693
         },
         {
-          "id": 653,
-          "borderPx": 322
+          "id": 671,
+          "borderPx": 554
         },
         {
           "id": 771,
-          "borderPx": 167
+          "borderPx": 384
+        },
+        {
+          "id": 653,
+          "borderPx": 105
         }
       ]
     },
@@ -6681,12 +6681,12 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 672,
-          "borderPx": 488
+          "id": 673,
+          "borderPx": 570
         },
         {
-          "id": 673,
-          "borderPx": 409
+          "id": 672,
+          "borderPx": 461
         },
         {
           "id": 666,
@@ -6698,7 +6698,7 @@
         },
         {
           "id": 671,
-          "borderPx": 83
+          "borderPx": 137
         }
       ]
     }
