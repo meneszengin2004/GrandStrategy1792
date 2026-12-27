@@ -79,7 +79,7 @@
   ],
   "provinces": {
     "2": {
-      "name": "Luxembourg - Luxembourg",
+      "name": "Luxembourg - Lüksemburg",
       "coastal": false,
       "neighbors": [
         {
@@ -1446,7 +1446,7 @@
       ]
     },
     "67": {
-      "name": "İngiliz Guyanası - Britanya Guyanası",
+      "name": "İngiliz Guyanası - İngiliz Guyanası",
       "coastal": true,
       "neighbors": [
         {
@@ -1900,7 +1900,7 @@
       ]
     },
     "97": {
-      "name": "Cezayir Dayılığı - Algiers",
+      "name": "Cezayir Dayılığı - Cezayir",
       "coastal": true,
       "neighbors": [
         {
@@ -1914,7 +1914,7 @@
       ]
     },
     "98": {
-      "name": "Tunus Beyliği - Tunus Eyaleti",
+      "name": "Tunus Beyliği - Tunus",
       "coastal": true,
       "neighbors": [
         {
@@ -1954,7 +1954,7 @@
       ]
     },
     "102": {
-      "name": "Umman İmamlığı - Oman",
+      "name": "Umman İmamlığı - Umman",
       "coastal": true,
       "neighbors": [
         {
@@ -1966,7 +1966,7 @@
       ]
     },
     "103": {
-      "name": "Nejd - Nejd",
+      "name": "Nejd - Necid (Diriye Emirliği)",
       "coastal": false,
       "neighbors": [
         {
@@ -2605,7 +2605,7 @@
       ]
     },
     "161": {
-      "name": "Arkat (Karnatik) Nevablığı - Carnatic",
+      "name": "Arkat (Karnatik) Nevablığı - Arkat",
       "coastal": true,
       "neighbors": [
         {
@@ -2665,7 +2665,7 @@
       ]
     },
     "164": {
-      "name": "Haydarabad Nizamlığı - Golconda",
+      "name": "Haydarabad Nizamlığı - Haydarabad",
       "coastal": false,
       "neighbors": [
         {

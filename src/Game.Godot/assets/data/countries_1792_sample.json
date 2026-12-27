@@ -182,6 +182,96 @@
         "title": "Naip"
       },
       "historicalNote": "Hindistan'ın en güçlü yerli gücü; Üçüncü Anglo-Mysore Savaşı sürerken Britanya ile denge siyaseti yürütüyor."
+    },
+    {
+      "tag": "DEN",
+      "name": "Danimarka-Norveç",
+      "tier": 2,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "VII. Christian",
+        "title": "Kral"
+      },
+      "headOfGovernment": {
+        "name": "Veliaht Prens Frederik / Bernstorff",
+        "title": "Naip"
+      },
+      "historicalNote": "Boğazlar ticareti ve tarafsızlık politikası sayesinde deniz geliri yüksek Kuzey krallığı."
+    },
+    {
+      "tag": "NED",
+      "name": "Birleşik Eyaletler (Hollanda)",
+      "tier": 2,
+      "regime": "Republic",
+      "headOfState": {
+        "name": "V. Willem",
+        "title": "Stadhouder"
+      },
+      "headOfGovernment": {
+        "name": "Laurens Pieter van de Spiegel",
+        "title": "Büyük Emekli"
+      },
+      "historicalNote": "Prusya müdahalesi sonrası Oranje yönetimi hâkim; Hint Adaları ticareti sürüyor."
+    },
+    {
+      "tag": "PRT",
+      "name": "Portekiz Krallığı",
+      "tier": 2,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "I. Maria",
+        "title": "Kraliçe"
+      },
+      "headOfGovernment": {
+        "name": "Veliaht Prens João",
+        "title": "Naip"
+      },
+      "historicalNote": "Brezilya altın ve şeker akışı ekonomiyi ayakta tutuyor; Britanya ile eski ittifak sürüyor."
+    },
+    {
+      "tag": "IRN",
+      "name": "İran",
+      "tier": 2,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "Ağa Muhammed Han Kaçar",
+        "title": "Han"
+      },
+      "headOfGovernment": {
+        "name": "Hacı İbrahim Han",
+        "title": "Sadrazam"
+      },
+      "historicalNote": "Kuzeyde Kaçarlar güçlenirken güneyde Şiraz (Fars) hâlâ Zend Hanedanı'nın elinde."
+    },
+    {
+      "tag": "TOK",
+      "name": "Tokugawa Japonya",
+      "tier": 2,
+      "regime": "FeudalShogunate",
+      "headOfState": {
+        "name": "Kōkaku",
+        "title": "İmparator"
+      },
+      "headOfGovernment": {
+        "name": "Tokugawa Ienari",
+        "title": "Şogun"
+      },
+      "historicalNote": "Sakoku (dışa kapalı düzen) yürürlükte; ticaret yalnızca Nagazaki üzerinden sınırlı."
+    },
+    {
+      "tag": "MYS",
+      "name": "Mysore",
+      "tier": 2,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "Tipu Sultan",
+        "title": "Sultan"
+      },
+      "headOfGovernment": {
+        "name": "Mir Sadık",
+        "title": "Divan"
+      },
+      "historicalNote": "Üçüncü Anglo-Mysore Savaşı (1790–1792) sürerken roket topçusu ve modern ordu direniyor."
     }
   ]
 }
