@@ -150,6 +150,28 @@ public partial class Map3DPrototype : Node3D
         ["Ateş Toprağı"] = new Color("7c8f99"),
         ["Sardinya Krallığı"] = new Color("567da6"),
         ["Malta Şövalyeleri"] = new Color("b03b3b"),
+        ["Venetia"] = new Color("c4a26a"),
+        ["Tuscany"] = new Color("b58a66"),
+        ["Parma"] = new Color("8e99ad"),
+        ["Modena"] = new Color("9682a6"),
+        ["Lucca"] = new Color("7ba08e"),
+        ["Massa"] = new Color("a38f73"),
+        ["Luxembourg"] = new Color("8ca3b0"),
+        ["Holstein"] = new Color("b57b70"),
+        ["Hamburg"] = new Color("b0665c"),
+        ["Bremen"] = new Color("a87464"),
+        ["Lübeck"] = new Color("8c9aa8"),
+        ["Brunswick"] = new Color("9e8b6a"),
+        ["Oldenburg"] = new Color("7c8f9e"),
+        ["Anhalt"] = new Color("7a9488"),
+        ["Hohenzollern"] = new Color("7c828c"),
+        ["Nejd"] = new Color("c2aa72"),
+        ["Brunei"] = new Color("b8a24a"),
+        ["Cochin China"] = new Color("9e6b5c"),
+        ["Arakan"] = new Color("7d9164"),
+        ["Kap Kolonisi"] = new Color("b88b62"),
+        ["Merina Krallığı"] = new Color("8a6a9c"),
+        ["Hausa Devletleri"] = new Color("b59b5c"),
         ["Haydarabad Nizamlığı"] = new Color("6f5b8e"),
         ["Malay Sultanlıkları"] = new Color("4d8a78"),
         ["Afganistan (Dürrani)"] = new Color("8a6a5e"),
@@ -594,6 +616,30 @@ public partial class Map3DPrototype : Node3D
         SetExtra(775, "Rus İmparatorluğu  •  Peçora & Komi", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 775));
         SetExtra(776, "Qing Hanedanı  •  Heilongjiang & Amur", GetProvinceColor("Qing Hanedanı", "#d1a838", 776));
         SetExtra(777, "Qing Hanedanı  •  Tarım & Hotan", GetProvinceColor("Qing Hanedanı", "#d1a838", 777));
+
+        // Eklenen/bolunen eyaletlerin arazi/tiklama merkezleri
+        _provCenters[756] = new Vector2(4590.8f, 1769.7f);
+        _provCenters[757] = new Vector2(4486.3f, 1631.0f);
+        _provCenters[758] = new Vector2(2385.7f, 4724.6f);
+        _provCenters[759] = new Vector2(2530.3f, 4270.5f);
+        _provCenters[760] = new Vector2(2478.5f, 4930.7f);
+        _provCenters[761] = new Vector2(4201.2f, 1769.7f);
+        _provCenters[762] = new Vector2(4201.2f, 1701.3f);
+        _provCenters[763] = new Vector2(4066.4f, 1799.0f);
+        _provCenters[764] = new Vector2(4321.3f, 1931.8f);
+        _provCenters[765] = new Vector2(2957.0f, 3266.7f);
+        _provCenters[766] = new Vector2(2692.4f, 3198.3f);
+        _provCenters[767] = new Vector2(2702.1f, 3824.3f);
+        _provCenters[768] = new Vector2(2527.3f, 3547.0f);
+        _provCenters[769] = new Vector2(1682.6f, 2152.5f);
+        _provCenters[770] = new Vector2(1767.6f, 1231.6f);
+        _provCenters[771] = new Vector2(7252.9f, 705.3f);
+        _provCenters[772] = new Vector2(6043.0f, 556.9f);
+        _provCenters[773] = new Vector2(5457.0f, 643.8f);
+        _provCenters[774] = new Vector2(6531.2f, 1245.3f);
+        _provCenters[775] = new Vector2(5179.7f, 663.3f);
+        _provCenters[776] = new Vector2(6839.8f, 1338.1f);
+        _provCenters[777] = new Vector2(6018.6f, 1813.6f);
     }
 
     private void InitModeLut()
