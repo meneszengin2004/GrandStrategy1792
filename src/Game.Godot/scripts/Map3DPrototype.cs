@@ -643,8 +643,8 @@ public partial class Map3DPrototype : Node3D
         SetExtra(778, "Bakü & Kuba Hanlığı  •  Bakü / Kuba", GetProvinceColor("Bakü & Kuba Hanlığı", "#4e789c", 778));
         SetExtra(779, "Karabağ Hanlığı  •  Karabağ (Şuşa)", GetProvinceColor("Karabağ Hanlığı", "#9e566e", 779));
         SetExtra(780, "Gence & Şeki Hanlığı  •  Gence / Şeki", GetProvinceColor("Gence & Şeki Hanlığı", "#c9a64c", 780));
-        SetExtra(783, "İmereti Krallığı  •  Kutaisi (Batı Gürcistan)", GetProvinceColor("İmereti Krallığı", "#b57e4f", 783));
-        SetExtra(784, "Kartli-Kaheti Krallığı  •  Tiflis (Doğu Gürcistan)", GetProvinceColor("Kartli-Kaheti Krallığı", "#7a5c8a", 784));
+        SetExtra(783, "İmereti Krallığı  •  Kutaisi (Batı Gürcistan)", GetProvinceColor("İmereti Krallığı", "#a85f3c", 783));
+        SetExtra(784, "Kartli-Kaheti Krallığı  •  Tiflis (Doğu Gürcistan)", GetProvinceColor("Kartli-Kaheti Krallığı", "#6b4f8c", 784));
         _provCenters[748] = new Vector2(5033.2f, 1730.6f);
         _provCenters[755] = new Vector2(4862.3f, 1593.9f);
         _provCenters[778] = new Vector2(5071.3f, 1770.7f);
