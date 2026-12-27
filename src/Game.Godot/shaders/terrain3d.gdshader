@@ -318,10 +318,10 @@ void fragment() {
         float r2 = 1.0 - smoothstep(0.0, iso_aa, abs(coast_raw - 0.255));
         float r3 = 1.0 - smoothstep(0.0, iso_aa, abs(coast_raw - 0.175));
         float r4 = 1.0 - smoothstep(0.0, iso_aa, abs(coast_raw - 0.100));
-        paper_sea = mix(paper_sea, vec3(0.08, 0.18, 0.26), clamp(r1 * 0.48 + r2 * 0.32 + r3 * 0.21 + r4 * 0.13, 0.0, 0.56) * iso_fade);
+        paper_sea = mix(paper_sea, vec3(0.08, 0.18, 0.26), clamp(r1 * 0.14 + r2 * 0.08 + r3 * 0.05 + r4 * 0.03, 0.0, 0.22) * iso_fade);
 
         float shore_ao = smoothstep(0.322, 0.366, coast_raw);
-        paper_sea = mix(paper_sea, vec3(0.08, 0.16, 0.22), shore_ao * 0.40);
+        paper_sea = mix(paper_sea, vec3(0.08, 0.16, 0.22), shore_ao * 0.22);
 
         vec3 ocean = paper_sea;
         vec3 wn = vec3(0.0, 1.0, 0.0);
@@ -546,7 +546,7 @@ void fragment() {
                 float hach = smoothstep(0.28, 0.85, h_freq) * smoothstep(0.036, 0.14, rel_slope) * mtn_mask * h_aa;
                 paper_col = mix(paper_col, paper_col * vec3(0.67, 0.60, 0.52), shade_neg * 0.58);
                 paper_col = mix(paper_col, vec3(0.99, 0.96, 0.89), shade_pos * 0.30);
-                paper_col = mix(paper_col, paper_col * vec3(0.48, 0.40, 0.32), hach * 0.42);
+                paper_col = mix(paper_col, paper_col * vec3(0.58, 0.50, 0.42), hach * 0.04);
             }
 
             if (map_mode == 1) {
