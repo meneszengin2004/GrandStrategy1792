@@ -360,6 +360,7 @@ public partial class Map3DPrototype : Node3D
 
         RegisterExtraProvinces(lut);
         _land.SetShaderParameter("lut_tex", ImageTexture.CreateFromImage(lut));
+        _land.SetShaderParameter("has_packed_rim", 1.0f);
         lut.Dispose();
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
