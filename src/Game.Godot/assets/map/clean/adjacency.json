@@ -7,7 +7,7 @@
   "provinceCount": 312,
   "coastalCount": 198,
   "inlandSeaCount": 11,
-  "edgeCount": 595,
+  "edgeCount": 594,
   "straitCount": 13,
   "straits": [
     {
@@ -1382,6 +1382,10 @@
           "borderPx": 633
         },
         {
+          "id": 74,
+          "borderPx": 622
+        },
+        {
           "id": 766,
           "borderPx": 556
         },
@@ -1390,12 +1394,8 @@
           "borderPx": 451
         },
         {
-          "id": 74,
-          "borderPx": 274
-        },
-        {
           "id": 768,
-          "borderPx": 173
+          "borderPx": 389
         }
       ]
     },
@@ -1404,11 +1404,11 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 759,
-          "borderPx": 509
+          "id": 68,
+          "borderPx": 451
         },
         {
-          "id": 68,
+          "id": 759,
           "borderPx": 451
         },
         {
@@ -1422,6 +1422,10 @@
         {
           "id": 767,
           "borderPx": 223
+        },
+        {
+          "id": 758,
+          "borderPx": 21
         }
       ]
     },
@@ -1430,8 +1434,12 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": 68,
+          "borderPx": 622
+        },
+        {
           "id": 768,
-          "borderPx": 773
+          "borderPx": 557
         },
         {
           "id": 66,
@@ -1439,7 +1447,7 @@
         },
         {
           "id": 758,
-          "borderPx": 410
+          "borderPx": 449
         },
         {
           "id": 73,
@@ -1450,12 +1458,8 @@
           "borderPx": 335
         },
         {
-          "id": 68,
-          "borderPx": 274
-        },
-        {
           "id": 759,
-          "borderPx": 68
+          "borderPx": 29
         }
       ]
     },
@@ -6376,15 +6380,15 @@
       "neighbors": [
         {
           "id": 759,
-          "borderPx": 631
+          "borderPx": 861
         },
         {
           "id": 74,
-          "borderPx": 410
+          "borderPx": 449
         },
         {
-          "id": 760,
-          "borderPx": 67
+          "id": 73,
+          "borderPx": 21
         }
       ]
     },
@@ -6394,35 +6398,22 @@
       "neighbors": [
         {
           "id": 758,
-          "borderPx": 631
+          "borderPx": 861
         },
         {
           "id": 73,
-          "borderPx": 509
+          "borderPx": 451
         },
         {
           "id": 74,
-          "borderPx": 68
-        },
-        {
-          "id": 760,
-          "borderPx": 9
+          "borderPx": 29
         }
       ]
     },
     "760": {
       "name": "Ateş Toprağı - Tierra del Fuego",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 758,
-          "borderPx": 67
-        },
-        {
-          "id": 759,
-          "borderPx": 9
-        }
-      ]
+      "neighbors": []
     },
     "761": {
       "name": "Sardinya Krallığı - Sardunya",
@@ -6507,20 +6498,20 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 74,
-          "borderPx": 773
-        },
-        {
           "id": 767,
           "borderPx": 693
         },
         {
-          "id": 73,
-          "borderPx": 317
+          "id": 74,
+          "borderPx": 557
         },
         {
           "id": 68,
-          "borderPx": 173
+          "borderPx": 389
+        },
+        {
+          "id": 73,
+          "borderPx": 317
         }
       ]
     },
