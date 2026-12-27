@@ -5,9 +5,9 @@
     5407
   ],
   "provinceCount": 306,
-  "coastalCount": 182,
+  "coastalCount": 206,
   "inlandSeaCount": 8,
-  "edgeCount": 591,
+  "edgeCount": 579,
   "straitCount": 13,
   "straits": [
     {
@@ -114,9 +114,7 @@
       "neighbors": [
         {
           "id": 15,
-          "borderPx": 58,
-          "strait": true,
-          "straitId": "bosporus"
+          "borderPx": 58
         },
         {
           "id": 4,
@@ -153,19 +151,8 @@
           "borderPx": 34
         },
         {
-          "id": 15,
-          "borderPx": 26,
-          "strait": true,
-          "straitId": "dardanelles"
-        },
-        {
-          "id": 16,
-          "borderPx": 6
-        },
-        {
           "id": 756,
-          "borderPx": 0,
-          "strait": true
+          "borderPx": 23
         }
       ]
     },
@@ -188,15 +175,6 @@
         {
           "id": 4,
           "borderPx": 34
-        },
-        {
-          "id": 756,
-          "borderPx": 0,
-          "strait": true
-        },
-        {
-          "id": 757,
-          "borderPx": 22
         }
       ]
     },
@@ -209,7 +187,7 @@
           "borderPx": 106
         },
         {
-          "id": 7,
+          "id": 757,
           "borderPx": 91
         },
         {
@@ -223,10 +201,6 @@
         {
           "id": 5,
           "borderPx": 69
-        },
-        {
-          "id": 757,
-          "borderPx": 30
         }
       ]
     },
@@ -235,36 +209,24 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 244,
-          "borderPx": 173
-        },
-        {
           "id": 8,
-          "borderPx": 120
-        },
-        {
-          "id": 6,
-          "borderPx": 91
+          "borderPx": 101
         },
         {
           "id": 246,
           "borderPx": 71
         },
         {
-          "id": 12,
-          "borderPx": 70
+          "id": 757,
+          "borderPx": 69
+        },
+        {
+          "id": 244,
+          "borderPx": 58
         },
         {
           "id": 243,
           "borderPx": 25
-        },
-        {
-          "id": 9,
-          "borderPx": 8
-        },
-        {
-          "id": 757,
-          "borderPx": 48
         }
       ]
     },
@@ -278,11 +240,15 @@
         },
         {
           "id": 7,
-          "borderPx": 120
+          "borderPx": 101
         },
         {
           "id": 9,
           "borderPx": 83
+        },
+        {
+          "id": 757,
+          "borderPx": 19
         }
       ]
     },
@@ -311,12 +277,8 @@
           "borderPx": 28
         },
         {
-          "id": 7,
-          "borderPx": 8
-        },
-        {
           "id": 757,
-          "borderPx": 18
+          "borderPx": 8
         }
       ]
     },
@@ -345,19 +307,6 @@
         {
           "id": 10,
           "borderPx": 51
-        },
-        {
-          "id": 16,
-          "borderPx": 17
-        },
-        {
-          "id": 14,
-          "borderPx": 12
-        },
-        {
-          "id": 756,
-          "borderPx": 0,
-          "strait": true
         }
       ]
     },
@@ -378,7 +327,7 @@
           "borderPx": 77
         },
         {
-          "id": 7,
+          "id": 757,
           "borderPx": 70
         },
         {
@@ -424,19 +373,6 @@
         {
           "id": 31,
           "borderPx": 19
-        },
-        {
-          "id": 16,
-          "borderPx": 16
-        },
-        {
-          "id": 11,
-          "borderPx": 12
-        },
-        {
-          "id": 756,
-          "borderPx": 0,
-          "strait": true
         }
       ]
     },
@@ -454,24 +390,15 @@
         },
         {
           "id": 3,
-          "borderPx": 58,
-          "strait": true,
-          "straitId": "bosporus"
+          "borderPx": 58
         },
         {
           "id": 19,
           "borderPx": 38
         },
         {
-          "id": 4,
-          "borderPx": 26,
-          "strait": true,
-          "straitId": "dardanelles"
-        },
-        {
           "id": 756,
-          "borderPx": 0,
-          "strait": true
+          "borderPx": 3
         }
       ]
     },
@@ -488,21 +415,8 @@
           "borderPx": 102
         },
         {
-          "id": 11,
-          "borderPx": 17
-        },
-        {
-          "id": 14,
-          "borderPx": 16
-        },
-        {
-          "id": 4,
-          "borderPx": 6
-        },
-        {
           "id": 756,
-          "borderPx": 0,
-          "strait": true
+          "borderPx": 3
         }
       ]
     },
@@ -1058,9 +972,7 @@
         },
         {
           "id": 45,
-          "borderPx": 44,
-          "strait": true,
-          "straitId": "north_channel"
+          "borderPx": 44
         }
       ]
     },
@@ -1090,27 +1002,14 @@
       "neighbors": [
         {
           "id": 42,
-          "borderPx": 44,
-          "strait": true,
-          "straitId": "north_channel"
-        },
-        {
-          "id": 197,
-          "borderPx": 18
+          "borderPx": 44
         }
       ]
     },
     "46": {
       "name": "Filipinler (İspanya) - Filipinler",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 763,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "balearic_sea"
-        }
-      ]
+      "neighbors": []
     },
     "47": {
       "name": "İspanya Krallığı - Kastilya (Madrid)",
@@ -1161,12 +1060,6 @@
         {
           "id": 51,
           "borderPx": 80
-        },
-        {
-          "id": 109,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "gibraltar"
         }
       ]
     },
@@ -1370,9 +1263,7 @@
       "neighbors": [
         {
           "id": 76,
-          "borderPx": 362,
-          "strait": true,
-          "straitId": "malacca"
+          "borderPx": 362
         },
         {
           "id": 682,
@@ -1447,7 +1338,7 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 68,
+          "id": 766,
           "borderPx": 591
         },
         {
@@ -1469,7 +1360,7 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 68,
+          "id": 766,
           "borderPx": 274
         },
         {
@@ -1483,28 +1374,28 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": 767,
+          "borderPx": 733
+        },
+        {
           "id": 73,
-          "borderPx": 1330
-        },
-        {
-          "id": 74,
-          "borderPx": 609
-        },
-        {
-          "id": 66,
-          "borderPx": 591
-        },
-        {
-          "id": 67,
-          "borderPx": 274
+          "borderPx": 431
         },
         {
           "id": 765,
-          "borderPx": 90
+          "borderPx": 367
         },
         {
           "id": 766,
-          "borderPx": 70
+          "borderPx": 303
+        },
+        {
+          "id": 768,
+          "borderPx": 166
+        },
+        {
+          "id": 74,
+          "borderPx": 28
         }
       ]
     },
@@ -1513,28 +1404,24 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": 759,
+          "borderPx": 509
+        },
+        {
           "id": 68,
-          "borderPx": 1330
+          "borderPx": 431
         },
         {
           "id": 74,
-          "borderPx": 1156
-        },
-        {
-          "id": 758,
-          "borderPx": 120
-        },
-        {
-          "id": 759,
-          "borderPx": 95
+          "borderPx": 360
         },
         {
           "id": 767,
-          "borderPx": 85
+          "borderPx": 229
         },
         {
           "id": 768,
-          "borderPx": 60
+          "borderPx": 138
         }
       ]
     },
@@ -1543,12 +1430,12 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 73,
-          "borderPx": 1156
+          "id": 768,
+          "borderPx": 796
         },
         {
-          "id": 68,
-          "borderPx": 609
+          "id": 766,
+          "borderPx": 581
         },
         {
           "id": 66,
@@ -1556,11 +1443,19 @@
         },
         {
           "id": 758,
-          "borderPx": 40
+          "borderPx": 410
         },
         {
-          "id": 768,
-          "borderPx": 65
+          "id": 73,
+          "borderPx": 360
+        },
+        {
+          "id": 759,
+          "borderPx": 68
+        },
+        {
+          "id": 68,
+          "borderPx": 28
         }
       ]
     },
@@ -1580,9 +1475,7 @@
       "neighbors": [
         {
           "id": 60,
-          "borderPx": 362,
-          "strait": true,
-          "straitId": "malacca"
+          "borderPx": 362
         }
       ]
     },
@@ -1593,12 +1486,6 @@
         {
           "id": 113,
           "borderPx": 112
-        },
-        {
-          "id": 764,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "malta_channel"
         }
       ]
     },
@@ -1985,34 +1872,17 @@
     "100": {
       "name": "Trablusgarp Beyliği - Trablusgarp",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 101,
-          "borderPx": 24
-        }
-      ]
+      "neighbors": []
     },
     "101": {
       "name": "Osmanlı İmparatorluğu (Barka) - Barka (Bingazi) Sancağı",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 100,
-          "borderPx": 24
-        }
-      ]
+      "neighbors": []
     },
     "102": {
       "name": "Umman İmamlığı - Umman",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 181,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "hormuz"
-        }
-      ]
+      "neighbors": []
     },
     "103": {
       "name": "Nejd - Necid (Diriye Emirliği)",
@@ -2031,14 +1901,7 @@
     "104": {
       "name": "Yemen Zeydi İmamlığı - Yemen",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 168,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "bab_el_mandeb"
-        }
-      ]
+      "neighbors": []
     },
     "105": {
       "name": "Cochin China - Cochin China",
@@ -2115,12 +1978,6 @@
         {
           "id": 107,
           "borderPx": 68
-        },
-        {
-          "id": 48,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "gibraltar"
         }
       ]
     },
@@ -2307,6 +2164,10 @@
         {
           "id": 191,
           "borderPx": 35
+        },
+        {
+          "id": 159,
+          "borderPx": 1
         }
       ]
     },
@@ -2418,7 +2279,7 @@
       "neighbors": [
         {
           "id": 199,
-          "borderPx": 28
+          "borderPx": 37
         }
       ]
     },
@@ -2427,20 +2288,16 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 750,
-          "borderPx": 235
+          "id": 769,
+          "borderPx": 297
         },
         {
-          "id": 223,
-          "borderPx": 120
+          "id": 750,
+          "borderPx": 236
         },
         {
           "id": 66,
           "borderPx": 71
-        },
-        {
-          "id": 769,
-          "borderPx": 95
         }
       ]
     },
@@ -2644,6 +2501,10 @@
         {
           "id": 158,
           "borderPx": 10
+        },
+        {
+          "id": 120,
+          "borderPx": 1
         }
       ]
     },
@@ -2684,12 +2545,6 @@
         {
           "id": 154,
           "borderPx": 35
-        },
-        {
-          "id": 213,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "palk"
         }
       ]
     },
@@ -2782,12 +2637,6 @@
         {
           "id": 32,
           "borderPx": 44
-        },
-        {
-          "id": 104,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "bab_el_mandeb"
         }
       ]
     },
@@ -3001,7 +2850,7 @@
     },
     "176": {
       "name": "İran - Tahran / Rey",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 178,
@@ -3028,7 +2877,7 @@
     },
     "177": {
       "name": "İran - Azerbaycan (Tebriz)",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 176,
@@ -3150,12 +2999,6 @@
         {
           "id": 675,
           "borderPx": 103
-        },
-        {
-          "id": 102,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "hormuz"
         }
       ]
     },
@@ -3191,7 +3034,7 @@
     },
     "183": {
       "name": "Hive Hanlığı - Hive (Harezm)",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 739,
@@ -3597,12 +3440,7 @@
     "197": {
       "name": "Büyük Britanya (İrlanda) - İrlanda Krallığı",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 45,
-          "borderPx": 18
-        }
-      ]
+      "neighbors": []
     },
     "198": {
       "name": "İspanya Krallığı - Guanches",
@@ -3614,7 +3452,7 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 210,
+          "id": 770,
           "borderPx": 1298
         },
         {
@@ -3627,7 +3465,7 @@
         },
         {
           "id": 131,
-          "borderPx": 28
+          "borderPx": 37
         },
         {
           "id": 215,
@@ -3657,7 +3495,12 @@
     "202": {
       "name": "Hollanda Antilleri - Netherlands Antilles",
       "coastal": true,
-      "neighbors": []
+      "neighbors": [
+        {
+          "id": 750,
+          "borderPx": 1
+        }
+      ]
     },
     "203": {
       "name": "Saint Martin - Saint Martin",
@@ -3688,16 +3531,8 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 199,
-          "borderPx": 1298
-        },
-        {
-          "id": 220,
-          "borderPx": 242
-        },
-        {
           "id": 770,
-          "borderPx": 120
+          "borderPx": 874
         }
       ]
     },
@@ -3718,12 +3553,6 @@
         {
           "id": 160,
           "borderPx": 216
-        },
-        {
-          "id": 161,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "palk"
         }
       ]
     },
@@ -3852,7 +3681,7 @@
           "borderPx": 750
         },
         {
-          "id": 210,
+          "id": 770,
           "borderPx": 242
         },
         {
@@ -3943,10 +3772,10 @@
         },
         {
           "id": 734,
-          "borderPx": 188
+          "borderPx": 195
         },
         {
-          "id": 132,
+          "id": 769,
           "borderPx": 120
         }
       ]
@@ -4500,10 +4329,6 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 7,
-          "borderPx": 173
-        },
-        {
           "id": 243,
           "borderPx": 170
         },
@@ -4516,8 +4341,16 @@
           "borderPx": 121
         },
         {
+          "id": 757,
+          "borderPx": 115
+        },
+        {
           "id": 12,
           "borderPx": 77
+        },
+        {
+          "id": 7,
+          "borderPx": 58
         }
       ]
     },
@@ -4784,12 +4617,6 @@
         {
           "id": 173,
           "borderPx": 27
-        },
-        {
-          "id": 655,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "oresund"
         }
       ]
     },
@@ -4986,12 +4813,6 @@
         {
           "id": 640,
           "borderPx": 49
-        },
-        {
-          "id": 755,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "kerch"
         }
       ]
     },
@@ -5127,7 +4948,7 @@
     },
     "645": {
       "name": "Rus İmparatorluğu - Astrahan",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 748,
@@ -5355,6 +5176,10 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": 771,
+          "borderPx": 924
+        },
+        {
           "id": 652,
           "borderPx": 896
         },
@@ -5364,15 +5189,11 @@
         },
         {
           "id": 662,
-          "borderPx": 489
+          "borderPx": 322
         },
         {
           "id": 671,
           "borderPx": 286
-        },
-        {
-          "id": 771,
-          "borderPx": 140
         }
       ]
     },
@@ -5401,20 +5222,7 @@
     "655": {
       "name": "Danimarka-Norveç - Zeland (Kopenhag)",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 631,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "oresund"
-        },
-        {
-          "id": 656,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "great_belt"
-        }
-      ]
+      "neighbors": []
     },
     "656": {
       "name": "Danimarka-Norveç - Yutland",
@@ -5431,12 +5239,6 @@
         {
           "id": 658,
           "borderPx": 17
-        },
-        {
-          "id": 655,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "great_belt"
         }
       ]
     },
@@ -5559,16 +5361,20 @@
           "borderPx": 732
         },
         {
-          "id": 653,
-          "borderPx": 489
-        },
-        {
           "id": 674,
           "borderPx": 331
         },
         {
+          "id": 653,
+          "borderPx": 322
+        },
+        {
           "id": 661,
           "borderPx": 316
+        },
+        {
+          "id": 771,
+          "borderPx": 167
         }
       ]
     },
@@ -5625,12 +5431,12 @@
           "borderPx": 99
         },
         {
-          "id": 106,
-          "borderPx": 22
+          "id": 684,
+          "borderPx": 25
         },
         {
-          "id": 684,
-          "borderPx": 17
+          "id": 106,
+          "borderPx": 22
         }
       ]
     },
@@ -5743,6 +5549,10 @@
         {
           "id": 668,
           "borderPx": 15
+        },
+        {
+          "id": 670,
+          "borderPx": 1
         }
       ]
     },
@@ -5785,6 +5595,10 @@
         {
           "id": 672,
           "borderPx": 52
+        },
+        {
+          "id": 669,
+          "borderPx": 1
         }
       ]
     },
@@ -5820,7 +5634,7 @@
     },
     "672": {
       "name": "Qing Hanedanı - Sincan (Doğu Türkistan)",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 673,
@@ -5854,7 +5668,7 @@
     },
     "673": {
       "name": "Qing Hanedanı - İli / Çungarya",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 672,
@@ -6114,7 +5928,7 @@
       "neighbors": [
         {
           "id": 665,
-          "borderPx": 17
+          "borderPx": 25
         }
       ]
     },
@@ -6124,7 +5938,7 @@
       "neighbors": [
         {
           "id": 223,
-          "borderPx": 188
+          "borderPx": 195
         },
         {
           "id": 219,
@@ -6149,7 +5963,7 @@
     },
     "739": {
       "name": "Hive Hanlığı - Ürgenç / Aral",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 183,
@@ -6272,7 +6086,7 @@
     },
     "744": {
       "name": "Kazak Cüzleri - Küçük Cüz (Aktöbe)",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 646,
@@ -6329,7 +6143,7 @@
     },
     "746": {
       "name": "Kazak Cüzleri - Büyük Cüz (Türkistan)",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 745,
@@ -6363,7 +6177,7 @@
     },
     "747": {
       "name": "Türkmen Boyları - Türkmeneli (Merv)",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 129,
@@ -6386,7 +6200,7 @@
     },
     "748": {
       "name": "Azerbaycan Hanlıkları - Şirvan / Bakü Hanlıkları",
-      "coastal": false,
+      "coastal": true,
       "neighbors": [
         {
           "id": 645,
@@ -6418,7 +6232,11 @@
       "neighbors": [
         {
           "id": 132,
-          "borderPx": 235
+          "borderPx": 236
+        },
+        {
+          "id": 202,
+          "borderPx": 1
         }
       ]
     },
@@ -6466,12 +6284,6 @@
         {
           "id": 22,
           "borderPx": 3
-        },
-        {
-          "id": 639,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "kerch"
         }
       ]
     },
@@ -6480,40 +6292,16 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 16,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "chios_strait"
-        },
-        {
-          "id": 11,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "aegean_west"
-        },
-        {
           "id": 4,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "saros_gulf"
-        },
-        {
-          "id": 5,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "thermaic_gulf"
-        },
-        {
-          "id": 14,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "karpathos_sea"
+          "borderPx": 23
         },
         {
           "id": 15,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "lesbos_strait"
+          "borderPx": 3
+        },
+        {
+          "id": 16,
+          "borderPx": 3
         }
       ]
     },
@@ -6522,20 +6310,28 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 7,
-          "borderPx": 48
+          "id": 244,
+          "borderPx": 115
         },
         {
           "id": 6,
-          "borderPx": 30
+          "borderPx": 91
         },
         {
-          "id": 5,
-          "borderPx": 22
+          "id": 12,
+          "borderPx": 70
+        },
+        {
+          "id": 7,
+          "borderPx": 69
+        },
+        {
+          "id": 8,
+          "borderPx": 19
         },
         {
           "id": 9,
-          "borderPx": 18
+          "borderPx": 8
         }
       ]
     },
@@ -6544,20 +6340,52 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 73,
-          "borderPx": 60,
-          "strait": true,
-          "straitId": "and_pass"
-        },
-        {
           "id": 759,
-          "borderPx": 80,
-          "strait": true,
-          "straitId": "and_pass"
+          "borderPx": 631
         },
         {
           "id": 74,
-          "borderPx": 30
+          "borderPx": 410
+        },
+        {
+          "id": 760,
+          "borderPx": 67
+        }
+      ]
+    },
+    "759": {
+      "name": "Tehuelçe (Patagonya) - Doğu Patagonya",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 758,
+          "borderPx": 631
+        },
+        {
+          "id": 73,
+          "borderPx": 509
+        },
+        {
+          "id": 74,
+          "borderPx": 68
+        },
+        {
+          "id": 760,
+          "borderPx": 9
+        }
+      ]
+    },
+    "760": {
+      "name": "Ateş Toprağı - Tierra del Fuego",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 758,
+          "borderPx": 67
+        },
+        {
+          "id": 759,
+          "borderPx": 9
         }
       ]
     },
@@ -6574,72 +6402,24 @@
     "763": {
       "name": "İspanya Krallığı - Balear Adaları",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 46,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "balearic_sea"
-        }
-      ]
+      "neighbors": []
     },
     "764": {
       "name": "Malta Şövalyeleri - Malta",
       "coastal": true,
-      "neighbors": [
-        {
-          "id": 77,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "malta_channel"
-        }
-      ]
-    },
-    "759": {
-      "name": "Tehuelçe (Patagonya) - Doğu Patagonya",
-      "coastal": true,
-      "neighbors": [
-        {
-          "id": 73,
-          "borderPx": 95
-        },
-        {
-          "id": 758,
-          "borderPx": 80,
-          "strait": true,
-          "straitId": "and_pass"
-        },
-        {
-          "id": 760,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "magellan_strait"
-        }
-      ]
-    },
-    "760": {
-      "name": "Ateş Toprağı - Tierra del Fuego",
-      "coastal": true,
-      "neighbors": [
-        {
-          "id": 759,
-          "borderPx": 0,
-          "strait": true,
-          "straitId": "magellan_strait"
-        }
-      ]
+      "neighbors": []
     },
     "765": {
       "name": "Brezilya Genel Valiliği - Bahia & Pernambuco",
       "coastal": true,
       "neighbors": [
         {
-          "id": 68,
-          "borderPx": 90
+          "id": 766,
+          "borderPx": 442
         },
         {
-          "id": 766,
-          "borderPx": 80
+          "id": 68,
+          "borderPx": 367
         }
       ]
     },
@@ -6648,12 +6428,24 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 68,
-          "borderPx": 70
+          "id": 66,
+          "borderPx": 591
+        },
+        {
+          "id": 74,
+          "borderPx": 581
         },
         {
           "id": 765,
-          "borderPx": 80
+          "borderPx": 442
+        },
+        {
+          "id": 68,
+          "borderPx": 303
+        },
+        {
+          "id": 67,
+          "borderPx": 274
         }
       ]
     },
@@ -6662,12 +6454,16 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 73,
-          "borderPx": 85
+          "id": 68,
+          "borderPx": 733
         },
         {
           "id": 768,
-          "borderPx": 70
+          "borderPx": 430
+        },
+        {
+          "id": 73,
+          "borderPx": 229
         }
       ]
     },
@@ -6676,16 +6472,20 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 73,
-          "borderPx": 60
+          "id": 74,
+          "borderPx": 796
         },
         {
           "id": 767,
-          "borderPx": 70
+          "borderPx": 430
         },
         {
-          "id": 74,
-          "borderPx": 65
+          "id": 68,
+          "borderPx": 166
+        },
+        {
+          "id": 73,
+          "borderPx": 138
         }
       ]
     },
@@ -6695,7 +6495,11 @@
       "neighbors": [
         {
           "id": 132,
-          "borderPx": 95
+          "borderPx": 297
+        },
+        {
+          "id": 223,
+          "borderPx": 120
         }
       ]
     },
@@ -6704,8 +6508,16 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": 199,
+          "borderPx": 1298
+        },
+        {
           "id": 210,
-          "borderPx": 120
+          "borderPx": 874
+        },
+        {
+          "id": 220,
+          "borderPx": 242
         }
       ]
     },
@@ -6715,7 +6527,11 @@
       "neighbors": [
         {
           "id": 653,
-          "borderPx": 140
+          "borderPx": 924
+        },
+        {
+          "id": 662,
+          "borderPx": 167
         }
       ]
     }
