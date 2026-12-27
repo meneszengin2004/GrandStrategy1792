@@ -649,6 +649,11 @@ public partial class Map3DPrototype : Node3D
         _provCenters[778] = new Vector2(5071.3f, 1770.7f);
         _provCenters[779] = new Vector2(5015.6f, 1782.4f);
         _provCenters[780] = new Vector2(4984.4f, 1720.9f);
+        SetExtra(781, "Osmanlı İmparatorluğu  •  Sudan (Sevakin) Sancağı", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 781));
+        SetExtra(782, "Osmanlı İmparatorluğu  •  Habeş Eyaleti (Masava)", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 782));
+        _provCenters[32] = new Vector2(4881.8f, 2354.6f);
+        _provCenters[781] = new Vector2(4741.2f, 2370.3f);
+        _provCenters[782] = new Vector2(4843.8f, 2526.5f);
 
         // Eklenen/bolunen eyaletlerin arazi/tiklama merkezleri
         _provCenters[756] = new Vector2(4590.8f, 1769.7f);
