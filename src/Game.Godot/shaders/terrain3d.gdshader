@@ -77,6 +77,30 @@ vec3 lookup_pol(int pid) {
     return texelFetch(lut_tex, ivec2(pid % 256, pid / 256), 0).rgb;
 }
 
+// 4-tap bilinear sub-pixel anti-aliased political color sampling (eliminates pixelated stairs at close zoom)
+vec3 sample_pol_smooth(vec2 uv, vec2 id_sz, int fallback_id) {
+    vec2 px = uv * id_sz - 0.5;
+    vec2 p0 = floor(px);
+    vec2 f = fract(px);
+    vec2 uv00 = (p0 + 0.5) / id_sz;
+    vec2 uv10 = (p0 + vec2(1.5, 0.5)) / id_sz;
+    vec2 uv01 = (p0 + vec2(0.5, 1.5)) / id_sz;
+    vec2 uv11 = (p0 + vec2(1.5, 1.5)) / id_sz;
+    int i00 = decode(texture(ids_tex, uv00));
+    int i10 = decode(texture(ids_tex, uv10));
+    int i01 = decode(texture(ids_tex, uv01));
+    int i11 = decode(texture(ids_tex, uv11));
+    if (i00 == i10 && i00 == i01 && i00 == i11) {
+        return lookup_pol(i00);
+    }
+    vec3 fb = lookup_pol(fallback_id);
+    vec3 c00 = (i00 > 1) ? lookup_pol(i00) : fb;
+    vec3 c10 = (i10 > 1) ? lookup_pol(i10) : fb;
+    vec3 c01 = (i01 > 1) ? lookup_pol(i01) : fb;
+    vec3 c11 = (i11 > 1) ? lookup_pol(i11) : fb;
+    return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+}
+
 float height_weight(float hA, float hB, float factor, float sharpness) {
     if (factor <= 0.001) return 0.0;
     if (factor >= 0.999) return 1.0;
@@ -466,7 +490,7 @@ void fragment() {
             out_spec = mix(0.09, 0.04, paper_mix);
             out_rough = mix(det_rough, 0.95, paper_mix);
         } else {
-            vec3 pol = lookup_pol(id);
+            vec3 pol = (id > 1) ? sample_pol_smooth(muv, vec2(textureSize(ids_tex, 0)), id) : lookup_pol(id);
             float pol_luma = dot(pol, vec3(0.299, 0.587, 0.114));
             vec3 pol_noble = mix(vec3(pol_luma), pol, 0.96);
             vec3 pol_border_ink = pol_noble * vec3(0.46, 0.40, 0.36);
