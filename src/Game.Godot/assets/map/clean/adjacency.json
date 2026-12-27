@@ -91,7 +91,7 @@
   ],
   "provinces": {
     "2": {
-      "name": "Luxembourg - Lüksemburg",
+      "name": "Lüksemburg - Lüksemburg",
       "coastal": false,
       "neighbors": [
         {
@@ -1504,7 +1504,7 @@
       ]
     },
     "81": {
-      "name": "Brunswick - Brunswick",
+      "name": "Braunschweig - Braunschweig",
       "coastal": false,
       "neighbors": [
         {
@@ -1885,7 +1885,7 @@
       "neighbors": []
     },
     "103": {
-      "name": "Nejd - Necid (Diriye Emirliği)",
+      "name": "Necid - Necid (Diriye Emirliği)",
       "coastal": false,
       "neighbors": [
         {
@@ -1904,7 +1904,7 @@
       "neighbors": []
     },
     "105": {
-      "name": "Cochin China - Cochin China",
+      "name": "Koşinşin - Koşinşin",
       "coastal": true,
       "neighbors": [
         {
@@ -1918,7 +1918,7 @@
       ]
     },
     "106": {
-      "name": "Đại Việt - Đại Việt",
+      "name": "Dai Viet (Vietnam) - Dai Viet (Vietnam)",
       "coastal": true,
       "neighbors": [
         {
@@ -1996,7 +1996,7 @@
       ]
     },
     "111": {
-      "name": "Venetia - Venetia",
+      "name": "Venedik Cumhuriyeti - Venedik Cumhuriyeti",
       "coastal": true,
       "neighbors": [
         {
@@ -2088,7 +2088,7 @@
       ]
     },
     "117": {
-      "name": "Tuscany - Tuscany",
+      "name": "Toskana Büyük Dükalığı - Toskana Büyük Dükalığı",
       "coastal": true,
       "neighbors": [
         {
@@ -2177,7 +2177,7 @@
       "neighbors": []
     },
     "123": {
-      "name": "Xhosa - Xhosa",
+      "name": "Khosa - Khosa",
       "coastal": true,
       "neighbors": []
     },
@@ -2274,7 +2274,7 @@
       ]
     },
     "131": {
-      "name": "Acadian Peninsula (UK) - Acadian Peninsula (UK)",
+      "name": "Akadya Yarımadası (İngiltere) - Akadya Yarımadası (İngiltere)",
       "coastal": true,
       "neighbors": [
         {
@@ -2351,7 +2351,7 @@
       ]
     },
     "146": {
-      "name": "Wadai - Wadai",
+      "name": "Vaday Sultanlığı - Vaday Sultanlığı",
       "coastal": false,
       "neighbors": [
         {
@@ -2371,17 +2371,17 @@
       ]
     },
     "150": {
-      "name": "Congo - Congo",
+      "name": "Kongo Krallığı - Kongo Krallığı",
       "coastal": true,
       "neighbors": []
     },
     "152": {
-      "name": "Rozwi - Rozwi",
+      "name": "Rozvi - Rozvi",
       "coastal": false,
       "neighbors": []
     },
     "154": {
-      "name": "India - India",
+      "name": "İngiliz Hindistanı - İngiliz Hindistanı",
       "coastal": true,
       "neighbors": [
         {
@@ -2431,7 +2431,7 @@
       ]
     },
     "157": {
-      "name": "Cochin - Cochin",
+      "name": "Koçin - Koçin",
       "coastal": true,
       "neighbors": [
         {
@@ -2641,7 +2641,7 @@
       ]
     },
     "169": {
-      "name": "Ethiopia - Ethiopia",
+      "name": "Etiyopya İmparatorluğu - Etiyopya İmparatorluğu",
       "coastal": false,
       "neighbors": [
         {
@@ -2785,7 +2785,7 @@
       ]
     },
     "174": {
-      "name": "Thuringia - Thuringia",
+      "name": "Türingiya - Türingiya",
       "coastal": false,
       "neighbors": [
         {
@@ -3478,7 +3478,7 @@
       ]
     },
     "200": {
-      "name": "Dominica - Dominica",
+      "name": "Dominika - Dominika",
       "coastal": true,
       "neighbors": []
     },
@@ -3517,7 +3517,7 @@
       ]
     },
     "204": {
-      "name": "Saint Barthelemy - Saint Barthelemy",
+      "name": "Saint-Barthélemy - Saint-Barthélemy",
       "coastal": true,
       "neighbors": [
         {
@@ -3542,7 +3542,7 @@
       "neighbors": []
     },
     "212": {
-      "name": "Bahamas - Bahamas",
+      "name": "Bahamalar - Bahamalar",
       "coastal": true,
       "neighbors": []
     },
@@ -3781,7 +3781,7 @@
       ]
     },
     "224": {
-      "name": "Geneva - Geneva",
+      "name": "Cenevre Cumhuriyeti - Cenevre Cumhuriyeti",
       "coastal": false,
       "neighbors": [
         {
@@ -5222,7 +5222,7 @@
       ]
     },
     "654": {
-      "name": "Lombardy - Lombardy",
+      "name": "Lombardiya - Lombardiya",
       "coastal": false,
       "neighbors": [
         {
@@ -5745,7 +5745,7 @@
       ]
     },
     "675": {
-      "name": "Sind - Sind",
+      "name": "Sind Emirliği - Sind Emirliği",
       "coastal": true,
       "neighbors": [
         {
@@ -5771,7 +5771,7 @@
       ]
     },
     "676": {
-      "name": "Oudh - Oudh",
+      "name": "Avadh (Oudh) - Avadh (Oudh)",
       "coastal": false,
       "neighbors": [
         {
@@ -5883,7 +5883,7 @@
       ]
     },
     "680": {
-      "name": "Cambodia - Cambodia",
+      "name": "Kamboçya - Kamboçya",
       "coastal": true,
       "neighbors": [
         {
