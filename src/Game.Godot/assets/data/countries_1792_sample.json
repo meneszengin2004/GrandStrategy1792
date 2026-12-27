@@ -8,25 +8,180 @@
       "name": "Osmanlı İmparatorluğu",
       "tier": 1,
       "regime": "AbsoluteMonarchy",
-      "headOfState": { "name": "III. Selim", "title": "Padişah" },
-      "headOfGovernment": { "name": "Koca Yusuf Paşa", "title": "Sadrazam" },
-      "historicalNote": "Yaş Antlaşması ertesi barış ortamı, Nizam-ı Cedid layihaları ve İrad-ı Cedid eşiği."
+      "headOfState": {
+        "name": "III. Selim",
+        "title": "Padişah"
+      },
+      "headOfGovernment": {
+        "name": "Koca Yusuf Paşa",
+        "title": "Sadrazam"
+      },
+      "historicalNote": "9 Ocak 1792 Yaş Antlaşması'nın ertesi günü: Özi ve Kırım Rusya'ya bırakıldı, Nizam-ı Cedid reformları eşikte."
     },
     {
       "tag": "FRA",
       "name": "Fransa Krallığı",
       "tier": 1,
       "regime": "ConstitutionalMonarchy",
-      "headOfState": { "name": "XVI. Louis", "title": "Kral" },
-      "headOfGovernment": { "name": "Yasama Meclisi Kabinesi", "title": "Başbakan" }
+      "headOfState": {
+        "name": "XVI. Louis",
+        "title": "Kral"
+      },
+      "headOfGovernment": {
+        "name": "Yasama Meclisi Kabinesi",
+        "title": "Başbakan"
+      },
+      "historicalNote": "1791 Anayasası altında anayasal monarşi; Birinci Cumhuriyet henüz kurulmadı (21 Eylül 1792)."
+    },
+    {
+      "tag": "HAB",
+      "name": "Habsburg / Kutsal Roma",
+      "tier": 1,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "II. Leopold",
+        "title": "İmparator"
+      },
+      "headOfGovernment": {
+        "name": "Wenzel Anton von Kaunitz",
+        "title": "Şansölye"
+      },
+      "historicalNote": "1791 Ziştovi Antlaşması ile Osmanlı cephesi kapandı; Pillnitz Bildirisi sonrası Fransa ile gerilim yükseliyor."
+    },
+    {
+      "tag": "RUS",
+      "name": "Rus İmparatorluğu",
+      "tier": 1,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "II. Katerina",
+        "title": "Çariçe"
+      },
+      "headOfGovernment": {
+        "name": "Aleksandr Bezborodko",
+        "title": "Dışişleri Başkanı"
+      },
+      "historicalNote": "Yaş Antlaşması (9 Ocak 1792) ile Dinyester sınırı kesinleşti; gözler Lehistan-Litvanya'nın iç krizine çevrili."
+    },
+    {
+      "tag": "PRU",
+      "name": "Prusya Krallığı",
+      "tier": 1,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "II. Friedrich Wilhelm",
+        "title": "Kral"
+      },
+      "headOfGovernment": {
+        "name": "Ewald von Hertzberg",
+        "title": "Kabine Bakanı"
+      },
+      "historicalNote": "Avrupa'nın en disiplinli ordularından biri; Devrim Fransa'sına karşı Avusturya ile yakınlaşma döneminde."
+    },
+    {
+      "tag": "GBR",
+      "name": "Büyük Britanya",
+      "tier": 1,
+      "regime": "ConstitutionalMonarchy",
+      "headOfState": {
+        "name": "III. George",
+        "title": "Kral"
+      },
+      "headOfGovernment": {
+        "name": "Genç William Pitt",
+        "title": "Başbakan"
+      },
+      "historicalNote": "Sanayi Devrimi ivmeleniyor; deniz hâkimiyeti ve Hindistan'daki genişleme hız kazanıyor."
+    },
+    {
+      "tag": "ESP",
+      "name": "İspanya Krallığı",
+      "tier": 1,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "IV. Carlos",
+        "title": "Kral"
+      },
+      "headOfGovernment": {
+        "name": "Floridablanca Kontu",
+        "title": "Devlet Bakanı"
+      },
+      "historicalNote": "Amerika genel valilikleri hâlâ Madrid'e bağlı; Fransız Devrimi sınırda kaygı yaratıyor."
     },
     {
       "tag": "PLC",
       "name": "Lehistan-Litvanya Birliği",
       "tier": 2,
       "regime": "ConstitutionalMonarchy",
-      "headOfState": { "name": "Stanisław II August", "title": "Kral" },
-      "headOfGovernment": { "name": "Sejm", "title": "Başbakan" }
+      "headOfState": {
+        "name": "Stanisław II August",
+        "title": "Kral"
+      },
+      "headOfGovernment": {
+        "name": "Dört Yıllık Sejm",
+        "title": "Başbakan"
+      },
+      "historicalNote": "3 Mayıs 1791 Anayasası yürürlükte; İkinci Bölüşüm'den (1793) tam bir yıl önce kritik reform yılı."
+    },
+    {
+      "tag": "USA",
+      "name": "Amerika Birleşik Devletleri",
+      "tier": 2,
+      "regime": "Republic",
+      "headOfState": {
+        "name": "George Washington",
+        "title": "Başkan"
+      },
+      "headOfGovernment": {
+        "name": "Thomas Jefferson / Alexander Hamilton",
+        "title": "Kabine"
+      },
+      "historicalNote": "Haklar Bildirgesi (Aralık 1791) yeni yürürlüğe girdi; genç cumhuriyet mali düzenini kuruyor."
+    },
+    {
+      "tag": "QNG",
+      "name": "Qing Hanedanı",
+      "tier": 1,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "Qianlong",
+        "title": "İmparator"
+      },
+      "headOfGovernment": {
+        "name": "Heshen",
+        "title": "Büyük Sekreter"
+      },
+      "historicalNote": "İmparatorluk toprak ve nüfus zirvesinde; Britanya'nın Macartney elçilik heyeti (1793) yaklaşıyor."
+    },
+    {
+      "tag": "SWE",
+      "name": "İsveç Krallığı",
+      "tier": 2,
+      "regime": "AbsoluteMonarchy",
+      "headOfState": {
+        "name": "III. Gustav",
+        "title": "Kral"
+      },
+      "headOfGovernment": {
+        "name": "Kraliyet Konseyi",
+        "title": "Şansölye"
+      },
+      "historicalNote": "Mart 1792'deki suikasttan iki ay önce; Rus savaşı sonrası mutlakiyetçi düzen hâkim."
+    },
+    {
+      "tag": "MAR",
+      "name": "Maratha Konfederasyonu",
+      "tier": 2,
+      "regime": "Confederacy",
+      "headOfState": {
+        "name": "II. Madhavrao",
+        "title": "Peşva"
+      },
+      "headOfGovernment": {
+        "name": "Nana Fadnavis",
+        "title": "Naip"
+      },
+      "historicalNote": "Hindistan'ın en güçlü yerli gücü; Üçüncü Anglo-Mysore Savaşı sürerken Britanya ile denge siyaseti yürütüyor."
     }
   ]
 }

@@ -185,9 +185,11 @@ public partial class VictoriaMapVisuals : Node
             {
                 img.GenerateMipmaps();
                 var tex = ImageTexture.CreateFromImage(img);
+                img.Dispose();
                 _land.SetShaderParameter(uniformName, tex);
                 return true;
             }
+            img.Dispose();
         }
         var fallback = ResourceLoader.Load<Texture2D>(resPath);
         if (fallback != null)

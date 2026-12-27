@@ -457,13 +457,14 @@ void fragment() {
             vec3 pol_border_ink = pol_noble * vec3(0.52, 0.48, 0.44);
 
             float rim_inner = 1.0 - smoothstep(0.0, 0.24, rim_dist);
-            float rim_crisp = 1.0 - smoothstep(0.0, 0.08, rim_dist);
+            float rim_soft_edge = 1.0 - smoothstep(0.0, 0.09, rim_dist);
 
             vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.30) * 1.11;
             vec3 pastel = mix(pol_noble, vec3(0.93, 0.90, 0.84), 0.30);
             vec3 paper_col = pastel * clamp(parch_neutral, vec3(0.77), vec3(1.06));
-            paper_col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.75), vec3(1.02)), rim_inner * 0.50);
-            paper_col = mix(paper_col, pol_border_ink, rim_crisp * 0.42);
+            // Yalnizca yumusak suluboya ic kenar yikamasi; koyu cizgiyi 8K borders_tex tek basina cizer (cift cizgi yok!)
+            paper_col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.75), vec3(1.02)), rim_inner * 0.46);
+            paper_col = mix(paper_col, pol_border_ink, rim_soft_edge * 0.14);
 
             if (map_mode == 2 || paper_mix > 0.02) {
                 float mtn_mask = clamp(smoothstep(0.15, 0.38, elev) * 0.85 + smoothstep(0.05, 0.19, rel_slope) * 0.90, 0.0, 1.0);
@@ -482,7 +483,7 @@ void fragment() {
             // YALNIZCA GERCEK ULUSLARARASI SINIR SERIDI (ic vilayetleri camurlastirmaz!)
             float nat_ribbon = 0.0;
             float nat_edge = 0.0;
-            if (paper_mix < 0.95 && rim_dist < 0.55) {
+            if (rim_dist < 0.55) {
                 float near_far = sample_national_border_factor(muv, id_step, id, pol, 15.0);
                 float near_mid = sample_national_border_factor(muv, id_step, id, pol, 6.0);
                 float near_tight = sample_national_border_factor(muv, id_step, id, pol, 2.2);
@@ -495,7 +496,7 @@ void fragment() {
                 col = mix(col, pol_noble, nat_ribbon * 0.32);
                 col = mix(col, pol_border_ink * 0.65, nat_edge * 0.65);
             } else if (map_mode == 2) {
-                col = paper_col;
+                col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.72), vec3(0.98)), nat_ribbon * 0.32);
             } else if (map_mode == 3) {
                 vec3 calm = mix(vec3(0.77, 0.74, 0.67), pol_noble, 0.15) * (0.94 * clamp(parch_luma * 1.12, 0.82, 1.04));
                 col = mix(calm, calm * vec3(0.66, 0.61, 0.54), (1.0 - smoothstep(0.0, 0.16, rim_dist)) * 0.35);
@@ -527,8 +528,10 @@ void fragment() {
                 vec3 nat_ink = mix(vec3(0.14, 0.11, 0.08), pol_border_ink * 0.55, 0.45);
                 living_col = mix(living_col, nat_ink, nat_edge * 0.74);
 
-                float prov_hairline = (1.0 - smoothstep(0.0, fw_r * 1.4 + 0.018, rim_dist)) * (1.0 - nat_edge);
-                living_col = mix(living_col, living_col * 0.84, prov_hairline * 0.32 * close_detail);
+                // Yakin zoomda prosedurel ince cizgi; orta-uzakta yerini 8K oyma kesikli borders_tex alir (cift cizgi yok!)
+                float bdr_handoff = 1.0 - smoothstep(115.0, 210.0, cam_dist);
+                float prov_hairline = (1.0 - smoothstep(0.0, fw_r * 1.35 + 0.016, rim_dist)) * (1.0 - nat_edge);
+                living_col = mix(living_col, living_col * 0.82, prov_hairline * 0.30 * bdr_handoff);
 
                 col = mix(living_col, paper_col, paper_mix);
             }
@@ -573,7 +576,7 @@ void fragment() {
         col = mix(col, col * vec3(0.82, 0.88, 0.78), riv_bank * 0.40);
         vec3 riv_3d = vec3(0.08, 0.28, 0.40);
         vec3 riv_col = mix(riv_3d, riv.rgb, paper_mix);
-        col = mix(col, riv_col, riv_sharp * mix(0.84, 0.86, paper_mix));
+        col = mix(col, riv_col, riv_sharp * mix(0.90, 0.88, paper_mix));
         out_rough = mix(out_rough, 0.18, riv_sharp * (1.0 - paper_mix));
         out_spec = mix(out_spec, 0.68, riv_sharp * (1.0 - paper_mix));
     }
@@ -584,10 +587,11 @@ void fragment() {
     float cloud_sh = smoothstep(0.58, 0.90, cld_a * 0.65 + cld_b * 0.35);
     col *= 1.0 - cloud_sh * mix(0.09, 0.02, paper_mix);
 
-    // 8K sinir dokusu yalnizca orta-uzak ve kagit harita modunda devreye girer (yakinda cift cizgi/camur yok)
+    // 8K cok katmanli oyma sinir dokusu (0 deniz tasmasi, kesikli ic eyalet + kalin uluslararasi)
     vec4 bdr = texture(borders_tex, muv);
-    float bdr_fade = mix(smoothstep(175.0, 290.0, cam_dist), 1.0, paper_mix);
-    col = mix(col, bdr.rgb, bdr.a * mix(0.45, 0.82, paper_mix) * bdr_fade);
+    float bdr_mode_str = (map_mode == 1) ? 0.24 : (map_mode == 4 ? 0.32 : mix(0.76, 0.94, paper_mix));
+    float bdr_zoom_fade = (map_mode == 2 || paper_mix > 0.5) ? 1.0 : smoothstep(95.0, 195.0, cam_dist);
+    col = mix(col, bdr.rgb, bdr.a * bdr_mode_str * bdr_zoom_fade);
 
     if (paper_mix < 0.98) {
         float haze = smoothstep(180.0, 620.0, frag_dist) * (1.0 - paper_mix) * 0.18;

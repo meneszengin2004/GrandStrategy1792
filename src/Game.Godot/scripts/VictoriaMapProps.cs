@@ -11,6 +11,7 @@ public partial class VictoriaMapProps : Node3D
     private ShaderMaterial? _cityMat;
     private ShaderMaterial? _shipMat;
     private bool _userEnabled = true;
+    private float _lastScale = -1f;
 
     public void Initialize(ShaderMaterial landMaterial)
     {
@@ -39,6 +40,8 @@ public partial class VictoriaMapProps : Node3D
         float scale = distFade * (1.0f - Mathf.SmoothStep(0.15f, 0.72f, atlasBlend));
         Visible = scale > 0.015f;
         if (!Visible) return;
+        if (Mathf.Abs(scale - _lastScale) < 0.004f) return;
+        _lastScale = scale;
 
         _treeMat?.SetShaderParameter("prop_scale", scale);
         _cityMat?.SetShaderParameter("prop_scale", Mathf.Clamp(scale * 1.15f, 0.0f, 1.0f));
@@ -307,6 +310,9 @@ public partial class VictoriaMapProps : Node3D
         SpawnMultiMesh("CoastalShips", shipMesh, _shipMat, shipXforms, shipColors, fullAabb, castShadow: true);
 
         GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {cityXforms.Count} 3D sehir, {shipXforms.Count} 3D gemi.");
+        terrImg.Dispose();
+        coastImg.Dispose();
+        idsImg.Dispose();
     }
 
     private static float GroveNoise(float x, float z)

@@ -39,7 +39,8 @@ public partial class Map3DPrototype : Node3D
 
     private readonly Dictionary<int, string> _names = new();
     private readonly Dictionary<int, Color> _provColors = new();
-    private readonly List<(Label3D Lbl, float FlatY, float TerrainY)> _countryLabels = new();
+    private readonly List<(Label3D Lbl, float FlatY, float TerrainY, int Tier)> _countryLabels = new();
+    private float _lastLabelDist = -1f;
     private readonly List<Label3D> _seaLabels = new();
     private readonly Dictionary<int, Vector2> _provCenters = new();
     private readonly List<(Label3D Lbl, bool IsCapital, float FlatY, float TerrainY)> _cityLabels = new();
@@ -79,6 +80,11 @@ public partial class Map3DPrototype : Node3D
     private static readonly Dictionary<string, Color> IconicColors = new()
     {
         ["Osmanlı İmparatorluğu"] = new Color("9e3430"),
+        ["Amerika Birleşik Devletleri"] = new Color("4e78a8"),
+        ["Birleşik Eyaletler (Hollanda)"] = new Color("d17f3a"),
+        ["Yemen Zeydi İmamlığı"] = new Color("8c6b48"),
+        ["Arkat (Karnatik) Nevablığı"] = new Color("c28c5c"),
+        ["Hollanda Antilleri"] = new Color("d17f3a"),
         ["Osmanlı İmparatorluğu (Barka)"] = new Color("a8433e"),
         ["Habsburg / Kutsal Roma"] = new Color("dfd29b"),
         ["Prusya Krallığı"] = new Color("4c5c6e"),
@@ -755,7 +761,7 @@ public partial class Map3DPrototype : Node3D
 
     private void SpawnCurvedLabel(
         string text, List<Vector2> rawPts, SystemFont font, int fontSize, float pxSize,
-        Color ink, float usableRatio, bool isSea, float extraTracking = 0.0f)
+        Color ink, float usableRatio, bool isSea, float extraTracking = 0.0f, int labelTier = 1)
     {
         if (rawPts.Count < 2 || string.IsNullOrWhiteSpace(text)) return;
         var pts = new List<Vector2>(rawPts);
@@ -833,7 +839,7 @@ public partial class Map3DPrototype : Node3D
             };
             AddChild(chLbl);
             if (isSea) _seaLabels.Add(chLbl);
-            else _countryLabels.Add((chLbl, flatY, terrY));
+            else _countryLabels.Add((chLbl, flatY, terrY, labelTier));
         }
     }
 
@@ -866,7 +872,10 @@ public partial class Map3DPrototype : Node3D
                 int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 10, 30) : 16;
                 string display = rawText.Replace("\n", " ").Trim();
                 float usableRatio = display.Length >= 14 ? 0.68f : 0.74f;
-                SpawnCurvedLabel(display, pts, serifFont, sz * 3, 0.030f, ink, usableRatio, isSea: false);
+                float approxLen = 0f;
+                for (int pi = 1; pi < pts.Count; pi++) approxLen += pts[pi].DistanceTo(pts[pi - 1]);
+                int tier = (sz >= 19 || approxLen >= 220f) ? 0 : (sz >= 14 || approxLen >= 115f) ? 1 : 2;
+                SpawnCurvedLabel(display, pts, serifFont, sz * 3, 0.030f, ink, usableRatio, isSea: false, labelTier: tier);
             }
         }
     }
@@ -1051,7 +1060,7 @@ public partial class Map3DPrototype : Node3D
 
     private void SyncLabelHeightsAndSeaColors()
     {
-        foreach (var (lbl, flatY, terrY) in _countryLabels)
+        foreach (var (lbl, flatY, terrY, _) in _countryLabels)
         {
             var p = lbl.Position;
             p.Y = Mathf.Lerp(terrY, flatY, _atlasBlend);
@@ -1109,20 +1118,24 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float cAlpha = Mathf.Max(Mathf.SmoothStep(105f, 205f, Distance), _atlasBlend);
-        if (Mathf.Abs(cAlpha - _lastCountryAlpha) >= 0.005f)
+        float baseCAlpha = Mathf.Max(Mathf.SmoothStep(105f, 205f, Distance), _atlasBlend);
+        if (Mathf.Abs(baseCAlpha - _lastCountryAlpha) >= 0.005f || Mathf.Abs(Distance - _lastLabelDist) >= 1.5f)
         {
-            _lastCountryAlpha = cAlpha;
-            bool vis = cAlpha > 0.02f;
-            var mod = new Color(0.09f, 0.065f, 0.042f, 0.86f * cAlpha);
-            var outMod = new Color(0.93f, 0.89f, 0.80f, 0.30f * cAlpha);
-            foreach (var (l, _, _) in _countryLabels)
+            _lastCountryAlpha = baseCAlpha;
+            _lastLabelDist = Distance;
+            // Uzak zoomda kucuk Avrupa devletlerinin etiketleri yumusakca gizlenir (cakisma yok)
+            float t0 = baseCAlpha;
+            float t1 = baseCAlpha * (1f - Mathf.SmoothStep(340f, 480f, Distance) * 0.85f);
+            float t2 = baseCAlpha * (1f - Mathf.SmoothStep(195f, 290f, Distance));
+            foreach (var (l, _, _, tier) in _countryLabels)
             {
+                float a = tier == 0 ? t0 : (tier == 1 ? t1 : t2);
+                bool vis = a > 0.03f;
                 l.Visible = vis;
                 if (vis)
                 {
-                    l.Modulate = mod;
-                    l.OutlineModulate = outMod;
+                    l.Modulate = new Color(0.09f, 0.065f, 0.042f, 0.86f * a);
+                    l.OutlineModulate = new Color(0.93f, 0.89f, 0.80f, 0.30f * a);
                 }
             }
         }
@@ -1179,7 +1192,7 @@ public partial class Map3DPrototype : Node3D
         string tag = active == _selectedId && _selectedId >= 2 ? " [Seçili]" : "";
         string terrInfo = active >= 2 && _provCenters.TryGetValue(active, out var pc) ? $"   |   {DescribeTerrain(pc)}" : "";
         int mIdx = Mathf.Clamp((int)(_seasonPhase * 12f) % 12, 0, 11);
-        if (_statusLabel != null) _statusLabel.Text = $"{MonthsTr[mIdx]} 1792  •  {name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   Q/E: Mevsim";
+        if (_statusLabel != null) _statusLabel.Text = $"{MonthsTr[mIdx]} 1792  •  {name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   Q/E: Mevsim  •  F7/F8/F9: Görsel  •  Home: Merkez";
         if (_infoCard != null)
         {
             if (active >= 2 && _names.TryGetValue(active, out var fullName))
@@ -1258,19 +1271,7 @@ public partial class Map3DPrototype : Node3D
         if (!camMoved && !blendChanged && mouse.DistanceSquaredTo(_lastMouseScreen) < 0.25f) return;
         _lastMouseScreen = mouse;
 
-        Vector3 o = _cam.ProjectRayOrigin(mouse), d = _cam.ProjectRayNormal(mouse);
-        if (d.Y >= -0.01f) return;
-        float y = 0.6f;
-        Vector2 w = Vector2.Zero;
-        for (int i = 0; i < 5; i++)
-        {
-            Vector3 hit = o + d * ((y - o.Y) / d.Y);
-            w = new Vector2(hit.X / S, hit.Z / S - Top);
-            y = HeightAt(w);
-        }
-        int px = (int)(w.X / WorldW * _idsW);
-        int py = (int)((w.Y + Top) / (WorldH + Top) * _idsH);
-        int id = GetProvinceIdAtPixel(px, py);
+        int id = PickProvinceIdAtScreen(mouse);
         int nextHover = id >= 2 ? id : -1;
         if (nextHover != _hoveredId)
         {
@@ -1278,6 +1279,89 @@ public partial class Map3DPrototype : Node3D
             _land.SetShaderParameter("hovered_id", _hoveredId);
             UpdateStatusBar();
         }
+    }
+
+    private int PickProvinceIdAtScreen(Vector2 screenPos)
+    {
+        Vector3 o = _cam.ProjectRayOrigin(screenPos), d = _cam.ProjectRayNormal(screenPos);
+        if (d.Y >= -0.01f) return -1;
+
+        // Yukseklik alani uzerinde ikili bolme (bisection) ile hassas kesisim
+        float tHi = Mathf.Max(0f, (8.5f - o.Y) / d.Y);
+        float tLo = Mathf.Max(tHi, (0.0f - o.Y) / d.Y);
+        if (tLo < tHi) (tHi, tLo) = (tLo, tHi);
+        float tBest = tLo;
+        float tA = tHi, tB = tLo;
+        // Once kaba tarama ile ilk yuzey gecisini bul
+        const int coarseSteps = 10;
+        float prevT = tA;
+        Vector3 p0 = o + d * prevT;
+        float prevDiff = p0.Y - HeightAt(new Vector2(p0.X / S, p0.Z / S - Top));
+        for (int s = 1; s <= coarseSteps; s++)
+        {
+            float t = Mathf.Lerp(tA, tB, s / (float)coarseSteps);
+            Vector3 p = o + d * t;
+            float diff = p.Y - HeightAt(new Vector2(p.X / S, p.Z / S - Top));
+            if (diff <= 0f && prevDiff > 0f)
+            {
+                tA = prevT;
+                tB = t;
+                break;
+            }
+            prevT = t;
+            prevDiff = diff;
+        }
+        // Ardindan 8 adim ikili bolme (sub-pixel keskinlik)
+        for (int i = 0; i < 8; i++)
+        {
+            float tm = 0.5f * (tA + tB);
+            Vector3 pm = o + d * tm;
+            float diff = pm.Y - HeightAt(new Vector2(pm.X / S, pm.Z / S - Top));
+            if (diff > 0f) tA = tm;
+            else tB = tm;
+        }
+        tBest = 0.5f * (tA + tB);
+        Vector3 hit = o + d * tBest;
+        Vector2 w = new Vector2(hit.X / S, hit.Z / S - Top);
+
+        int px = Mathf.Clamp((int)MathF.Floor(w.X / WorldW * _idsW), 0, _idsW - 1);
+        int py = Mathf.Clamp((int)MathF.Floor((w.Y + Top) / (WorldH + Top) * _idsH), 0, _idsH - 1);
+        int id = GetProvinceIdAtPixel(px, py);
+        if (id >= 2) return id;
+
+        // Kucuk adalar ve dar kiyilar icin zoom'a bagli en yakin kara parcasi arama
+        if (id == 0)
+        {
+            int maxR = Mathf.Clamp((int)(Distance / 110f) + 2, 2, 5);
+            int bestId = -1;
+            int bestD2 = int.MaxValue;
+            for (int r = 1; r <= maxR; r++)
+            {
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    int yy = py + dy;
+                    if ((uint)yy >= (uint)_idsH) continue;
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (Math.Abs(dx) != r && Math.Abs(dy) != r) continue;
+                        int xx = px + dx;
+                        if ((uint)xx >= (uint)_idsW) continue;
+                        int cand = _idGrid[yy * _idsW + xx];
+                        if (cand >= 2)
+                        {
+                            int d2 = dx * dx + dy * dy;
+                            if (d2 < bestD2)
+                            {
+                                bestD2 = d2;
+                                bestId = cand;
+                            }
+                        }
+                    }
+                }
+                if (bestId >= 2) return bestId;
+            }
+        }
+        return id;
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -1292,6 +1376,7 @@ public partial class Map3DPrototype : Node3D
             else if (k.Keycode == Key.Key6) SetMapMode(5);
             else if (k.Keycode == Key.Q) { _seasonPhase = (_seasonPhase + 11f / 12f) % 1f; ApplySeason(); }
             else if (k.Keycode == Key.E) { _seasonPhase = (_seasonPhase + 1f / 12f) % 1f; ApplySeason(); }
+            else if (k.Keycode == Key.Home) { _targetFocus = new Vector2(472, 200); _targetDistance = 155f; }
         }
         else if (e is InputEventMouseButton { Pressed: true } b)
         {
@@ -1299,7 +1384,10 @@ public partial class Map3DPrototype : Node3D
             else if (b.ButtonIndex == MouseButton.WheelDown) { _targetDistance = Mathf.Clamp(_targetDistance * 1.16f, 32f, 670f); }
             else if (b.ButtonIndex == MouseButton.Left)
             {
+                int freshId = PickProvinceIdAtScreen(b.Position);
+                _hoveredId = freshId >= 2 ? freshId : -1;
                 _selectedId = _hoveredId;
+                _land.SetShaderParameter("hovered_id", _hoveredId);
                 _land.SetShaderParameter("selected_id", _selectedId);
                 UpdateStatusBar();
             }
