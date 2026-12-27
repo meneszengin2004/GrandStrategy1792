@@ -144,6 +144,8 @@ public partial class Map3DPrototype : Node3D
         ["Kazak Cüzleri"] = new Color("7a9c68"),
         ["Türkmen Boyları"] = new Color("b86c48"),
         ["Azerbaycan Hanlıkları"] = new Color("8c5f4c"),
+        ["Eflak Voyvodalığı"] = new Color("c9a24b"),
+        ["Boğdan Voyvodalığı"] = new Color("4e7496"),
         ["Çerkezya"] = new Color("a88a56"),
         ["Mapuche Konfederasyonu"] = new Color("b38b59"),
         ["Tehuelçe"] = new Color("9aa382"),
@@ -651,6 +653,8 @@ public partial class Map3DPrototype : Node3D
         _provCenters[780] = new Vector2(4984.4f, 1720.9f);
         SetExtra(781, "Osmanlı İmparatorluğu  •  Sudan (Sevakin) Sancağı", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 781));
         SetExtra(782, "Osmanlı İmparatorluğu  •  Habeş Eyaleti (Masava)", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 782));
+        SetExtra(12, "Eflak Voyvodalığı (Osmanlı Vasalı)  •  Bükreş", new Color("c9a24b"));
+        SetExtra(13, "Boğdan Voyvodalığı (Osmanlı Vasalı)  •  Yaş", new Color("4e7496"));
         _provCenters[32] = new Vector2(4881.8f, 2354.6f);
         _provCenters[781] = new Vector2(4741.2f, 2370.3f);
         _provCenters[782] = new Vector2(4843.8f, 2526.5f);
