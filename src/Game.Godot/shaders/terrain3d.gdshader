@@ -224,9 +224,7 @@ void fragment() {
             is_water = false;
         }
     }
-    if (raw_id >= 2 && coast_eff < 0.12) {
-        is_water = true;
-    }
+    // Tum 8K ids_tex kara/ada pikselleri (Rodos, Midilli, Sakiz vb.) tam gorunur.
 
     vec3 parch_a = texture(parchment_tex, muv * vec2(7.0, 4.6)).rgb;
     vec3 parch_b = texture(parchment_tex, muv * vec2(18.0, 11.8) + vec2(0.37, 0.21)).rgb;
