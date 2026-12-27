@@ -150,6 +150,10 @@ public partial class Map3DPrototype : Node3D
         ["Ateş Toprağı"] = new Color("7c8f99"),
         ["Sardinya Krallığı"] = new Color("567da6"),
         ["Malta Şövalyeleri"] = new Color("b03b3b"),
+        ["Şirvan Hanlığı"] = new Color("b86f48"),
+        ["Bakü & Kuba Hanlığı"] = new Color("4e789c"),
+        ["Karabağ Hanlığı"] = new Color("9e566e"),
+        ["Gence & Şeki Hanlığı"] = new Color("c9a64c"),
         ["Bengal"] = new Color("d4b04c"),
         ["Avadh (Oudh)"] = new Color("9e5a6e"),
         ["Ambur"] = new Color("4a8c7e"),
@@ -636,6 +640,15 @@ public partial class Map3DPrototype : Node3D
         SetExtra(775, "Rus İmparatorluğu  •  Peçora & Komi", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 775));
         SetExtra(776, "Qing Hanedanı  •  Heilongjiang & Amur", GetProvinceColor("Qing Hanedanı", "#d1a838", 776));
         SetExtra(777, "Qing Hanedanı  •  Tarım & Hotan", GetProvinceColor("Qing Hanedanı", "#d1a838", 777));
+        SetExtra(748, "Şirvan Hanlığı  •  Şirvan & Şamahı", GetProvinceColor("Şirvan Hanlığı", "#b86f48", 748));
+        SetExtra(778, "Bakü & Kuba Hanlığı  •  Bakü / Kuba", GetProvinceColor("Bakü & Kuba Hanlığı", "#4e789c", 778));
+        SetExtra(779, "Karabağ Hanlığı  •  Karabağ (Şuşa)", GetProvinceColor("Karabağ Hanlığı", "#9e566e", 779));
+        SetExtra(780, "Gence & Şeki Hanlığı  •  Gence / Şeki", GetProvinceColor("Gence & Şeki Hanlığı", "#c9a64c", 780));
+        _provCenters[748] = new Vector2(5033.2f, 1730.6f);
+        _provCenters[755] = new Vector2(4862.3f, 1593.9f);
+        _provCenters[778] = new Vector2(5071.3f, 1770.7f);
+        _provCenters[779] = new Vector2(5015.6f, 1782.4f);
+        _provCenters[780] = new Vector2(4984.4f, 1720.9f);
 
         // Eklenen/bolunen eyaletlerin arazi/tiklama merkezleri
         _provCenters[756] = new Vector2(4590.8f, 1769.7f);
