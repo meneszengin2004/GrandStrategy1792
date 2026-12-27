@@ -923,7 +923,7 @@ public partial class Map3DPrototype : Node3D
             ("HİNT OKYANUSU",   5440f, 3360f, 5760f, 3410f, 6080f, 3350f, 30),
             ("AKDENİZ",         4185f, 1958f, 4345f, 1938f, 4505f, 1958f, 15),
             ("KARADENİZ",       4665f, 1682f, 4752f, 1664f, 4838f, 1680f, 11),
-            ("ADALAR DENİZİ",   4525f, 1862f, 4555f, 1852f, 4585f, 1862f, 6),
+            ("ADALAR DENİZİ",   4536f, 1806f, 4550f, 1802f, 4564f, 1804f, 6),
             ("KUZEY DENİZİ",    4015f, 1190f, 4068f, 1152f, 4125f, 1125f, 11),
             ("BALTIK DENİZİ",   4355f, 1142f, 4412f, 1085f, 4465f, 1032f,  9),
             ("KIZILDENİZ",      4798f, 2285f, 4855f, 2395f, 4915f, 2500f, 10),
