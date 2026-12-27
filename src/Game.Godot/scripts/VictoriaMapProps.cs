@@ -305,9 +305,46 @@ public partial class VictoriaMapProps : Node3D
             }
         }
 
-        var fullAabb = new Aabb(new Vector3(0f, -2f, 0f), new Vector3(mapSize.X, heightScale + 12f, mapSize.Y));
-        SpawnMultiMesh("Cities1792", cityMesh, _cityMat, cityXforms, cityColors, fullAabb, castShadow: true);
-        SpawnMultiMesh("CoastalShips", shipMesh, _shipMat, shipXforms, shipColors, fullAabb, castShadow: true);
+        // Sehir ve gemileri de agaclar gibi RegX x RegZ bolgelerine bol (gercek frustum culling)
+        var cityRegXforms = new List<Transform3D>[RegX * RegZ];
+        var cityRegColors = new List<Color>[RegX * RegZ];
+        var shipRegXforms = new List<Transform3D>[RegX * RegZ];
+        var shipRegColors = new List<Color>[RegX * RegZ];
+        for (int i = 0; i < RegX * RegZ; i++)
+        {
+            cityRegXforms[i] = new List<Transform3D>();
+            cityRegColors[i] = new List<Color>();
+            shipRegXforms[i] = new List<Transform3D>();
+            shipRegColors[i] = new List<Color>();
+        }
+        for (int i = 0; i < cityXforms.Count; i++)
+        {
+            int rx = Mathf.Clamp((int)(cityXforms[i].Origin.X / regW), 0, RegX - 1);
+            int rz = Mathf.Clamp((int)(cityXforms[i].Origin.Z / regH), 0, RegZ - 1);
+            int idx = rz * RegX + rx;
+            cityRegXforms[idx].Add(cityXforms[i]);
+            cityRegColors[idx].Add(cityColors[i]);
+        }
+        for (int i = 0; i < shipXforms.Count; i++)
+        {
+            int rx = Mathf.Clamp((int)(shipXforms[i].Origin.X / regW), 0, RegX - 1);
+            int rz = Mathf.Clamp((int)(shipXforms[i].Origin.Z / regH), 0, RegZ - 1);
+            int idx = rz * RegX + rx;
+            shipRegXforms[idx].Add(shipXforms[i]);
+            shipRegColors[idx].Add(shipColors[i]);
+        }
+        for (int rz = 0; rz < RegZ; rz++)
+        {
+            for (int rx = 0; rx < RegX; rx++)
+            {
+                int idx = rz * RegX + rx;
+                var regAabb = new Aabb(new Vector3(rx * regW - 2f, -2f, rz * regH - 2f), new Vector3(regW + 4f, heightScale + 12f, regH + 4f));
+                if (cityRegXforms[idx].Count > 0)
+                    SpawnMultiMesh($"Cities_{rx}_{rz}", cityMesh, _cityMat, cityRegXforms[idx], cityRegColors[idx], regAabb, castShadow: true);
+                if (shipRegXforms[idx].Count > 0)
+                    SpawnMultiMesh($"Ships_{rx}_{rz}", shipMesh, _shipMat, shipRegXforms[idx], shipRegColors[idx], regAabb, castShadow: true);
+            }
+        }
 
         GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {cityXforms.Count} 3D sehir, {shipXforms.Count} 3D gemi.");
         terrImg.Dispose();

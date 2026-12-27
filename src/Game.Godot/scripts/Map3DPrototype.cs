@@ -365,44 +365,25 @@ public partial class Map3DPrototype : Node3D
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
 
-        Image normImg;
-        if (ResourceLoader.Exists(Dir + "terrain_normal.png"))
+        Texture2D LoadDisplayTex(string file, Image.Format fallbackFmt, Color fallbackCol, bool mip = true)
         {
-            normImg = Load(Dir + "terrain_normal.png");
+            string p = Dir + file;
+            var imported = ResourceLoader.Load<Texture2D>(p);
+            if (imported != null) return imported;
+            var img = ResourceLoader.Exists(p) ? Load(p) : Image.CreateEmpty(2, 2, false, fallbackFmt);
+            if (!ResourceLoader.Exists(p)) img.Fill(fallbackCol);
+            if (mip) img.GenerateMipmaps();
+            var tex = ImageTexture.CreateFromImage(img);
+            img.Dispose();
+            return tex;
         }
-        else
-        {
-            // Eksik normal haritasinda siyah (0,0,0) yerine duz yukari (Y-up) notr normal kullan
-            normImg = Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
-            normImg.Fill(new Color(0.5f, 1.0f, 0.5f));
-        }
-        normImg.GenerateMipmaps();
-        _land.SetShaderParameter("normal_tex", ImageTexture.CreateFromImage(normImg));
+        _land.SetShaderParameter("normal_tex", LoadDisplayTex("terrain_normal.png", Image.Format.Rgb8, new Color(0.5f, 1.0f, 0.5f)));
         _land.SetShaderParameter("coast_tex", ImageTexture.CreateFromImage(_coast));
-        var bathyImg = ResourceLoader.Exists(Dir + "bathy.png")
-            ? Load(Dir + "bathy.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.L8);
-        _land.SetShaderParameter("bathy_tex", ImageTexture.CreateFromImage(bathyImg));
-        var parchImg = ResourceLoader.Exists(Dir + "parchment_tile_2048.png")
-            ? Load(Dir + "parchment_tile_2048.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.Rgb8);
-        parchImg.GenerateMipmaps();
-        _land.SetShaderParameter("parchment_tex", ImageTexture.CreateFromImage(parchImg));
-        var bdrImg = ResourceLoader.Exists(Dir + "borders_overlay.png")
-            ? Load(Dir + "borders_overlay.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
-        bdrImg.GenerateMipmaps();
-        _land.SetShaderParameter("borders_tex", ImageTexture.CreateFromImage(bdrImg));
-        var rivImg = ResourceLoader.Exists(Dir + "rivers_overlay.png")
-            ? Load(Dir + "rivers_overlay.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
-        rivImg.GenerateMipmaps();
-        _land.SetShaderParameter("rivers_tex", ImageTexture.CreateFromImage(rivImg));
-        var ocdImg = ResourceLoader.Exists(Dir + "ocean_details_overlay.png")
-            ? Load(Dir + "ocean_details_overlay.png")
-            : Image.CreateEmpty(2, 2, false, Image.Format.Rgba8);
-        ocdImg.GenerateMipmaps();
-        _land.SetShaderParameter("ocean_details_tex", ImageTexture.CreateFromImage(ocdImg));
+        _land.SetShaderParameter("bathy_tex", LoadDisplayTex("bathy.png", Image.Format.L8, Colors.Black, false));
+        _land.SetShaderParameter("parchment_tex", LoadDisplayTex("parchment_tile_2048.png", Image.Format.Rgb8, Colors.White));
+        _land.SetShaderParameter("borders_tex", LoadDisplayTex("borders_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
+        _land.SetShaderParameter("rivers_tex", LoadDisplayTex("rivers_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
+        _land.SetShaderParameter("ocean_details_tex", LoadDisplayTex("ocean_details_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
         float myTop = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(78f)));
         float myBot = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(-56f)));
         _land.SetShaderParameter("map_size", size);

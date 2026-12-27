@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://j37v5i7ss775"
 path="res://.godot/imported/desert_sand_normal.png-8402b64f7e139b51d9defbe23a747777.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]
@@ -15,16 +15,16 @@ dest_files=["res://.godot/imported/desert_sand_normal.png-8402b64f7e139b51d9defb
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

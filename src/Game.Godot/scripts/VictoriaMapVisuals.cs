@@ -177,6 +177,12 @@ public partial class VictoriaMapVisuals : Node
     {
         if (_land == null) return false;
         string resPath = "res://assets/map/detail/" + fileName;
+        var imported = ResourceLoader.Load<Texture2D>(resPath);
+        if (imported != null)
+        {
+            _land.SetShaderParameter(uniformName, imported);
+            return true;
+        }
         string absPath = ProjectSettings.GlobalizePath(resPath);
         if (System.IO.File.Exists(absPath))
         {
@@ -190,12 +196,6 @@ public partial class VictoriaMapVisuals : Node
                 return true;
             }
             img.Dispose();
-        }
-        var fallback = ResourceLoader.Load<Texture2D>(resPath);
-        if (fallback != null)
-        {
-            _land.SetShaderParameter(uniformName, fallback);
-            return true;
         }
         return false;
     }

@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://35sgvmq7mr4b"
 path="res://.godot/imported/borders_overlay.png-cb6260e43ff610a3579675bf8ef2d6c4.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]
@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/borders_overlay.png-cb6260e43ff610a3579675bf8
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
