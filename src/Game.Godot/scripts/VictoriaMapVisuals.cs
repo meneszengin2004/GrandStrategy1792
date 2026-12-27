@@ -1,14 +1,8 @@
 using Godot;
+using System.Collections.Generic;
 
 namespace GrandStrategy1792.Map;
 
-/// <summary>
-/// Victoria 3 seviyesi atmosfer, PBR detay dokulari ve 3D dunya objeleri denetleyicisi:
-/// - 4x Seamless PBR detay setini (Albedo+Height + Normal) mipmap'li yukler
-/// - ACES Filmic Tonemapping + dengeli HDR Bloom + Altin Saat isiklandirmasi
-/// - 3D Orman, Sehir ve Gemi katmanini (VictoriaMapProps) yonetir
-/// - F7: 3D Orman/Sehir ac/kapa | F8: Otomatik zoom kagit haritasi | F9: 3 isik atmosferi
-/// </summary>
 public partial class VictoriaMapVisuals : Node
 {
     private ShaderMaterial? _land;
@@ -58,7 +52,26 @@ public partial class VictoriaMapVisuals : Node
 
         Node root = GetParent() ?? this;
         _worldEnv = FindFirstOfType<WorldEnvironment>(root);
-        _sun = FindPrimaryDirectionalLight(root);
+
+        // Sahnedeki tum DirectionalLight3D'leri bul; ilkini gunes yap, fazlalik fill isigini kapat
+        var lights = new List<DirectionalLight3D>();
+        CollectLights(root, lights);
+        foreach (var l in lights)
+        {
+            if (l.Name == "VictoriaSkyFill")
+            {
+                _skyFill = l;
+            }
+            else if (_sun == null)
+            {
+                _sun = l;
+            }
+            else
+            {
+                l.Visible = false;
+                l.LightEnergy = 0.0f;
+            }
+        }
 
         if (_worldEnv == null)
         {
@@ -69,10 +82,10 @@ public partial class VictoriaMapVisuals : Node
         var env = _worldEnv.Environment ?? new Godot.Environment();
         _skyMat = new ProceduralSkyMaterial
         {
-            SkyTopColor = new Color(0.24f, 0.44f, 0.72f),
-            SkyHorizonColor = new Color(0.86f, 0.80f, 0.68f),
-            GroundBottomColor = new Color(0.14f, 0.16f, 0.19f),
-            GroundHorizonColor = new Color(0.68f, 0.64f, 0.56f),
+            SkyTopColor = new Color(0.24f, 0.48f, 0.78f),
+            SkyHorizonColor = new Color(0.88f, 0.83f, 0.72f),
+            GroundBottomColor = new Color(0.18f, 0.21f, 0.22f),
+            GroundHorizonColor = new Color(0.72f, 0.69f, 0.60f),
             SunAngleMax = 24f,
             SunCurve = 0.08f
         };
@@ -80,26 +93,26 @@ public partial class VictoriaMapVisuals : Node
         env.BackgroundMode = Godot.Environment.BGMode.Sky;
         env.Sky = new Sky { SkyMaterial = _skyMat };
         env.AmbientLightSource = Godot.Environment.AmbientSource.Sky;
-        env.AmbientLightSkyContribution = 0.70f;
-        env.AmbientLightColor = new Color(0.70f, 0.78f, 0.90f);
-        env.AmbientLightEnergy = 0.52f;
+        env.AmbientLightSkyContribution = 0.72f;
+        env.AmbientLightColor = new Color(0.74f, 0.82f, 0.92f);
+        env.AmbientLightEnergy = 0.58f;
 
         env.TonemapMode = Godot.Environment.ToneMapper.Aces;
-        env.TonemapExposure = 1.00f;
+        env.TonemapExposure = 1.06f;
         env.TonemapWhite = 1.25f;
 
         env.GlowEnabled = true;
         env.GlowNormalized = true;
-        env.GlowIntensity = 0.22f;
-        env.GlowStrength = 0.55f;
-        env.GlowBloom = 0.03f;
-        env.GlowHdrThreshold = 1.22f;
+        env.GlowIntensity = 0.18f;
+        env.GlowStrength = 0.48f;
+        env.GlowBloom = 0.025f;
+        env.GlowHdrThreshold = 1.28f;
         env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight;
 
         env.AdjustmentEnabled = true;
-        env.AdjustmentBrightness = 1.00f;
-        env.AdjustmentContrast = 1.05f;
-        env.AdjustmentSaturation = 1.05f;
+        env.AdjustmentBrightness = 1.02f;
+        env.AdjustmentContrast = 1.06f;
+        env.AdjustmentSaturation = 1.10f;
         env.FogEnabled = false;
 
         _worldEnv.Environment = env;
@@ -111,9 +124,10 @@ public partial class VictoriaMapVisuals : Node
         }
 
         _sun.ShadowEnabled = true;
+        _sun.ShadowOpacity = 0.44f;
         _sun.ShadowBias = 0.015f;
-        _sun.ShadowNormalBias = 0.25f;
-        _sun.ShadowBlur = 1.15f;
+        _sun.ShadowNormalBias = 0.24f;
+        _sun.ShadowBlur = 1.35f;
         _sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits;
         _sun.DirectionalShadowMaxDistance = 240f;
         _sun.DirectionalShadowFadeStart = 0.78f;
@@ -121,7 +135,6 @@ public partial class VictoriaMapVisuals : Node
         _sun.DirectionalShadowSplit2 = 0.18f;
         _sun.DirectionalShadowSplit3 = 0.45f;
 
-        _skyFill = GetNodeOrNull<DirectionalLight3D>("VictoriaSkyFill");
         if (_skyFill == null)
         {
             _skyFill = new DirectionalLight3D
@@ -193,49 +206,49 @@ public partial class VictoriaMapVisuals : Node
         if (mood == 1)
         {
             moodName = "Imparatorluk Ogleni";
-            _sun.RotationDegrees = new Vector3(-50f, -125f, 0f);
-            _sun.LightColor = new Color(1.0f, 0.97f, 0.91f);
-            _sun.LightEnergy = 1.48f;
-            _sun.LightSpecular = 0.80f;
+            _sun.RotationDegrees = new Vector3(-48f, -125f, 0f);
+            _sun.LightColor = new Color(1.0f, 0.98f, 0.92f);
+            _sun.LightEnergy = 1.52f;
+            _sun.LightSpecular = 0.78f;
             _skyFill.RotationDegrees = new Vector3(-55f, 55f, 0f);
-            _skyFill.LightColor = new Color(0.64f, 0.79f, 0.98f);
-            _skyFill.LightEnergy = 0.34f;
+            _skyFill.LightColor = new Color(0.68f, 0.82f, 0.98f);
+            _skyFill.LightEnergy = 0.28f;
             if (_skyMat != null)
             {
-                _skyMat.SkyTopColor = new Color(0.20f, 0.46f, 0.78f);
-                _skyMat.SkyHorizonColor = new Color(0.80f, 0.84f, 0.86f);
+                _skyMat.SkyTopColor = new Color(0.20f, 0.48f, 0.80f);
+                _skyMat.SkyHorizonColor = new Color(0.82f, 0.86f, 0.88f);
             }
         }
         else if (mood == 2)
         {
             moodName = "Dramatik Gun Batimi";
-            _sun.RotationDegrees = new Vector3(-21f, -112f, 0f);
-            _sun.LightColor = new Color(1.0f, 0.84f, 0.64f);
-            _sun.LightEnergy = 1.52f;
-            _sun.LightSpecular = 0.90f;
+            _sun.RotationDegrees = new Vector3(-22f, -112f, 0f);
+            _sun.LightColor = new Color(1.0f, 0.86f, 0.66f);
+            _sun.LightEnergy = 1.55f;
+            _sun.LightSpecular = 0.86f;
             _skyFill.RotationDegrees = new Vector3(-48f, 68f, 0f);
-            _skyFill.LightColor = new Color(0.48f, 0.62f, 0.88f);
-            _skyFill.LightEnergy = 0.38f;
+            _skyFill.LightColor = new Color(0.52f, 0.66f, 0.90f);
+            _skyFill.LightEnergy = 0.30f;
             if (_skyMat != null)
             {
-                _skyMat.SkyTopColor = new Color(0.18f, 0.28f, 0.54f);
-                _skyMat.SkyHorizonColor = new Color(0.95f, 0.70f, 0.50f);
+                _skyMat.SkyTopColor = new Color(0.18f, 0.30f, 0.56f);
+                _skyMat.SkyHorizonColor = new Color(0.95f, 0.72f, 0.52f);
             }
         }
         else
         {
             moodName = "Victoria Altin Saat";
-            _sun.RotationDegrees = new Vector3(-33f, -138f, 0f);
-            _sun.LightColor = new Color(1.0f, 0.945f, 0.84f);
-            _sun.LightEnergy = 1.42f;
-            _sun.LightSpecular = 0.82f;
-            _skyFill.RotationDegrees = new Vector3(-52f, 42f, 0f);
-            _skyFill.LightColor = new Color(0.60f, 0.76f, 0.96f);
-            _skyFill.LightEnergy = 0.34f;
+            _sun.RotationDegrees = new Vector3(-31f, -136f, 0f);
+            _sun.LightColor = new Color(1.0f, 0.95f, 0.85f);
+            _sun.LightEnergy = 1.48f;
+            _sun.LightSpecular = 0.80f;
+            _skyFill.RotationDegrees = new Vector3(-52f, 44f, 0f);
+            _skyFill.LightColor = new Color(0.64f, 0.79f, 0.96f);
+            _skyFill.LightEnergy = 0.26f;
             if (_skyMat != null)
             {
-                _skyMat.SkyTopColor = new Color(0.24f, 0.44f, 0.72f);
-                _skyMat.SkyHorizonColor = new Color(0.86f, 0.80f, 0.68f);
+                _skyMat.SkyTopColor = new Color(0.24f, 0.48f, 0.78f);
+                _skyMat.SkyHorizonColor = new Color(0.88f, 0.83f, 0.72f);
             }
         }
 
@@ -255,14 +268,10 @@ public partial class VictoriaMapVisuals : Node
         return null;
     }
 
-    private static DirectionalLight3D? FindPrimaryDirectionalLight(Node root)
+    private static void CollectLights(Node root, List<DirectionalLight3D> list)
     {
-        if (root is DirectionalLight3D dl && dl.Name != "VictoriaSkyFill") return dl;
+        if (root is DirectionalLight3D dl) list.Add(dl);
         foreach (Node child in root.GetChildren())
-        {
-            var found = FindPrimaryDirectionalLight(child);
-            if (found != null) return found;
-        }
-        return null;
+            CollectLights(child, list);
     }
 }

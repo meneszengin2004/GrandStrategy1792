@@ -437,7 +437,7 @@ public partial class Map3DPrototype : Node3D
         _chunkMeshes[2] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 31, SubdivideDepth = 30, CenterOffset = center };
         _chunkMeshes[3] = new PlaneMesh { Size = chunkSize, SubdivideWidth = 15, SubdivideDepth = 15, CenterOffset = center };
 
-        _currentTerrainLod = Distance >= 380f ? 3 : (Distance >= 195f ? 2 : (Distance >= 85f ? 1 : 0));
+        _currentTerrainLod = Distance >= 410f ? 3 : (Distance >= 255f ? 2 : (Distance >= 145f ? 1 : 0));
         var initMesh = _chunkMeshes[_currentTerrainLod];
         var chunkAabb = new Aabb(new Vector3(0f, -1.5f, 0f), new Vector3(chunkW, HeightScale + 5.0f, chunkH));
 
@@ -465,10 +465,10 @@ public partial class Map3DPrototype : Node3D
     {
         if (_terrainChunks.Count == 0) return;
         int nextLod = _currentTerrainLod;
-        if (Distance > 400f) nextLod = 3;
-        else if (Distance > 205f && (_currentTerrainLod < 2 || Distance < 370f)) nextLod = 2;
-        else if (Distance > 92f && (_currentTerrainLod < 1 || Distance < 185f)) nextLod = 1;
-        else if (Distance < 78f) nextLod = 0;
+        if (Distance > 420f) nextLod = 3;
+        else if (Distance > 265f && (_currentTerrainLod < 2 || Distance < 395f)) nextLod = 2;
+        else if (Distance > 150f && (_currentTerrainLod < 1 || Distance < 245f)) nextLod = 1;
+        else if (Distance < 138f) nextLod = 0;
         if (nextLod == _currentTerrainLod) return;
         _currentTerrainLod = nextLod;
         var mesh = _chunkMeshes[nextLod];
@@ -1093,7 +1093,7 @@ public partial class Map3DPrototype : Node3D
         UpdateTerrainLod();
 
         float w = Mathf.Clamp(Distance * 0.00105f, 0.085f, 0.42f);
-        float provAlpha = 0.72f * (1f - Mathf.SmoothStep(240f, 520f, Distance));
+        float provAlpha = 0.28f * (1f - Mathf.SmoothStep(150f, 360f, Distance));
         if (_borderMats[0] != null && _borderMats[1] != null && _borderMats[2] != null)
         {
             _borderMats[2].SetShaderParameter("ink", new Color(0.11f, 0.075f, 0.045f, provAlpha));
@@ -1109,16 +1109,21 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float cAlpha = Distance < 100f ? Mathf.Clamp(0.78f + (Distance - 32f) / 68f * 0.22f, 0.78f, 1.0f) : 1.0f;
+        float cAlpha = Mathf.Max(Mathf.SmoothStep(105f, 205f, Distance), _atlasBlend);
         if (Mathf.Abs(cAlpha - _lastCountryAlpha) >= 0.005f)
         {
             _lastCountryAlpha = cAlpha;
-            var mod = new Color(0.09f, 0.065f, 0.042f, 0.88f * cAlpha);
-            var outMod = new Color(0.93f, 0.89f, 0.80f, 0.26f * cAlpha);
+            bool vis = cAlpha > 0.02f;
+            var mod = new Color(0.09f, 0.065f, 0.042f, 0.86f * cAlpha);
+            var outMod = new Color(0.93f, 0.89f, 0.80f, 0.30f * cAlpha);
             foreach (var (l, _, _) in _countryLabels)
             {
-                l.Modulate = mod;
-                l.OutlineModulate = outMod;
+                l.Visible = vis;
+                if (vis)
+                {
+                    l.Modulate = mod;
+                    l.OutlineModulate = outMod;
+                }
             }
         }
 
