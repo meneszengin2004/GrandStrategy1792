@@ -380,10 +380,10 @@ void fragment() {
         ocean = mix(ocean, grid_col, grid_line * grid_alpha * (1.0 - shallow * 0.85));
 
         if (coast_raw < 0.42) {
-            float ocd_zoom = map_mode == 3 ? 1.0 : smoothstep(130.0, 230.0, cam_dist);
-            float ocd_str = map_mode == 3 ? 0.96 : mix(0.18, 0.86, paper_mix);
+            float ocd_zoom = map_mode == 3 ? 1.0 : smoothstep(95.0, 175.0, cam_dist);
+            float ocd_str = map_mode == 3 ? 0.96 : mix(0.24, 0.90, paper_mix);
             vec3 ocd_col = map_mode == 3 ? mix(ocd.rgb, vec3(0.06, 0.24, 0.40), 0.65) : ocd.rgb;
-            ocean = mix(ocean, ocd_col, ocd.a * ocd_str * ocd_zoom * (1.0 - smoothstep(0.24, 0.42, coast_raw)));
+            ocean = mix(ocean, ocd_col, ocd.a * ocd_str * ocd_zoom * (1.0 - smoothstep(0.26, 0.42, coast_raw)));
         }
 
         water_col_out = ocean + grain * mix(0.03, 0.26, paper_mix);
