@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bc4ptxd2phlg"
-path="res://.godot/imported/desert_sand_albedo.png-fea50ecf61ef50fb00ab26b62269a40e.ctex"
+path.s3tc="res://.godot/imported/desert_sand_albedo.png-fea50ecf61ef50fb00ab26b62269a40e.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/detail/desert_sand_albedo.png"
-dest_files=["res://.godot/imported/desert_sand_albedo.png-fea50ecf61ef50fb00ab26b62269a40e.ctex"]
+dest_files=["res://.godot/imported/desert_sand_albedo.png-fea50ecf61ef50fb00ab26b62269a40e.s3tc.ctex"]
 
 [params]
 

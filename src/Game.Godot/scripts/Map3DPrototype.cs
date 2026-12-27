@@ -414,8 +414,8 @@ public partial class Map3DPrototype : Node3D
             ShadowEnabled = true,
             ShadowBlur = 1.35f,
             ShadowOpacity = 0.44f,
-            ShadowBias = 0.015f,
-            ShadowNormalBias = 0.24f,
+            ShadowBias = 0.065f,
+            ShadowNormalBias = 0.95f,
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
             DirectionalShadowMaxDistance = 240f,
             DirectionalShadowFadeStart = 0.78f,
@@ -1255,7 +1255,7 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float baseCAlpha = Mathf.Max(Mathf.SmoothStep(105f, 205f, Distance), _atlasBlend);
+        float baseCAlpha = Mathf.Max(Mathf.SmoothStep(70f, 155f, Distance), _atlasBlend);
         if (Mathf.Abs(baseCAlpha - _lastCountryAlpha) >= 0.005f || Mathf.Abs(Distance - _lastLabelDist) >= 1.5f)
         {
             _lastCountryAlpha = baseCAlpha;
@@ -1272,7 +1272,7 @@ public partial class Map3DPrototype : Node3D
                 if (vis)
                 {
                     l.Modulate = new Color(0.09f, 0.065f, 0.042f, 0.86f * a);
-                    l.OutlineModulate = new Color(0.93f, 0.89f, 0.80f, 0.30f * a);
+                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.55f * a);
                 }
             }
         }

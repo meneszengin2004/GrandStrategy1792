@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://35sgvmq7mr4b"
-path="res://.godot/imported/borders_overlay.png-cb6260e43ff610a3579675bf8ef2d6c4.ctex"
+path.s3tc="res://.godot/imported/borders_overlay.png-cb6260e43ff610a3579675bf8ef2d6c4.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/clean/borders_overlay.png"
-dest_files=["res://.godot/imported/borders_overlay.png-cb6260e43ff610a3579675bf8ef2d6c4.ctex"]
+dest_files=["res://.godot/imported/borders_overlay.png-cb6260e43ff610a3579675bf8ef2d6c4.s3tc.ctex"]
 
 [params]
 

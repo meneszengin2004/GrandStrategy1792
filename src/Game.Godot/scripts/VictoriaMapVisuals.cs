@@ -125,8 +125,8 @@ public partial class VictoriaMapVisuals : Node
 
         _sun.ShadowEnabled = true;
         _sun.ShadowOpacity = 0.44f;
-        _sun.ShadowBias = 0.015f;
-        _sun.ShadowNormalBias = 0.24f;
+        _sun.ShadowBias = 0.065f;
+        _sun.ShadowNormalBias = 0.95f;
         _sun.ShadowBlur = 1.35f;
         _sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits;
         _sun.DirectionalShadowMaxDistance = 240f;

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxn2igbbcwege"
-path="res://.godot/imported/grass_farmland_albedo.png-b2c1de5e4df76230dd6cd24c0a6fbb6e.ctex"
+path.s3tc="res://.godot/imported/grass_farmland_albedo.png-b2c1de5e4df76230dd6cd24c0a6fbb6e.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/detail/grass_farmland_albedo.png"
-dest_files=["res://.godot/imported/grass_farmland_albedo.png-b2c1de5e4df76230dd6cd24c0a6fbb6e.ctex"]
+dest_files=["res://.godot/imported/grass_farmland_albedo.png-b2c1de5e4df76230dd6cd24c0a6fbb6e.s3tc.ctex"]
 
 [params]
 

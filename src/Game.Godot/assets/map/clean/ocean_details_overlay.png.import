@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dymd8b0gh31al"
-path="res://.godot/imported/ocean_details_overlay.png-4773eb9c232d201cb5c7d8f74879c67a.ctex"
+path.s3tc="res://.godot/imported/ocean_details_overlay.png-4773eb9c232d201cb5c7d8f74879c67a.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/clean/ocean_details_overlay.png"
-dest_files=["res://.godot/imported/ocean_details_overlay.png-4773eb9c232d201cb5c7d8f74879c67a.ctex"]
+dest_files=["res://.godot/imported/ocean_details_overlay.png-4773eb9c232d201cb5c7d8f74879c67a.s3tc.ctex"]
 
 [params]
 

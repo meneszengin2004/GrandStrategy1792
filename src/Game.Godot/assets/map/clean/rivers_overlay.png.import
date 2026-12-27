@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btbke33scmxvh"
-path="res://.godot/imported/rivers_overlay.png-66d24784ba0c2254567902bbb91c5475.ctex"
+path.s3tc="res://.godot/imported/rivers_overlay.png-66d24784ba0c2254567902bbb91c5475.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/clean/rivers_overlay.png"
-dest_files=["res://.godot/imported/rivers_overlay.png-66d24784ba0c2254567902bbb91c5475.ctex"]
+dest_files=["res://.godot/imported/rivers_overlay.png-66d24784ba0c2254567902bbb91c5475.s3tc.ctex"]
 
 [params]
 

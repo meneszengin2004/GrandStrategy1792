@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jnnfb5vsiwkl"
-path="res://.godot/imported/rock_cliff_normal.png-77549620ead6611d2996464bf5986d47.ctex"
+path.s3tc="res://.godot/imported/rock_cliff_normal.png-77549620ead6611d2996464bf5986d47.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/detail/rock_cliff_normal.png"
-dest_files=["res://.godot/imported/rock_cliff_normal.png-77549620ead6611d2996464bf5986d47.ctex"]
+dest_files=["res://.godot/imported/rock_cliff_normal.png-77549620ead6611d2996464bf5986d47.s3tc.ctex"]
 
 [params]
 

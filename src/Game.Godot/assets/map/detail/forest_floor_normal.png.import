@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7ygw51fgyf3i"
-path="res://.godot/imported/forest_floor_normal.png-36e4e22497cfe38943ba3e600067f788.ctex"
+path.s3tc="res://.godot/imported/forest_floor_normal.png-36e4e22497cfe38943ba3e600067f788.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/detail/forest_floor_normal.png"
-dest_files=["res://.godot/imported/forest_floor_normal.png-36e4e22497cfe38943ba3e600067f788.ctex"]
+dest_files=["res://.godot/imported/forest_floor_normal.png-36e4e22497cfe38943ba3e600067f788.s3tc.ctex"]
 
 [params]
 

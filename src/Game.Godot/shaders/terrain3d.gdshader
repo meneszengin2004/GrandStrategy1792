@@ -309,8 +309,8 @@ void fragment() {
         vec3 prusya_shelf = vec3(0.46, 0.60, 0.65);
 
         vec3 paper_sea = mix(prusya_mid, prusya_deep, smoothstep(0.18, 0.92, depth) * 0.78) * sea_grain + h_hatch;
-        float coast_ring = smoothstep(0.02, 0.355, coast_raw) * (0.62 + 0.38 * sin(coast_raw * 64.0) * (1.0 - smoothstep(0.004, 0.018, fw_c)));
-        paper_sea = mix(paper_sea, prusya_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.24) * 0.74);
+        float coast_ring = smoothstep(0.10, 0.366, coast_raw);
+        paper_sea = mix(paper_sea, prusya_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.24) * 0.58);
 
         float iso_aa = max(fw_c * 1.25, 0.0022);
         float iso_fade = 1.0 - smoothstep(0.010, 0.032, fw_c);

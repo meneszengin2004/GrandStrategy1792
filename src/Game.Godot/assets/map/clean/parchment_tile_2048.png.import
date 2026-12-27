@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://duqh7ylao1bh4"
-path="res://.godot/imported/parchment_tile_2048.png-cd8743d113e364b566ed6de696970283.ctex"
+path.s3tc="res://.godot/imported/parchment_tile_2048.png-cd8743d113e364b566ed6de696970283.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/clean/parchment_tile_2048.png"
-dest_files=["res://.godot/imported/parchment_tile_2048.png-cd8743d113e364b566ed6de696970283.ctex"]
+dest_files=["res://.godot/imported/parchment_tile_2048.png-cd8743d113e364b566ed6de696970283.s3tc.ctex"]
 
 [params]
 

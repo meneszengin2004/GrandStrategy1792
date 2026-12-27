@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jbo8j12d754h"
-path="res://.godot/imported/terrain_normal.png-6a9effdfc9fa8396cbe05f0b5bca1c66.ctex"
+path.s3tc="res://.godot/imported/terrain_normal.png-6a9effdfc9fa8396cbe05f0b5bca1c66.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/clean/terrain_normal.png"
-dest_files=["res://.godot/imported/terrain_normal.png-6a9effdfc9fa8396cbe05f0b5bca1c66.ctex"]
+dest_files=["res://.godot/imported/terrain_normal.png-6a9effdfc9fa8396cbe05f0b5bca1c66.s3tc.ctex"]
 
 [params]
 

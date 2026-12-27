@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b732eobgjktsg"
-path="res://.godot/imported/grass_farmland_normal.png-4de2b288e5dede7e27fce8a4668d6ed8.ctex"
+path.s3tc="res://.godot/imported/grass_farmland_normal.png-4de2b288e5dede7e27fce8a4668d6ed8.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/map/detail/grass_farmland_normal.png"
-dest_files=["res://.godot/imported/grass_farmland_normal.png-4de2b288e5dede7e27fce8a4668d6ed8.ctex"]
+dest_files=["res://.godot/imported/grass_farmland_normal.png-4de2b288e5dede7e27fce8a4668d6ed8.s3tc.ctex"]
 
 [params]
 
