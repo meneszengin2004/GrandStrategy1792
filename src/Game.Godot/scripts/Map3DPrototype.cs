@@ -655,6 +655,8 @@ public partial class Map3DPrototype : Node3D
         SetExtra(782, "Osmanlı İmparatorluğu  •  Habeş Eyaleti (Masava)", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 782));
         SetExtra(12, "Eflak Voyvodalığı (Osmanlı Vasalı)  •  Bükreş", new Color("c9a24b"));
         SetExtra(13, "Boğdan Voyvodalığı (Osmanlı Vasalı)  •  Yaş", new Color("4e7496"));
+        _provCenters[12] = new Vector2(4571.3f, 1610.5f);
+        _provCenters[13] = new Vector2(4609.4f, 1522.6f);
         _provCenters[32] = new Vector2(4881.8f, 2354.6f);
         _provCenters[781] = new Vector2(4741.2f, 2370.3f);
         _provCenters[782] = new Vector2(4843.8f, 2526.5f);
