@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Godot;
+using GrandStrategy1792.Map;
 using FileAccess = Godot.FileAccess;
 
 namespace GrandStrategy.GodotClient;
@@ -1541,5 +1542,15 @@ public partial class Map3DPrototype : Node3D
         {
             _targetFocus -= m.Relative * Distance * 0.00072f;
         }
+    }
+
+    public override void _ExitTree()
+    {
+        VictoriaMapProps.SharedIdGrid = null;
+        VictoriaMapProps.SharedIdW = 0;
+        VictoriaMapProps.SharedIdH = 0;
+        VictoriaMapProps.SharedCoast = null;
+        VictoriaMapProps.SharedTerrain = null;
+        base._ExitTree();
     }
 }
