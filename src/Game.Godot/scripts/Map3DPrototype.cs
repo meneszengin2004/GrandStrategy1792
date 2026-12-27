@@ -145,6 +145,11 @@ public partial class Map3DPrototype : Node3D
         ["Türkmen Boyları"] = new Color("b86c48"),
         ["Azerbaycan Hanlıkları"] = new Color("8c5f4c"),
         ["Çerkezya"] = new Color("6d8759"),
+        ["Mapuche Konfederasyonu"] = new Color("b38b59"),
+        ["Tehuelçe"] = new Color("9aa382"),
+        ["Ateş Toprağı"] = new Color("7c8f99"),
+        ["Sardinya Krallığı"] = new Color("567da6"),
+        ["Malta Şövalyeleri"] = new Color("b03b3b"),
         ["Haydarabad Nizamlığı"] = new Color("6f5b8e"),
         ["Malay Sultanlıkları"] = new Color("4d8a78"),
         ["Afganistan (Dürrani)"] = new Color("8a6a5e"),
@@ -305,7 +310,9 @@ public partial class Map3DPrototype : Node3D
         // GPU dokusu olusturuldu, CPU tarafinda artik _idGrid kullaniliyor
         idsImg.Dispose();
 
+        RegisterExtraProvinces(lut);
         _land.SetShaderParameter("lut_tex", ImageTexture.CreateFromImage(lut));
+        lut.Dispose();
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
 
@@ -549,43 +556,45 @@ public partial class Map3DPrototype : Node3D
         }
     }
 
+    private void RegisterExtraProvinces(Image lut)
+    {
+        void SetExtra(int id, string label, Color col)
+        {
+            _names[id] = label;
+            _provColors[id] = col;
+            lut.SetPixel(id % 256, id / 256, col);
+        }
+
+        // Osmanli 1792 Patch
+        SetExtra(756, "Osmanlı İmparatorluğu  •  Cezayir-i Bahr-i Sefid Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 756));
+        SetExtra(757, "Osmanlı İmparatorluğu  •  Niş Sancağı", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 757));
+
+        // Patagonya 1792 devlet/bolge ayrimi
+        SetExtra(758, "Mapuche Konfederasyonu  •  Araukanya", GetProvinceColor("Mapuche Konfederasyonu", "#b38b59", 758));
+        SetExtra(759, "Tehuelçe  •  Doğu Patagonya", GetProvinceColor("Tehuelçe", "#9aa382", 759));
+        SetExtra(760, "Ateş Toprağı  •  Tierra del Fuego", GetProvinceColor("Ateş Toprağı", "#7c8f99", 760));
+
+        // Bati Akdeniz adalari
+        SetExtra(761, "Sardinya Krallığı  •  Sardunya", GetProvinceColor("Sardinya Krallığı", "#567da6", 761));
+        SetExtra(762, "Fransa Krallığı  •  Korsika", GetProvinceColor("Fransa Krallığı", "#3a5a8c", 762));
+        SetExtra(763, "İspanya Krallığı  •  Balear Adaları", GetProvinceColor("İspanya Krallığı", "#d4a644", 763));
+        SetExtra(764, "Malta Şövalyeleri  •  Malta", GetProvinceColor("Malta Şövalyeleri", "#b03b3b", 764));
+
+        // Bolunen buyuk eyaletler
+        SetExtra(765, "Brezilya Genel Valiliği  •  Bahia & Pernambuco", GetProvinceColor("Brezilya Genel Valiliği", "#3d8754", 765));
+        SetExtra(766, "Brezilya Genel Valiliği  •  Grão-Pará & Amazonya", GetProvinceColor("Brezilya Genel Valiliği", "#3d8754", 766));
+        SetExtra(767, "Río de la Plata Genel Valiliği  •  Córdoba & Cuyo", GetProvinceColor("Río de la Plata Genel Valiliği", "#c9a85c", 767));
+        SetExtra(768, "Río de la Plata Genel Valiliği  •  Yukarı Peru & Tucumán", GetProvinceColor("Río de la Plata Genel Valiliği", "#c9a85c", 768));
+        SetExtra(769, "Yeni İspanya  •  Yeni Leon & Texas", GetProvinceColor("Yeni İspanya", "#c99738", 769));
+        SetExtra(770, "Rupert Toprağı  •  Athabasca & Batı Kanada", GetProvinceColor("Rupert Toprağı", "#a86b58", 770));
+        SetExtra(771, "Rus İmparatorluğu  •  Lena & Kuzey Yenisey", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 771));
+    }
+
     private void InitModeLut()
     {
         _modeLutImg = Image.CreateEmpty(4096, 1, false, Image.Format.Rgba8);
         _modeLutTex = ImageTexture.CreateFromImage(_modeLutImg);
-        // Osmanli 1792 Patch: Cezayir-i Bahr-i Sefid Eyaleti (756) & Niş Sancağı (757)
-        _names[756] = "Osmanlı İmparatorluğu • Cezayir-i Bahr-i Sefid Eyaleti";
-        _provColors[756] = GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 756);
-        _names[757] = "Osmanlı İmparatorluğu • Niş Sancağı";
-        _names[758] = "Mapuche Konfederasyonu • Araukanya";
-        _provColors[758] = new Color("b38b59");
-        _names[759] = "Tehuelçe • Doğu Patagonya";
-        _provColors[759] = new Color("9aa382");
-        _names[760] = "Ateş Toprağı • Tierra del Fuego";
-        _provColors[760] = new Color("7c8f99");
-        _names[761] = "Sardinya Krallığı • Sardunya";
-        _provColors[761] = new Color("567da6");
-        _names[762] = "Fransa Krallığı • Korsika";
-        _provColors[762] = GetProvinceColor("Fransa Krallığı", "#3a5a8c", 762);
-        _names[763] = "İspanya Krallığı • Balear Adaları";
-        _provColors[763] = GetProvinceColor("İspanya Krallığı", "#d4a644", 763);
-        _names[764] = "Malta Şövalyeleri • Malta";
-        _provColors[764] = new Color("b03b3b");
-        _names[765] = "Brezilya Genel Valiliği • Bahia & Pernambuco";
-        _provColors[765] = GetProvinceColor("Brezilya Genel Valiliği", "#3d8754", 765);
-        _names[766] = "Brezilya Genel Valiliği • Grão-Pará & Amazonya";
-        _provColors[766] = GetProvinceColor("Brezilya Genel Valiliği", "#3d8754", 766);
-        _names[767] = "Río de la Plata • Córdoba & Cuyo";
-        _provColors[767] = GetProvinceColor("Río de la Plata Genel Valiliği", "#c9a85c", 767);
-        _names[768] = "Río de la Plata • Yukarı Peru & Tucumán";
-        _provColors[768] = GetProvinceColor("Río de la Plata Genel Valiliği", "#c9a85c", 768);
-        _names[769] = "Yeni İspanya • Yeni Leon & Texas";
-        _provColors[769] = GetProvinceColor("Yeni İspanya", "#c99738", 769);
-        _names[770] = "Rupert Toprağı • Athabasca & Batı Kanada";
-        _provColors[770] = GetProvinceColor("Rupert Toprağı", "#a86b58", 770);
-        _names[771] = "Rus İmparatorluğu • Lena & Kuzey Yenisey";
-        _provColors[771] = GetProvinceColor("Rus İmparatorluğu", "#4a7352", 771);
-        _provColors[757] = GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 757);
+        // Eklenen/bolunen eyaletler (756-771) artik lut_tex yuklenmeden ONCE RegisterExtraProvinces() icinde boyaniyor.
         UpdateModeLut(_mapMode);
         _land.SetShaderParameter("mode_lut", _modeLutTex);
     }
