@@ -205,20 +205,27 @@ void fragment() {
     float close_detail = 1.0 - smoothstep(35.0, 235.0, cam_dist);
     float ultra_close = 1.0 - smoothstep(18.0, 95.0, cam_dist);
 
-    // Temiz, gurlutusuz kiyi (adalarin etrafinda kirilma/benek yapmaz)
-    float coast_warp = (fbm3(wp * 0.72) - 0.5) * 0.012 * ultra_close * (1.0 - paper_mix);
-    float coast_eff = coast_raw + coast_warp;
-    bool is_water = (coast_eff < 0.368) && !(raw_id >= 2 && coast_raw > 0.47);
-
-    int id = raw_id;
+    // 8K ids_tex (8192x5407) kiyida esas alinir -> Suveys/Akabe ve Ege'deki beyaz serit tamamen kalkar!
     vec2 id_step = 1.0 / vec2(textureSize(ids_tex, 0));
-    if (!is_water && id == 0) {
-        int n1 = decode(texture(ids_tex, muv + vec2(id_step.x * 1.5, 0.0)));
-        int n2 = decode(texture(ids_tex, muv - vec2(id_step.x * 1.5, 0.0)));
-        int n3 = decode(texture(ids_tex, muv + vec2(0.0, id_step.y * 1.5)));
-        int n4 = decode(texture(ids_tex, muv - vec2(0.0, id_step.y * 1.5)));
-        id = max(max(n1, n2), max(n3, n4));
-        if (id == 0) id = 1;
+    int id = raw_id;
+    float coast_warp = (fbm3(wp * 0.72) - 0.5) * 0.010 * ultra_close * (1.0 - paper_mix);
+    float coast_eff = coast_raw + coast_warp;
+
+    // 8K ids_tex deniz (0) ise denizdir; yalnizca kara icindeki 1-2 px ic delikler komsuya doldurulur
+    bool is_water = (raw_id == 0);
+    if (raw_id == 0 && coast_raw > 0.50) {
+        int n1 = decode(texture(ids_tex, muv + vec2(id_step.x * 2.0, 0.0)));
+        int n2 = decode(texture(ids_tex, muv - vec2(id_step.x * 2.0, 0.0)));
+        int n3 = decode(texture(ids_tex, muv + vec2(0.0, id_step.y * 2.0)));
+        int n4 = decode(texture(ids_tex, muv - vec2(0.0, id_step.y * 2.0)));
+        int enclosed = ((n1 >= 2) ? 1 : 0) + ((n2 >= 2) ? 1 : 0) + ((n3 >= 2) ? 1 : 0) + ((n4 >= 2) ? 1 : 0);
+        if (enclosed >= 3) {
+            id = max(max(n1, n2), max(n3, n4));
+            is_water = false;
+        }
+    }
+    if (raw_id >= 2 && coast_eff < 0.12) {
+        is_water = true;
     }
 
     vec3 parch_a = texture(parchment_tex, muv * vec2(7.0, 4.6)).rgb;
@@ -236,7 +243,7 @@ void fragment() {
         // =========================================================================
         // IPEKSI VICTORIA 3 OKYANUSU: Derin lacivert -> zarif kiyi sığlığı -> ince kopuk
         // =========================================================================
-        float shallow = smoothstep(0.06, 0.368, coast_eff);
+        float shallow = smoothstep(0.08, 0.52, coast_eff);
 
         float atlas_far = smoothstep(140.0, 480.0, cam_dist);
         float h_hatch = sin(muv.y * 2300.0) * 0.010;

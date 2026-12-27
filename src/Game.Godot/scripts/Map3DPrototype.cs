@@ -553,6 +553,11 @@ public partial class Map3DPrototype : Node3D
     {
         _modeLutImg = Image.CreateEmpty(4096, 1, false, Image.Format.Rgba8);
         _modeLutTex = ImageTexture.CreateFromImage(_modeLutImg);
+        // Osmanli 1792 Patch: Cezayir-i Bahr-i Sefid Eyaleti (756) & Niş Sancağı (757)
+        _names[756] = "Osmanlı İmparatorluğu • Cezayir-i Bahr-i Sefid Eyaleti";
+        _provColors[756] = GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 756);
+        _names[757] = "Osmanlı İmparatorluğu • Niş Sancağı";
+        _provColors[757] = GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 757);
         UpdateModeLut(_mapMode);
         _land.SetShaderParameter("mode_lut", _modeLutTex);
     }
@@ -662,8 +667,8 @@ public partial class Map3DPrototype : Node3D
         {
             AnchorLeft = 1f,
             AnchorRight = 1f,
-            OffsetLeft = -286f,
-            OffsetRight = -16f,
+            OffsetLeft = -424f,
+            OffsetRight = -18f,
             OffsetTop = 16f,
             Visible = false,
             MouseFilter = Control.MouseFilterEnum.Ignore
@@ -700,7 +705,7 @@ public partial class Map3DPrototype : Node3D
         _cardSub.AddThemeFontSizeOverride("font_size", 13);
         _cardSub.AddThemeColorOverride("font_color", new Color("f3ead6"));
 
-        _cardMeta = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _cardMeta = new Label { MouseFilter = Control.MouseFilterEnum.Ignore, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _cardMeta.AddThemeFontSizeOverride("font_size", 12);
         _cardMeta.AddThemeColorOverride("font_color", new Color("b8c4bd"));
 
@@ -1192,7 +1197,7 @@ public partial class Map3DPrototype : Node3D
         string tag = active == _selectedId && _selectedId >= 2 ? " [Seçili]" : "";
         string terrInfo = active >= 2 && _provCenters.TryGetValue(active, out var pc) ? $"   |   {DescribeTerrain(pc)}" : "";
         int mIdx = Mathf.Clamp((int)(_seasonPhase * 12f) % 12, 0, 11);
-        if (_statusLabel != null) _statusLabel.Text = $"{MonthsTr[mIdx]} 1792  •  {name}{tag}{terrInfo}   |   Mesafe: {Distance:F0}   |   Q/E: Mevsim  •  F7/F8/F9: Görsel  •  Home: Merkez";
+        if (_statusLabel != null) _statusLabel.Text = $"{MonthsTr[mIdx]} 1792 • {name}{tag} | Mesafe: {Distance:F0} | Q/E: Mevsim";
         if (_infoCard != null)
         {
             if (active >= 2 && _names.TryGetValue(active, out var fullName))
