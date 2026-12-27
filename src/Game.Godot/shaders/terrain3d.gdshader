@@ -301,7 +301,7 @@ void fragment() {
         float atlas_far = smoothstep(140.0, 480.0, cam_dist);
 
         float hatch_aa = 1.0 - smoothstep(0.00038, 0.00125, fuv.y);
-        float h_hatch = sin(muv.y * 2400.0) * 0.009 * hatch_aa;
+        float h_hatch = 0.0; // yatay deniz tarama cizgileri kapatildi (Vic3 puruzsuz okyanus)
 
         float sea_grain = clamp(mix(parch_luma, 0.86, 0.42) * 1.03, 0.80, 1.02);
         vec3 prusya_deep  = vec3(0.11, 0.22, 0.31);

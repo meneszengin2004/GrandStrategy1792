@@ -1001,7 +1001,7 @@ public partial class Map3DPrototype : Node3D
         // Büyük devletlere doğal bölge ekseni eğimi / kavis (Victoria 3 hibrit hiyerarşisi)
         var spineOverrides = new Dictionary<string, (List<Vector2> Pts, int Sz, float Ratio)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["OSMANLI İMPARATORLUĞU"] = (new List<Vector2> { new(4490f, 1690f), new(4615f, 1748f), new(4745f, 1805f), new(4880f, 1848f) }, 23, 0.80f),
+            ["OSMANLI İMPARATORLUĞU"] = (new List<Vector2> { new(4508f, 1680f), new(4632f, 1740f), new(4762f, 1796f), new(4898f, 1840f) }, 23, 0.80f),
             ["FRANSA"]                = (new List<Vector2> { new(3990f, 1598f), new(4056f, 1558f), new(4122f, 1528f) }, 21, 0.78f),
             ["AVUSTURYA"]             = (new List<Vector2> { new(4292f, 1558f), new(4402f, 1528f), new(4512f, 1508f) }, 17, 0.78f),
             ["İSPANYA"]               = (new List<Vector2> { new(3852f, 1838f), new(3916f, 1812f), new(3978f, 1796f) }, 18, 0.78f),
