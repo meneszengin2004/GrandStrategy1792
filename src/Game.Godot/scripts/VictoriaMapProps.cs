@@ -6,6 +6,12 @@ namespace GrandStrategy1792.Map;
 
 public partial class VictoriaMapProps : Node3D
 {
+    public static ushort[]? SharedIdGrid;
+    public static int SharedIdW;
+    public static int SharedIdH;
+    public static Image? SharedCoast;
+    public static Image? SharedTerrain;
+
     private ShaderMaterial? _land;
     private ShaderMaterial? _treeMat;
     private ShaderMaterial? _cityMat;
@@ -76,12 +82,20 @@ public partial class VictoriaMapProps : Node3D
         float heightScale = _land.GetShaderParameter("height_scale").AsSingle();
         if (heightScale <= 0.1f) heightScale = 5.8f;
 
-        Image? terrImg = LoadMapImage("res://assets/map/gpu/terrain_atlas.png")
+        bool ownsTerr = SharedTerrain == null;
+        bool ownsCoast = SharedCoast == null;
+        bool useSharedIds = SharedIdGrid != null && SharedIdW > 0 && SharedIdH > 0;
+
+        Image? terrImg = SharedTerrain
+                         ?? LoadMapImage("res://assets/map/gpu/terrain_atlas.png")
                          ?? LoadMapImage("res://assets/map/clean/terrain.png");
-        Image? coastImg = LoadMapImage("res://assets/map/clean/coast.png");
-        Image? idsImg = LoadMapImage("res://assets/map/clean/ids.png");
-        if (terrImg == null || coastImg == null || idsImg == null)
+        Image? coastImg = SharedCoast ?? LoadMapImage("res://assets/map/clean/coast.png");
+        Image? idsImg = useSharedIds ? null : LoadMapImage("res://assets/map/clean/ids.png");
+        if (terrImg == null || coastImg == null || (!useSharedIds && idsImg == null))
         {
+            if (ownsTerr) terrImg?.Dispose();
+            if (ownsCoast) coastImg?.Dispose();
+            idsImg?.Dispose();
             GD.Print("[VictoriaMapProps] Harita dokulari okunamadi, 3D objeler atlandi.");
             return;
         }
@@ -111,7 +125,8 @@ public partial class VictoriaMapProps : Node3D
 
         int tw = terrImg.GetWidth(), th = terrImg.GetHeight();
         int cw = coastImg.GetWidth(), ch = coastImg.GetHeight();
-        int iw = idsImg.GetWidth(), ih = idsImg.GetHeight();
+        int iw = useSharedIds ? SharedIdW : idsImg!.GetWidth();
+        int ih = useSharedIds ? SharedIdH : idsImg!.GetHeight();
 
         // 1) Dogal orman korulari (tek tek daginik noktalar yerine birbirine sokulmus yesil kumeler)
         var rng = new Random(1792);
@@ -203,8 +218,18 @@ public partial class VictoriaMapProps : Node3D
             for (int gx = 3; gx < CityScanX - 3; gx++)
             {
                 float u = (gx + 0.5f) / CityScanX;
-                Color idPix = idsImg.GetPixel((int)(u * (iw - 1)), (int)(v * (ih - 1)));
-                int pid = Mathf.RoundToInt(idPix.R * 255f) + Mathf.RoundToInt(idPix.G * 255f) * 256;
+                int ix = (int)(u * (iw - 1));
+                int iy = (int)(v * (ih - 1));
+                int pid;
+                if (useSharedIds)
+                {
+                    pid = SharedIdGrid![iy * iw + ix];
+                }
+                else
+                {
+                    Color idPix = idsImg!.GetPixel(ix, iy);
+                    pid = Mathf.RoundToInt(idPix.R * 255f) + Mathf.RoundToInt(idPix.G * 255f) * 256;
+                }
                 if (pid < 2) continue;
 
                 float cRaw = coastImg.GetPixel((int)(u * (cw - 1)), (int)(v * (ch - 1))).R;
@@ -367,9 +392,9 @@ public partial class VictoriaMapProps : Node3D
         }
 
         GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {cityXforms.Count} 3D sehir, {shipXforms.Count} 3D gemi.");
-        terrImg.Dispose();
-        coastImg.Dispose();
-        idsImg.Dispose();
+        if (ownsTerr) terrImg.Dispose();
+        if (ownsCoast) coastImg.Dispose();
+        idsImg?.Dispose();
     }
 
     private static float GroveNoise(float x, float z)

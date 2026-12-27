@@ -356,6 +356,11 @@ public partial class Map3DPrototype : Node3D
         _land = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/terrain3d.gdshader") };
         _land.SetShaderParameter("ids_tex", ImageTexture.CreateFromImage(idsImg));
         // GPU dokusu olusturuldu, CPU tarafinda artik _idGrid kullaniliyor
+        VictoriaMapProps.SharedIdGrid = _idGrid;
+        VictoriaMapProps.SharedIdW = _idsW;
+        VictoriaMapProps.SharedIdH = _idsH;
+        VictoriaMapProps.SharedCoast = _coast;
+        VictoriaMapProps.SharedTerrain = _terrain;
         idsImg.Dispose();
 
         RegisterExtraProvinces(lut);
