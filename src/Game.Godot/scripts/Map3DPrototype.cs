@@ -966,8 +966,9 @@ public partial class Map3DPrototype : Node3D
                 Font = font,
                 FontSize = fontSize,
                 PixelSize = pxSize * fitScale,
-                OutlineSize = isSea ? 0 : 2,
+                OutlineSize = isSea ? 1 : 3,
                 Modulate = ink,
+                OutlineModulate = isSea ? new Color(0.92f, 0.95f, 0.96f, 0.16f) : new Color(0.95f, 0.91f, 0.82f, 0.62f),
                 Position = new Vector3(pos.X * S, yNow, (pos.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yawDeg, 0f),
                 DoubleSided = false,
@@ -988,13 +989,24 @@ public partial class Map3DPrototype : Node3D
             FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "Serif" },
             FontWeight = 700,
             MultichannelSignedDistanceField = true,
-            MsdfPixelRange = 16,
-            MsdfSize = 64,
+            MsdfPixelRange = 20,
+            MsdfSize = 72,
             GenerateMipmaps = true
         };
 
-        var ink = new Color(0.11f, 0.085f, 0.060f, 0.90f);
+        // Victoria 3 tarzı koyu demir-mazı / sepya kartografik mürekkep
+        var ink = new Color(0.055f, 0.040f, 0.028f, 0.95f);
         var skipSpines = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "RUMELİ", "SURİYE" };
+
+        // Büyük devletlere doğal bölge ekseni eğimi / kavis (Victoria 3 hibrit hiyerarşisi)
+        var spineOverrides = new Dictionary<string, (List<Vector2> Pts, int Sz, float Ratio)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["OSMANLI İMPARATORLUĞU"] = (new List<Vector2> { new(4490f, 1690f), new(4615f, 1748f), new(4745f, 1805f), new(4880f, 1848f) }, 23, 0.80f),
+            ["FRANSA"]                = (new List<Vector2> { new(3990f, 1598f), new(4056f, 1558f), new(4122f, 1528f) }, 21, 0.78f),
+            ["AVUSTURYA"]             = (new List<Vector2> { new(4292f, 1558f), new(4402f, 1528f), new(4512f, 1508f) }, 17, 0.78f),
+            ["İSPANYA"]               = (new List<Vector2> { new(3852f, 1838f), new(3916f, 1812f), new(3978f, 1796f) }, 18, 0.78f),
+            ["PRUSYA"]                = (new List<Vector2> { new(4265f, 1346f), new(4336f, 1322f), new(4406f, 1302f) }, 13, 0.78f),
+        };
 
         if (docRoot.TryGetProperty("labelSpines", out var spines))
         {
@@ -1003,17 +1015,29 @@ public partial class Map3DPrototype : Node3D
                 string rawText = (sp.GetProperty("text").GetString() ?? "").Trim();
                 if (string.IsNullOrWhiteSpace(rawText) || skipSpines.Contains(rawText)) continue;
 
-                var pts = new List<Vector2>();
-                foreach (var pt in sp.GetProperty("pts").EnumerateArray())
-                    pts.Add(new Vector2(pt[0].GetSingle(), pt[1].GetSingle()));
-
-                int sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 10, 30) : 16;
                 string display = rawText.Replace("\n", " ").Trim();
-                float usableRatio = display.Length >= 14 ? 0.68f : 0.74f;
+                List<Vector2> pts;
+                int sz;
+                float usableRatio;
+                if (spineOverrides.TryGetValue(display, out var ov))
+                {
+                    pts = ov.Pts;
+                    sz = ov.Sz;
+                    usableRatio = ov.Ratio;
+                }
+                else
+                {
+                    pts = new List<Vector2>();
+                    foreach (var pt in sp.GetProperty("pts").EnumerateArray())
+                        pts.Add(new Vector2(pt[0].GetSingle(), pt[1].GetSingle()));
+                    sz = sp.TryGetProperty("sizeHint", out var sh) ? Mathf.Clamp(sh.GetInt32(), 10, 30) : 16;
+                    usableRatio = display.Length >= 14 ? 0.72f : 0.76f;
+                }
+
                 float approxLen = 0f;
                 for (int pi = 1; pi < pts.Count; pi++) approxLen += pts[pi].DistanceTo(pts[pi - 1]);
                 int tier = (sz >= 19 || approxLen >= 220f) ? 0 : (sz >= 14 || approxLen >= 115f) ? 1 : 2;
-                SpawnCurvedLabel(display, pts, serifFont, sz * 3, 0.030f, ink, usableRatio, isSea: false, labelTier: tier);
+                SpawnCurvedLabel(display, pts, serifFont, sz * 3, 0.032f, ink, usableRatio, isSea: false, labelTier: tier);
             }
         }
     }
@@ -1048,10 +1072,10 @@ public partial class Map3DPrototype : Node3D
             GenerateMipmaps = true
         };
 
-        var seaInk = new Color(0.13f, 0.21f, 0.27f, 0.76f);
+        var seaInk = new Color(0.11f, 0.19f, 0.26f, 0.84f);
         var seas = new (string Name, float X0, float Y0, float Xm, float Ym, float X1, float Y1, int Size)[]
         {
-            ("ATLAS OKYANUSU",  2900f, 2210f, 3190f, 2110f, 3480f, 2060f, 32),
+            ("ATLAS OKYANUSU",  2740f, 2440f, 3080f, 2360f, 3420f, 2310f, 32),
             ("BÜYÜK OKYANUS",    660f, 2740f,  980f, 2670f, 1300f, 2620f, 34),
             ("HİNT OKYANUSU",   5440f, 3360f, 5760f, 3410f, 6080f, 3350f, 30),
             ("AKDENİZ",         4185f, 1958f, 4345f, 1938f, 4505f, 1958f, 15),
@@ -1216,15 +1240,19 @@ public partial class Map3DPrototype : Node3D
 
     private void UpdateSeaLabelColors()
     {
-        float seaAlpha = Mathf.Lerp(0.62f, 0.82f, Mathf.SmoothStep(60f, 300f, Distance));
+        float seaAlpha = Mathf.Lerp(0.68f, 0.88f, Mathf.SmoothStep(55f, 260f, Distance));
         var physCol = new Color(0.88f, 0.93f, 0.95f, seaAlpha);
-        var atlasCol = new Color(0.13f, 0.21f, 0.27f, seaAlpha);
+        var atlasCol = new Color(0.11f, 0.19f, 0.26f, seaAlpha);
         var seaCol = physCol.Lerp(atlasCol, _atlasBlend);
         if (Mathf.Abs(seaCol.R - _lastSeaCol.R) < 0.004f && Mathf.Abs(seaCol.A - _lastSeaCol.A) < 0.004f)
             return;
         _lastSeaCol = seaCol;
+        var seaHalo = new Color(0.92f, 0.95f, 0.96f, Mathf.Lerp(0.24f, 0.10f, _atlasBlend) * seaAlpha);
         foreach (var sl in _seaLabels)
+        {
             sl.Modulate = seaCol;
+            sl.OutlineModulate = seaHalo;
+        }
     }
 
     public void UpdateCamera()
@@ -1257,7 +1285,7 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float baseCAlpha = Mathf.Max(Mathf.SmoothStep(70f, 155f, Distance), _atlasBlend);
+        float baseCAlpha = Mathf.Max(Mathf.SmoothStep(44f, 88f, Distance), _atlasBlend);
         if (Mathf.Abs(baseCAlpha - _lastCountryAlpha) >= 0.005f || Mathf.Abs(Distance - _lastLabelDist) >= 1.5f)
         {
             _lastCountryAlpha = baseCAlpha;
@@ -1273,8 +1301,8 @@ public partial class Map3DPrototype : Node3D
                 l.Visible = vis;
                 if (vis)
                 {
-                    l.Modulate = new Color(0.09f, 0.065f, 0.042f, 0.86f * a);
-                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.55f * a);
+                    l.Modulate = new Color(0.055f, 0.040f, 0.028f, 0.95f * a);
+                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.62f * a);
                 }
             }
         }
@@ -1294,8 +1322,8 @@ public partial class Map3DPrototype : Node3D
                 lbl.Visible = vis;
                 if (vis)
                 {
-                    lbl.Modulate = new Color(0.12f, 0.09f, 0.06f, 0.95f * a);
-                    lbl.OutlineModulate = new Color(0.96f, 0.92f, 0.84f, 0.78f * a);
+                    lbl.Modulate = new Color(0.08f, 0.06f, 0.04f, 0.97f * a);
+                    lbl.OutlineModulate = new Color(0.97f, 0.93f, 0.85f, 0.84f * a);
                 }
             }
         }
