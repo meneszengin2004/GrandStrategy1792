@@ -4,11 +4,11 @@
     8192,
     5407
   ],
-  "provinceCount": 293,
+  "provinceCount": 306,
   "coastalCount": 182,
   "inlandSeaCount": 8,
-  "edgeCount": 576,
-  "straitCount": 11,
+  "edgeCount": 591,
+  "straitCount": 13,
   "straits": [
     {
       "id": "bosporus",
@@ -75,6 +75,18 @@
       "name": "Palk Boğazı",
       "from": 213,
       "to": 161
+    },
+    {
+      "id": "and_pass",
+      "name": "And Geçidi (Patagonya)",
+      "from": 758,
+      "to": 759
+    },
+    {
+      "id": "magellan_strait",
+      "name": "Macellan Boğazı",
+      "from": 759,
+      "to": 760
     }
   ],
   "provinces": {
@@ -1091,7 +1103,14 @@
     "46": {
       "name": "Filipinler (İspanya) - Filipinler",
       "coastal": true,
-      "neighbors": []
+      "neighbors": [
+        {
+          "id": 763,
+          "borderPx": 0,
+          "strait": true,
+          "straitId": "balearic_sea"
+        }
+      ]
     },
     "47": {
       "name": "İspanya Krallığı - Kastilya (Madrid)",
@@ -1478,6 +1497,14 @@
         {
           "id": 67,
           "borderPx": 274
+        },
+        {
+          "id": 765,
+          "borderPx": 90
+        },
+        {
+          "id": 766,
+          "borderPx": 70
         }
       ]
     },
@@ -1496,6 +1523,18 @@
         {
           "id": 758,
           "borderPx": 120
+        },
+        {
+          "id": 759,
+          "borderPx": 95
+        },
+        {
+          "id": 767,
+          "borderPx": 85
+        },
+        {
+          "id": 768,
+          "borderPx": 60
         }
       ]
     },
@@ -1518,6 +1557,10 @@
         {
           "id": 758,
           "borderPx": 40
+        },
+        {
+          "id": 768,
+          "borderPx": 65
         }
       ]
     },
@@ -1550,6 +1593,12 @@
         {
           "id": 113,
           "borderPx": 112
+        },
+        {
+          "id": 764,
+          "borderPx": 0,
+          "strait": true,
+          "straitId": "malta_channel"
         }
       ]
     },
@@ -2388,6 +2437,10 @@
         {
           "id": 66,
           "borderPx": 71
+        },
+        {
+          "id": 769,
+          "borderPx": 95
         }
       ]
     },
@@ -3641,6 +3694,10 @@
         {
           "id": 220,
           "borderPx": 242
+        },
+        {
+          "id": 770,
+          "borderPx": 120
         }
       ]
     },
@@ -5312,6 +5369,10 @@
         {
           "id": 671,
           "borderPx": 286
+        },
+        {
+          "id": 771,
+          "borderPx": 140
         }
       ]
     },
@@ -6479,16 +6540,182 @@
       ]
     },
     "758": {
-      "name": "Patagonya Halkları - Patagonya & Araukanya",
+      "name": "Mapuche Konfederasyonu - Araukanya",
       "coastal": true,
       "neighbors": [
         {
           "id": 73,
-          "borderPx": 120
+          "borderPx": 60,
+          "strait": true,
+          "straitId": "and_pass"
+        },
+        {
+          "id": 759,
+          "borderPx": 80,
+          "strait": true,
+          "straitId": "and_pass"
         },
         {
           "id": 74,
-          "borderPx": 40
+          "borderPx": 30
+        }
+      ]
+    },
+    "761": {
+      "name": "Sardinya Krallığı - Sardunya",
+      "coastal": true,
+      "neighbors": []
+    },
+    "762": {
+      "name": "Fransa Krallığı - Korsika",
+      "coastal": true,
+      "neighbors": []
+    },
+    "763": {
+      "name": "İspanya Krallığı - Balear Adaları",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 46,
+          "borderPx": 0,
+          "strait": true,
+          "straitId": "balearic_sea"
+        }
+      ]
+    },
+    "764": {
+      "name": "Malta Şövalyeleri - Malta",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 77,
+          "borderPx": 0,
+          "strait": true,
+          "straitId": "malta_channel"
+        }
+      ]
+    },
+    "759": {
+      "name": "Tehuelçe (Patagonya) - Doğu Patagonya",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 73,
+          "borderPx": 95
+        },
+        {
+          "id": 758,
+          "borderPx": 80,
+          "strait": true,
+          "straitId": "and_pass"
+        },
+        {
+          "id": 760,
+          "borderPx": 0,
+          "strait": true,
+          "straitId": "magellan_strait"
+        }
+      ]
+    },
+    "760": {
+      "name": "Ateş Toprağı - Tierra del Fuego",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 759,
+          "borderPx": 0,
+          "strait": true,
+          "straitId": "magellan_strait"
+        }
+      ]
+    },
+    "765": {
+      "name": "Brezilya Genel Valiliği - Bahia & Pernambuco",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 68,
+          "borderPx": 90
+        },
+        {
+          "id": 766,
+          "borderPx": 80
+        }
+      ]
+    },
+    "766": {
+      "name": "Brezilya Genel Valiliği - Grão-Pará & Amazonya",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 68,
+          "borderPx": 70
+        },
+        {
+          "id": 765,
+          "borderPx": 80
+        }
+      ]
+    },
+    "767": {
+      "name": "Río de la Plata - Córdoba & Cuyo",
+      "coastal": false,
+      "neighbors": [
+        {
+          "id": 73,
+          "borderPx": 85
+        },
+        {
+          "id": 768,
+          "borderPx": 70
+        }
+      ]
+    },
+    "768": {
+      "name": "Río de la Plata - Yukarı Peru & Tucumán",
+      "coastal": false,
+      "neighbors": [
+        {
+          "id": 73,
+          "borderPx": 60
+        },
+        {
+          "id": 767,
+          "borderPx": 70
+        },
+        {
+          "id": 74,
+          "borderPx": 65
+        }
+      ]
+    },
+    "769": {
+      "name": "Yeni İspanya - Yeni Leon & Texas",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 132,
+          "borderPx": 95
+        }
+      ]
+    },
+    "770": {
+      "name": "Rupert Toprağı - Athabasca & Batı Kanada",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 210,
+          "borderPx": 120
+        }
+      ]
+    },
+    "771": {
+      "name": "Rus İmparatorluğu - Lena & Kuzey Yenisey",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 653,
+          "borderPx": 140
         }
       ]
     }
