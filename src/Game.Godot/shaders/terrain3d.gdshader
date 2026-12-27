@@ -430,7 +430,7 @@ void fragment() {
             vec4 d_rock = vec4(0.46, 0.44, 0.41, 0.5);
             vec3 n_rock = vec3(0.0, 0.0, 1.0);
 
-            float pbr_vis = has_detail_tex * (1.0 - paper_mix) * (0.14 + 0.22 * close_detail);
+            float pbr_vis = has_detail_tex * (1.0 - paper_mix) * (0.28 + 0.44 * close_detail);
             if (pbr_vis > 0.01) {
                 sample_detail(detail_grass_tex, detail_grass_norm, wp, dwp_x, dwp_y, 0.115, det_blend_w, ultra_close, d_grass, n_grass);
                 sample_detail(detail_forest_tex, detail_forest_norm, wp, dwp_x, dwp_y, 0.140, det_blend_w, ultra_close, d_forest, n_forest);
@@ -470,7 +470,7 @@ void fragment() {
             cur_n = normalize(mix(cur_n, n_sand, flat_shore * 0.42));
 
             float cliff_shore = shore_band * smoothstep(0.08, 0.22, rel_slope) * 0.75;
-            float r_mask = clamp(smoothstep(0.24, 0.58, elev) * 0.65 + smoothstep(0.05, 0.18, rel_slope) * 0.95 + cliff_shore, 0.0, 1.0);
+            float r_mask = clamp(smoothstep(0.32, 0.64, elev) * 0.72 + smoothstep(0.09, 0.22, rel_slope) * 0.92 + cliff_shore, 0.0, 1.0);
             float rw = height_weight(cur_h, d_rock.a, r_mask, 0.07);
             vec3 rock_base = mix(vec3(0.40, 0.38, 0.35), vec3(0.54, 0.51, 0.47), smoothstep(0.28, 0.72, elev));
             bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, pbr_vis * 0.88), rw);
@@ -499,7 +499,7 @@ void fragment() {
         float valley_ao = clamp(1.0 - rel_slope * 0.28 * (1.0 - smoothstep(0.40, 0.85, elev)), 0.78, 1.0) * det_ao;
         bio *= valley_ao;
 
-        float rnm_str = has_detail_tex * mix(0.08, 0.22, close_detail) * (1.0 - paper_mix);
+        float rnm_str = has_detail_tex * mix(0.20, 0.48, close_detail) * (1.0 - paper_mix);
         vec3 n = (rnm_str > 0.01) ? rnm_blend_yup(n_macro, det_nrm, rnm_str) : n_macro;
 
         if (id <= 1) {
