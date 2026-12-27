@@ -68,8 +68,8 @@ public partial class Map3DPrototype : Node3D
 
     private float _lastCountryAlpha = -1f;
     private Color _lastSeaCol = new(-1f, -1f, -1f, -1f);
-    private bool? _lastShowCaps;
-    private bool? _lastShowCities;
+    private float _lastCapAlpha = -1f;
+    private float _lastCityAlpha = -1f;
 
     public Vector2 Focus = new(472, 200);    // Baslangic: Osmanli, Balkanlar, Avusturya
     public float Distance = 155f;
@@ -863,14 +863,15 @@ public partial class Map3DPrototype : Node3D
 
     private float TerrainHeightAt(Vector2 w)
     {
-        float coast = Mathf.SmoothStep(0.12f, 0.64f, Sample(_coast, w));
-        return Mathf.Lerp(-0.18f, Sample(_terrain, w) * HeightScale + 0.30f, coast);
+        float coast = Mathf.SmoothStep(0.366f, 0.58f, Sample(_coast, w));
+        float elev = Mathf.Clamp(Sample(_terrain, w), 0f, 1f);
+        return Mathf.Lerp(0.0f, Mathf.Pow(elev, 1.08f) * HeightScale + 0.16f, coast);
     }
 
     private float FlatHeightAt(Vector2 w)
     {
-        float coast = Mathf.SmoothStep(0.12f, 0.64f, Sample(_coast, w));
-        return Mathf.Lerp(0.0f, 0.42f, coast);
+        float coast = Mathf.SmoothStep(0.366f, 0.58f, Sample(_coast, w));
+        return Mathf.Lerp(0.0f, 0.10f, coast);
     }
 
     // terrain3d.gdshader vertex() ile birebir ayni yukseklik (Mod 2 & Mod 3 dahil)
@@ -1274,19 +1275,20 @@ public partial class Map3DPrototype : Node3D
 
         float capAlpha = (1f - Mathf.SmoothStep(115f, 165f, Distance)) * (1f - _atlasBlend);
         float cityAlpha = (1f - Mathf.SmoothStep(58f, 92f, Distance)) * (1f - _atlasBlend);
-        bool showCaps = capAlpha > 0.02f;
-        bool showCities = cityAlpha > 0.02f;
-        _lastShowCaps = showCaps;
-        _lastShowCities = showCities;
-        foreach (var (lbl, isCap, _, _) in _cityLabels)
+        if (Mathf.Abs(capAlpha - _lastCapAlpha) >= 0.005f || Mathf.Abs(cityAlpha - _lastCityAlpha) >= 0.005f)
         {
-            float a = isCap ? capAlpha : cityAlpha;
-            bool vis = a > 0.02f;
-            lbl.Visible = vis;
-            if (vis)
+            _lastCapAlpha = capAlpha;
+            _lastCityAlpha = cityAlpha;
+            foreach (var (lbl, isCap, _, _) in _cityLabels)
             {
-                lbl.Modulate = new Color(0.12f, 0.09f, 0.06f, 0.95f * a);
-                lbl.OutlineModulate = new Color(0.96f, 0.92f, 0.84f, 0.78f * a);
+                float a = isCap ? capAlpha : cityAlpha;
+                bool vis = a > 0.02f;
+                lbl.Visible = vis;
+                if (vis)
+                {
+                    lbl.Modulate = new Color(0.12f, 0.09f, 0.06f, 0.95f * a);
+                    lbl.OutlineModulate = new Color(0.96f, 0.92f, 0.84f, 0.78f * a);
+                }
             }
         }
 
