@@ -245,26 +245,27 @@ void fragment() {
         float shallow = smoothstep(0.08, 0.52, coast_eff);
 
         float atlas_far = smoothstep(140.0, 480.0, cam_dist);
-        float h_hatch = sin(muv.y * 2600.0) * 0.011;
-        float coast_ring = smoothstep(0.02, 0.34, coast_raw) * (0.55 + 0.45 * sin(coast_raw * 72.0));
-        float sea_grain = clamp(mix(parch_luma, 0.86, 0.40) * 1.08, 0.76, 1.04);
-        vec3 sea_mid = mix(vec3(0.37, 0.49, 0.54), vec3(0.43, 0.55, 0.60), atlas_far * 0.42);
-        vec3 sea_shelf = vec3(0.54, 0.66, 0.69);
-        vec3 paper_sea = sea_mid * sea_grain + h_hatch * 0.42;
-        paper_sea = mix(paper_sea, sea_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.24) * 0.72);
-        float r1 = 1.0 - smoothstep(0.0, fw_c * 1.20, abs(coast_raw - 0.335));
-        float r2 = 1.0 - smoothstep(0.0, fw_c * 1.18, abs(coast_raw - 0.255));
-        float r3 = 1.0 - smoothstep(0.0, fw_c * 1.15, abs(coast_raw - 0.175));
-        float r4 = 1.0 - smoothstep(0.0, fw_c * 1.15, abs(coast_raw - 0.100));
-        paper_sea = mix(paper_sea, vec3(0.15, 0.26, 0.32), clamp(r1 * 0.40 + r2 * 0.28 + r3 * 0.18 + r4 * 0.11, 0.0, 0.52));
-        paper_sea = mix(paper_sea, paper_sea * 0.82, smoothstep(0.32, 0.94, depth) * 0.40);
-        // Kiyi temas golgesi (adalar ve yarimadalar sudan net ayrilir)
+        float hatch_aa = 1.0 - smoothstep(0.00055, 0.0016, fwidth(muv.y));
+        float h_hatch = sin(muv.y * 2600.0) * 0.010 * hatch_aa;
+        float coast_ring = smoothstep(0.02, 0.35, coast_raw) * (0.58 + 0.42 * sin(coast_raw * 72.0));
+        float sea_grain = clamp(mix(parch_luma, 0.85, 0.38) * 1.05, 0.78, 1.03);
+        vec3 sea_mid = mix(vec3(0.32, 0.45, 0.51), vec3(0.38, 0.50, 0.56), atlas_far * 0.38);
+        vec3 sea_shelf = vec3(0.51, 0.64, 0.68);
+        vec3 paper_sea = sea_mid * sea_grain + h_hatch * 0.45;
+        paper_sea = mix(paper_sea, sea_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.22) * 0.76);
+        float r1 = 1.0 - smoothstep(0.0, fw_c * 1.15, abs(coast_raw - 0.335));
+        float r2 = 1.0 - smoothstep(0.0, fw_c * 1.15, abs(coast_raw - 0.255));
+        float r3 = 1.0 - smoothstep(0.0, fw_c * 1.12, abs(coast_raw - 0.175));
+        float r4 = 1.0 - smoothstep(0.0, fw_c * 1.12, abs(coast_raw - 0.100));
+        paper_sea = mix(paper_sea, vec3(0.12, 0.23, 0.29), clamp(r1 * 0.46 + r2 * 0.31 + r3 * 0.20 + r4 * 0.12, 0.0, 0.58));
+        paper_sea = mix(paper_sea, paper_sea * 0.78, smoothstep(0.28, 0.92, depth) * 0.46);
+        // Kiyi temas golgesi (adalar ve yarimadalar sudan cam gibi ayrilir)
         int cl1 = decode(texture(ids_tex, muv + vec2(id_step.x * 1.2, 0.0)));
         int cl2 = decode(texture(ids_tex, muv - vec2(id_step.x * 1.2, 0.0)));
         int cl3 = decode(texture(ids_tex, muv + vec2(0.0, id_step.y * 1.2)));
         int cl4 = decode(texture(ids_tex, muv - vec2(0.0, id_step.y * 1.2)));
         float shore_touch = ((cl1 > 0) ? 0.25 : 0.0) + ((cl2 > 0) ? 0.25 : 0.0) + ((cl3 > 0) ? 0.25 : 0.0) + ((cl4 > 0) ? 0.25 : 0.0);
-        paper_sea = mix(paper_sea, vec3(0.16, 0.24, 0.28), shore_touch * 0.34);
+        paper_sea = mix(paper_sea, vec3(0.12, 0.20, 0.25), shore_touch * 0.42);
 
         vec3 ocean = paper_sea;
         vec3 wn = vec3(0.0, 1.0, 0.0);
@@ -473,24 +474,25 @@ void fragment() {
             float rim_inner = 1.0 - smoothstep(0.0, 0.26, rim_dist);
             float rim_soft_edge = 1.0 - smoothstep(0.0, 0.09, rim_dist);
 
-            vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.36) * 1.09;
-            vec3 pastel = mix(pol_noble, vec3(0.93, 0.89, 0.81), 0.15);
-            vec3 paper_col = pastel * clamp(parch_neutral, vec3(0.76), vec3(1.07));
-            // Zengin Victoria 3 suluboya ic kenar tonu; keskin cizgiyi 8K borders_tex cizer
-            paper_col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.72), vec3(1.02)), rim_inner * 0.56);
-            paper_col = mix(paper_col, pol_border_ink, rim_soft_edge * 0.18);
+            vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.34) * 1.04;
+            vec3 pastel = mix(pol_noble, vec3(0.92, 0.87, 0.78), 0.08);
+            vec3 paper_col = pastel * clamp(parch_neutral, vec3(0.78), vec3(1.03));
+            // Kadifemsi Victoria 3 litografi suluboya ic kenar tonu; keskin cizgiyi 8K borders_tex cizer
+            paper_col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.70), vec3(0.98)), rim_inner * 0.68);
+            paper_col = mix(paper_col, pol_border_ink, rim_soft_edge * 0.28);
 
             if (map_mode == 2 || paper_mix > 0.02) {
-                float mtn_mask = clamp(smoothstep(0.11, 0.34, elev) * 0.90 + smoothstep(0.036, 0.16, rel_slope) * 0.96, 0.0, 1.0);
+                float mtn_mask = clamp(smoothstep(0.09, 0.30, elev) * 0.92 + smoothstep(0.030, 0.14, rel_slope) * 0.98, 0.0, 1.0);
                 if (mtn_mask > 0.01) {
                     float hill = dot(n_rel, s_dir) - dot(vec3(0.0, 1.0, 0.0), s_dir);
-                    float shade_neg = clamp(-hill * 1.55, 0.0, 1.0) * mtn_mask;
-                    float shade_pos = clamp(hill * 1.15, 0.0, 1.0) * mtn_mask;
+                    float shade_neg = clamp(-hill * 1.75, 0.0, 1.0) * mtn_mask;
+                    float shade_pos = clamp(hill * 1.25, 0.0, 1.0) * mtn_mask;
+                    float h_aa = 1.0 - smoothstep(0.0005, 0.0014, max(fwidth(muv.x), fwidth(muv.y)));
                     float h_freq = sin(muv.x * 5600.0 - muv.y * 3800.0 + vnoise(muv * vec2(1300.0, 860.0)) * 2.3);
-                    float hach = smoothstep(0.28, 0.86, h_freq) * smoothstep(0.042, 0.16, rel_slope) * mtn_mask;
-                    paper_col = mix(paper_col, paper_col * vec3(0.74, 0.67, 0.58), shade_neg * 0.46);
-                    paper_col = mix(paper_col, vec3(0.99, 0.95, 0.88), shade_pos * 0.22);
-                    paper_col = mix(paper_col, paper_col * vec3(0.52, 0.44, 0.36), hach * 0.42);
+                    float hach = smoothstep(0.26, 0.84, h_freq) * smoothstep(0.038, 0.15, rel_slope) * mtn_mask * h_aa;
+                    paper_col = mix(paper_col, paper_col * vec3(0.68, 0.61, 0.52), shade_neg * 0.56);
+                    paper_col = mix(paper_col, vec3(0.99, 0.96, 0.89), shade_pos * 0.30);
+                    paper_col = mix(paper_col, paper_col * vec3(0.46, 0.38, 0.30), hach * 0.50);
                 }
             }
 
@@ -538,14 +540,12 @@ void fragment() {
                 vec3 ribbon_col = mix(pol_lit, pol_noble, 0.48);
                 living_col = mix(living_col, ribbon_col, nat_ribbon * mix(0.58, 0.42, mid_zoom));
 
-                // Uluslararasi sinir cizgisi (keskin, temiz) + cok ince eyalet cizgisi
+                // Tek kaynak keskin sinir (8K borders_tex aktifken cift cizgi cakismasi tamamen kapali)
+                float proc_fallback = 1.0 - smoothstep(35.0, 125.0, cam_dist);
                 vec3 nat_ink = mix(vec3(0.14, 0.11, 0.08), pol_border_ink * 0.55, 0.45);
-                living_col = mix(living_col, nat_ink, nat_edge * 0.74);
-
-                // Yakin zoomda prosedurel ince cizgi; orta-uzakta yerini 8K oyma kesikli borders_tex alir (cift cizgi yok!)
-                float bdr_handoff = 1.0 - smoothstep(115.0, 210.0, cam_dist);
-                float prov_hairline = (1.0 - smoothstep(0.0, fw_r * 1.35 + 0.016, rim_dist)) * (1.0 - nat_edge);
-                living_col = mix(living_col, living_col * 0.82, prov_hairline * 0.30 * bdr_handoff);
+                living_col = mix(living_col, nat_ink, nat_edge * 0.36 * proc_fallback);
+                float prov_hairline = (1.0 - smoothstep(0.0, fw_r * 1.25 + 0.012, rim_dist)) * (1.0 - nat_edge);
+                living_col = mix(living_col, living_col * 0.84, prov_hairline * 0.22 * proc_fallback);
 
                 col = mix(living_col, paper_col, paper_mix);
             }
@@ -564,7 +564,7 @@ void fragment() {
                 emit += ivory_hov * edge_hov * 0.07;
             }
 
-            float n_keep = mix(1.0, smoothstep(0.03, 0.18, rel_slope) * 0.32, paper_mix);
+            float n_keep = mix(1.0, smoothstep(0.028, 0.16, rel_slope) * 0.46, paper_mix);
             vec3 n_out = normalize(mix(vec3(0.0, 1.0, 0.0), mix(n, n_rel, paper_mix), n_keep));
             NORMAL = normalize((VIEW_MATRIX * vec4(n_out, 0.0)).xyz);
             out_spec = mix(0.10, 0.03, paper_mix);
@@ -601,14 +601,14 @@ void fragment() {
     float cloud_sh = smoothstep(0.58, 0.90, cld_a * 0.65 + cld_b * 0.35);
     col *= 1.0 - cloud_sh * mix(0.09, 0.02, paper_mix);
 
-    // 8K cok katmanli oyma sinir dokusu (0 deniz tasmasi, kesikli ic eyalet + kalin uluslararasi)
+    // 8K cok katmanli oyma sinir dokusu (tum zoomlarda keskin, 0 deniz tasmasi, cift cizgi yok)
     vec4 bdr = texture(borders_tex, muv);
-    float bdr_mode_str = (map_mode == 1) ? 0.24 : (map_mode == 4 ? 0.32 : mix(0.76, 0.94, paper_mix));
-    float bdr_zoom_fade = (map_mode == 2 || paper_mix > 0.5) ? 1.0 : smoothstep(95.0, 195.0, cam_dist);
+    float bdr_mode_str = (map_mode == 1) ? 0.26 : (map_mode == 4 ? 0.34 : mix(0.78, 0.98, paper_mix));
+    float bdr_zoom_fade = (map_mode == 2 || paper_mix > 0.5) ? 1.0 : mix(0.68, 1.0, smoothstep(45.0, 150.0, cam_dist));
     col = mix(col, bdr.rgb, bdr.a * bdr_mode_str * bdr_zoom_fade);
 
     if (paper_mix < 0.98) {
-        float haze = smoothstep(180.0, 620.0, frag_dist) * (1.0 - paper_mix) * 0.18;
+        float haze = smoothstep(240.0, 680.0, frag_dist) * (1.0 - paper_mix) * 0.11;
         vec3 haze_col = mix(vec3(0.68, 0.78, 0.88), vec3(0.90, 0.85, 0.76), clamp(dot(view_dir, -s_dir) * 0.5 + 0.5, 0.0, 1.0) * 0.50);
         col = mix(col, haze_col, haze);
     }
