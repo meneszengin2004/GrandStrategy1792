@@ -331,10 +331,10 @@ void fragment() {
             vec3 absorb = exp(-vec3(2.95, 1.28, 0.74) * water_col);
             vec3 deep_tint  = vec3(0.020, 0.072, 0.145);
             vec3 mid_tint   = vec3(0.044, 0.162, 0.265);
-            vec3 shelf_tint = vec3(0.110, 0.318, 0.390);
+            vec3 shelf_tint = vec3(0.145, 0.395, 0.465);
             vec3 phys_ocean = mix(deep_tint, mid_tint, clamp(absorb.b * 1.12, 0.0, 1.0));
-            float tight_shelf = smoothstep(0.24, 0.366, coast_raw);
-            phys_ocean = mix(phys_ocean, shelf_tint, tight_shelf * (0.40 + 0.30 * absorb.g));
+            float tight_shelf = smoothstep(0.16, 0.366, coast_raw);
+            phys_ocean = mix(phys_ocean, shelf_tint, tight_shelf * (0.48 + 0.32 * absorb.g));
 
             float t = TIME * 0.68;
             float w1 = sin(dot(wp, vec2(0.42, 0.22)) + t * 0.88);
@@ -358,7 +358,7 @@ void fragment() {
             float surf_fade = 1.0 - smoothstep(140.0, 320.0, cam_dist);
             float surf_wave = sin(coast_raw * 112.0 - t * 2.1 + vnoise(wp * 0.32) * 2.6) * 0.5 + 0.5;
             float shore_foam = smoothstep(0.340, 0.366, coast_raw) * (0.26 + 0.36 * surf_wave) * surf_fade;
-            float crest = smoothstep(0.359, 0.366, coast_raw) * 0.34;
+            float crest = smoothstep(0.359, 0.366, coast_raw) * 0.22;
             phys_ocean = mix(phys_ocean, vec3(0.84, 0.90, 0.93), clamp(shore_foam * 0.44 + crest, 0.0, 0.50));
 
             vec3 half_v = normalize(s_dir + view_dir);
@@ -524,17 +524,17 @@ void fragment() {
 
             float nat_ribbon = 0.0;
             if (has_packed_rim > 0.5) {
-                nat_ribbon = 1.0 - smoothstep(0.0, 0.42, nat_sdf);
+                nat_ribbon = 1.0 - smoothstep(0.0, 0.56, nat_sdf);
             } else if (rim_dist < 0.48) {
                 nat_ribbon = sample_national_ribbon_fast(muv, id_step, id, pol);
             }
 
             float rim_inner = 1.0 - smoothstep(0.0, 0.30, rim_dist);
             vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.30) * 1.04;
-            vec3 pastel = mix(pol_noble, vec3(0.92, 0.87, 0.78), 0.16);
+            vec3 pastel = mix(pol_noble, vec3(0.93, 0.89, 0.80), 0.26);
             vec3 paper_col = pastel * clamp(parch_neutral, vec3(0.80), vec3(1.03));
 
-            paper_col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.72), vec3(0.96)), max(nat_ribbon * 0.56, rim_inner * 0.24));
+            paper_col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.72), vec3(0.96)), max(nat_ribbon * 0.72, rim_inner * 0.26));
 
             float mtn_mask = clamp(smoothstep(0.08, 0.28, elev) * 0.90 + smoothstep(0.028, 0.14, rel_slope) * 0.98, 0.0, 1.0);
             if ((map_mode == 2 || paper_mix > 0.02) && mtn_mask > 0.01) {
@@ -571,9 +571,9 @@ void fragment() {
                 float mid_zoom = smoothstep(115.0, 275.0, cam_dist);
                 float bio_luma = dot(bio, vec3(0.299, 0.587, 0.114));
                 vec3 pol_lit = pol_noble * clamp(bio_luma * 1.75 + 0.38, 0.54, 1.28);
-                vec3 living_col = mix(bio, pol_lit, mix(0.11, 0.56, mid_zoom));
+                vec3 living_col = mix(bio, pol_lit, mix(0.08, 0.48, mid_zoom));
                 vec3 ribbon_col = mix(pol_lit, pol_noble, 0.46);
-                living_col = mix(living_col, ribbon_col, nat_ribbon * mix(0.56, 0.40, mid_zoom));
+                living_col = mix(living_col, ribbon_col, nat_ribbon * mix(0.68, 0.52, mid_zoom));
                 land_col_out = mix(living_col, paper_col, paper_mix);
             }
 
