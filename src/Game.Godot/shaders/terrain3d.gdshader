@@ -12,7 +12,6 @@ uniform sampler2D bathy_tex : filter_linear, repeat_disable;
 uniform sampler2D parchment_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D borders_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D rivers_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D roads_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ocean_details_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 
 uniform sampler2D detail_grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -607,15 +606,6 @@ void fragment() {
     float out_rough = mix(water_rough, land_rough, land_aa);
 
     NORMAL = normalize((VIEW_MATRIX * vec4(n_final, 0.0)).xyz);
-
-    // Ince seffaf karayolu overlay (yalnizca yakin/orta zoom karada, 1 kosullu ornek)
-    if (land_aa > 0.15 && close_detail > 0.02 && paper_mix < 0.92) {
-        vec4 rd = texture(roads_tex, muv);
-        float rd_a = rd.a * close_detail * (1.0 - paper_mix) * 0.62;
-        if (rd_a > 0.01) {
-            col = mix(col, rd.rgb, rd_a);
-        }
-    }
 
     if (riv.a > 0.04 && land_aa > 0.15) {
         float riv_edge = smoothstep(0.40 - fw_riv * 1.10, 0.50 + fw_riv * 1.10, riv.a);

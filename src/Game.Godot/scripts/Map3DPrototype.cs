@@ -367,6 +367,11 @@ public partial class Map3DPrototype : Node3D
         RegisterExtraProvinces(lut);
         _land.SetShaderParameter("lut_tex", ImageTexture.CreateFromImage(lut));
         _land.SetShaderParameter("has_packed_rim", 1.0f);
+
+        // KRITIK FIX: VictoriaMapVisuals sahneye hic eklenmiyordu (PBR detay dokulari + 3D agac/baskent/sehir/gemi kapaliydi!)
+        var vicVisuals = new VictoriaMapVisuals { Name = "VictoriaMapVisuals" };
+        vicVisuals.Initialize(_land);
+        AddChild(vicVisuals);
         lut.Dispose();
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
@@ -389,7 +394,6 @@ public partial class Map3DPrototype : Node3D
         _land.SetShaderParameter("parchment_tex", LoadDisplayTex("parchment_tile_2048.png", Image.Format.Rgb8, Colors.White));
         _land.SetShaderParameter("borders_tex", LoadDisplayTex("borders_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
         _land.SetShaderParameter("rivers_tex", LoadDisplayTex("rivers_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
-        _land.SetShaderParameter("roads_tex", LoadDisplayTex("roads_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
         _land.SetShaderParameter("ocean_details_tex", LoadDisplayTex("ocean_details_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
         float myTop = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(78f)));
         float myBot = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(-56f)));
@@ -1286,7 +1290,7 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float baseCAlpha = Mathf.Max(Mathf.SmoothStep(44f, 88f, Distance), _atlasBlend);
+        float baseCAlpha = Mathf.SmoothStep(62f, 108f, Distance);
         if (Mathf.Abs(baseCAlpha - _lastCountryAlpha) >= 0.005f || Mathf.Abs(Distance - _lastLabelDist) >= 1.5f)
         {
             _lastCountryAlpha = baseCAlpha;
