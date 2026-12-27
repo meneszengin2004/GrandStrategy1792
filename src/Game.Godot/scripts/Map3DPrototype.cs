@@ -588,6 +588,12 @@ public partial class Map3DPrototype : Node3D
         SetExtra(769, "Yeni İspanya  •  Yeni Leon & Texas", GetProvinceColor("Yeni İspanya", "#c99738", 769));
         SetExtra(770, "Rupert Toprağı  •  Athabasca & Batı Kanada", GetProvinceColor("Rupert Toprağı", "#a86b58", 770));
         SetExtra(771, "Rus İmparatorluğu  •  Lena & Kuzey Yenisey", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 771));
+        SetExtra(772, "Rus İmparatorluğu  •  Yeniseysk & Turuhansk", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 772));
+        SetExtra(773, "Rus İmparatorluğu  •  Ob & Yamal", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 773));
+        SetExtra(774, "Rus İmparatorluğu  •  Transbaykalya (Çita)", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 774));
+        SetExtra(775, "Rus İmparatorluğu  •  Peçora & Komi", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 775));
+        SetExtra(776, "Qing Hanedanı  •  Heilongjiang & Amur", GetProvinceColor("Qing Hanedanı", "#d1a838", 776));
+        SetExtra(777, "Qing Hanedanı  •  Tarım & Hotan", GetProvinceColor("Qing Hanedanı", "#d1a838", 777));
     }
 
     private void InitModeLut()

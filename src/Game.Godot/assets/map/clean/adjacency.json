@@ -4,10 +4,10 @@
     8192,
     5407
   ],
-  "provinceCount": 306,
-  "coastalCount": 206,
-  "inlandSeaCount": 8,
-  "edgeCount": 579,
+  "provinceCount": 312,
+  "coastalCount": 197,
+  "inlandSeaCount": 11,
+  "edgeCount": 595,
   "straitCount": 13,
   "straits": [
     {
@@ -2850,7 +2850,7 @@
     },
     "176": {
       "name": "İran - Tahran / Rey",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 178,
@@ -2877,7 +2877,7 @@
     },
     "177": {
       "name": "İran - Azerbaycan (Tebriz)",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 176,
@@ -3034,7 +3034,7 @@
     },
     "183": {
       "name": "Hive Hanlığı - Hive (Harezm)",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 739,
@@ -4948,7 +4948,7 @@
     },
     "645": {
       "name": "Rus İmparatorluğu - Astrahan",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 748,
@@ -5024,12 +5024,12 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 650,
-          "borderPx": 740
+          "id": 775,
+          "borderPx": 594
         },
         {
-          "id": 648,
-          "borderPx": 680
+          "id": 650,
+          "borderPx": 558
         },
         {
           "id": 643,
@@ -5038,6 +5038,14 @@
         {
           "id": 646,
           "borderPx": 205
+        },
+        {
+          "id": 773,
+          "borderPx": 182
+        },
+        {
+          "id": 648,
+          "borderPx": 86
         }
       ]
     },
@@ -5046,12 +5054,12 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 647,
-          "borderPx": 680
-        },
-        {
           "id": 635,
           "borderPx": 431
+        },
+        {
+          "id": 775,
+          "borderPx": 303
         },
         {
           "id": 634,
@@ -5062,12 +5070,12 @@
           "borderPx": 147
         },
         {
-          "id": 650,
-          "borderPx": 115
-        },
-        {
           "id": 636,
           "borderPx": 99
+        },
+        {
+          "id": 647,
+          "borderPx": 86
         },
         {
           "id": 638,
@@ -5102,46 +5110,50 @@
       ]
     },
     "650": {
-      "name": "Rus İmparatorluğu - Batı Sibirya",
-      "coastal": true,
+      "name": "Rus İmparatorluğu - Batı Sibirya (Tobolsk)",
+      "coastal": false,
       "neighbors": [
         {
           "id": 651,
-          "borderPx": 1156
+          "borderPx": 578
         },
         {
           "id": 647,
-          "borderPx": 740
+          "borderPx": 558
+        },
+        {
+          "id": 773,
+          "borderPx": 409
         },
         {
           "id": 745,
           "borderPx": 386
         },
         {
-          "id": 648,
-          "borderPx": 115
-        },
-        {
           "id": 646,
           "borderPx": 85
+        },
+        {
+          "id": 772,
+          "borderPx": 48
         }
       ]
     },
     "651": {
       "name": "Rus İmparatorluğu - Tomsk",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
-          "id": 650,
-          "borderPx": 1156
-        },
-        {
           "id": 652,
-          "borderPx": 856
+          "borderPx": 770
         },
         {
-          "id": 653,
-          "borderPx": 761
+          "id": 650,
+          "borderPx": 578
+        },
+        {
+          "id": 772,
+          "borderPx": 539
         },
         {
           "id": 745,
@@ -5158,16 +5170,24 @@
       "coastal": false,
       "neighbors": [
         {
+          "id": 651,
+          "borderPx": 770
+        },
+        {
+          "id": 774,
+          "borderPx": 604
+        },
+        {
           "id": 671,
-          "borderPx": 1286
+          "borderPx": 573
         },
         {
           "id": 653,
-          "borderPx": 896
+          "borderPx": 181
         },
         {
-          "id": 651,
-          "borderPx": 856
+          "id": 772,
+          "borderPx": 86
         }
       ]
     },
@@ -5180,20 +5200,24 @@
           "borderPx": 924
         },
         {
-          "id": 652,
-          "borderPx": 896
-        },
-        {
-          "id": 651,
+          "id": 772,
           "borderPx": 761
         },
         {
-          "id": 662,
+          "id": 774,
+          "borderPx": 715
+        },
+        {
+          "id": 776,
           "borderPx": 322
         },
         {
           "id": 671,
           "borderPx": 286
+        },
+        {
+          "id": 652,
+          "borderPx": 181
         }
       ]
     },
@@ -5357,24 +5381,20 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": 671,
-          "borderPx": 732
+          "id": 776,
+          "borderPx": 470
         },
         {
           "id": 674,
           "borderPx": 331
         },
         {
-          "id": 653,
-          "borderPx": 322
-        },
-        {
           "id": 661,
           "borderPx": 316
         },
         {
-          "id": 771,
-          "borderPx": 167
+          "id": 671,
+          "borderPx": 208
         }
       ]
     },
@@ -5453,7 +5473,7 @@
           "borderPx": 524
         },
         {
-          "id": 673,
+          "id": 777,
           "borderPx": 297
         },
         {
@@ -5487,7 +5507,7 @@
           "borderPx": 214
         },
         {
-          "id": 673,
+          "id": 777,
           "borderPx": 199
         },
         {
@@ -5607,16 +5627,20 @@
       "coastal": false,
       "neighbors": [
         {
-          "id": 652,
-          "borderPx": 1286
+          "id": 774,
+          "borderPx": 713
         },
         {
-          "id": 662,
-          "borderPx": 732
+          "id": 652,
+          "borderPx": 573
         },
         {
           "id": 673,
-          "borderPx": 618
+          "borderPx": 535
+        },
+        {
+          "id": 776,
+          "borderPx": 524
         },
         {
           "id": 661,
@@ -5627,18 +5651,26 @@
           "borderPx": 286
         },
         {
+          "id": 662,
+          "borderPx": 208
+        },
+        {
           "id": 667,
           "borderPx": 124
+        },
+        {
+          "id": 777,
+          "borderPx": 83
         }
       ]
     },
     "672": {
       "name": "Qing Hanedanı - Sincan (Doğu Türkistan)",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
-          "id": 673,
-          "borderPx": 745
+          "id": 777,
+          "borderPx": 488
         },
         {
           "id": 678,
@@ -5647,6 +5679,10 @@
         {
           "id": 742,
           "borderPx": 285
+        },
+        {
+          "id": 673,
+          "borderPx": 257
         },
         {
           "id": 666,
@@ -5664,41 +5700,39 @@
           "id": 670,
           "borderPx": 52
         }
-      ]
+      ],
+      "inlandSea": true
     },
     "673": {
       "name": "Qing Hanedanı - İli / Çungarya",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
-          "id": 672,
-          "borderPx": 745
+          "id": 671,
+          "borderPx": 535
         },
         {
-          "id": 671,
-          "borderPx": 618
+          "id": 777,
+          "borderPx": 409
         },
         {
           "id": 651,
           "borderPx": 350
         },
         {
-          "id": 666,
-          "borderPx": 297
+          "id": 672,
+          "borderPx": 257
         },
         {
           "id": 746,
           "borderPx": 246
         },
         {
-          "id": 667,
-          "borderPx": 199
-        },
-        {
           "id": 745,
           "borderPx": 20
         }
-      ]
+      ],
+      "inlandSea": true
     },
     "674": {
       "name": "Kore (Joseon) - Kore (Joseon)",
@@ -5963,7 +5997,7 @@
     },
     "739": {
       "name": "Hive Hanlığı - Ürgenç / Aral",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 183,
@@ -6086,7 +6120,7 @@
     },
     "744": {
       "name": "Kazak Cüzleri - Küçük Cüz (Aktöbe)",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 646,
@@ -6143,7 +6177,7 @@
     },
     "746": {
       "name": "Kazak Cüzleri - Büyük Cüz (Türkistan)",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 745,
@@ -6173,11 +6207,12 @@
           "id": 183,
           "borderPx": 28
         }
-      ]
+      ],
+      "inlandSea": true
     },
     "747": {
       "name": "Türkmen Boyları - Türkmeneli (Merv)",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 129,
@@ -6200,7 +6235,7 @@
     },
     "748": {
       "name": "Azerbaycan Hanlıkları - Şirvan / Bakü Hanlıkları",
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": 645,
@@ -6530,8 +6565,140 @@
           "borderPx": 924
         },
         {
-          "id": 662,
+          "id": 776,
           "borderPx": 167
+        }
+      ]
+    },
+    "772": {
+      "name": "Rus İmparatorluğu - Yeniseysk & Turuhansk",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 653,
+          "borderPx": 761
+        },
+        {
+          "id": 651,
+          "borderPx": 539
+        },
+        {
+          "id": 773,
+          "borderPx": 530
+        },
+        {
+          "id": 652,
+          "borderPx": 86
+        },
+        {
+          "id": 650,
+          "borderPx": 48
+        }
+      ]
+    },
+    "773": {
+      "name": "Rus İmparatorluğu - Ob & Yamal",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 772,
+          "borderPx": 530
+        },
+        {
+          "id": 650,
+          "borderPx": 409
+        },
+        {
+          "id": 647,
+          "borderPx": 182
+        },
+        {
+          "id": 775,
+          "borderPx": 115
+        }
+      ]
+    },
+    "774": {
+      "name": "Rus İmparatorluğu - Transbaykalya (Çita)",
+      "coastal": false,
+      "neighbors": [
+        {
+          "id": 653,
+          "borderPx": 715
+        },
+        {
+          "id": 671,
+          "borderPx": 713
+        },
+        {
+          "id": 652,
+          "borderPx": 604
+        }
+      ]
+    },
+    "775": {
+      "name": "Rus İmparatorluğu - Peçora & Komi",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 647,
+          "borderPx": 594
+        },
+        {
+          "id": 648,
+          "borderPx": 303
+        },
+        {
+          "id": 773,
+          "borderPx": 115
+        }
+      ]
+    },
+    "776": {
+      "name": "Qing Hanedanı - Heilongjiang & Amur",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 671,
+          "borderPx": 524
+        },
+        {
+          "id": 662,
+          "borderPx": 470
+        },
+        {
+          "id": 653,
+          "borderPx": 322
+        },
+        {
+          "id": 771,
+          "borderPx": 167
+        }
+      ]
+    },
+    "777": {
+      "name": "Qing Hanedanı - Tarım & Hotan",
+      "coastal": false,
+      "neighbors": [
+        {
+          "id": 672,
+          "borderPx": 488
+        },
+        {
+          "id": 673,
+          "borderPx": 409
+        },
+        {
+          "id": 666,
+          "borderPx": 297
+        },
+        {
+          "id": 667,
+          "borderPx": 199
+        },
+        {
+          "id": 671,
+          "borderPx": 83
         }
       ]
     }
