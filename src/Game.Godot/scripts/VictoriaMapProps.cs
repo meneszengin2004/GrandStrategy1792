@@ -62,12 +62,14 @@ public partial class VictoriaMapProps : Node3D
             }
         }
 
+        _treeMat?.SetShaderParameter("cam_dist", camDist);
         if (Mathf.Abs(scale - _lastScale) < 0.004f && Mathf.Abs(atlasBlend - _lastAtlas) < 0.004f) return;
         _lastScale = scale;
         _lastAtlas = atlasBlend;
 
         _treeMat?.SetShaderParameter("prop_scale", scale);
         _treeMat?.SetShaderParameter("atlas_blend", atlasBlend);
+        _treeMat?.SetShaderParameter("cam_dist", camDist);
         _cityMat?.SetShaderParameter("prop_scale", Mathf.Clamp(scale * 1.15f, 0.0f, 1.0f));
         _cityMat?.SetShaderParameter("atlas_blend", atlasBlend);
         _shipMat?.SetShaderParameter("prop_scale", scale);
@@ -108,6 +110,7 @@ public partial class VictoriaMapProps : Node3D
         ArrayMesh pineMesh = BuildPineMesh();
         ArrayMesh oakMesh = BuildBroadleafMesh();
         ArrayMesh cityMesh = BuildCityClusterMesh();
+        ArrayMesh capitalMesh = BuildCapitalClusterMesh();
         ArrayMesh shipMesh = BuildSailboatMesh();
 
         const int RegX = 4, RegZ = 3, RegCount = RegX * RegZ;
@@ -130,7 +133,7 @@ public partial class VictoriaMapProps : Node3D
 
         // 1) Dogal orman korulari (tek tek daginik noktalar yerine birbirine sokulmus yesil kumeler)
         var rng = new Random(1792);
-        const int GridX = 460, GridZ = 304;
+        const int GridX = 528, GridZ = 350;
         float stepX = mapSize.X / GridX;
         float stepZ = mapSize.Y / GridZ;
 
@@ -153,9 +156,9 @@ public partial class VictoriaMapProps : Node3D
 
                 // Organik koru maskesi (acikliklar ve yogun korular olusturur)
                 float grove = GroveNoise(u * mapSize.X * 0.22f, v * mapSize.Y * 0.22f);
-                if (grove + forest * 0.45f < 0.68f) continue;
+                if (grove + forest * 0.45f < 0.64f) continue;
 
-                int count = forest > 0.56f ? 3 : 2;
+                int count = forest > 0.62f ? 4 : (forest > 0.44f ? 3 : 2);
                 int rx = Mathf.Clamp((int)(u * RegX), 0, RegX - 1);
                 int rz = Mathf.Clamp((int)(v * RegZ), 0, RegZ - 1);
                 int regIdx = rz * RegX + rx;
@@ -175,7 +178,7 @@ public partial class VictoriaMapProps : Node3D
                     float eRaw = SampleBilinearR(terrImg, su, sv);
                     float wy = SampleLandY(cRaw, eRaw, heightScale) - 0.03f;
 
-                    float sc = (0.20f + (float)rng.NextDouble() * 0.14f) * (0.85f + forest * 0.32f);
+                    float sc = (0.21f + (float)rng.NextDouble() * 0.16f) * (0.86f + forest * 0.34f);
                     float rotY = (float)(rng.NextDouble() * Math.PI * 2.0);
                     var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f))
                         .Scaled(new Vector3(sc * 1.12f, sc * (0.85f + (float)rng.NextDouble() * 0.25f), sc * 1.12f));
@@ -254,10 +257,53 @@ public partial class VictoriaMapProps : Node3D
         }
         provList.Sort((a, b) => b.Count.CompareTo(a.Count));
 
+        var capXforms = new List<Transform3D>(32);
+        var capColors = new List<Color>(32);
+        var placedCapitals = new List<Vector2>(32);
+        var majorCaps = new (string Name, float Wx, float Wy, float ScaleMult)[]
+        {
+            ("İstanbul",       4643.8f, 1748.0f, 1.48f),
+            ("Londra",         3997.3f, 1345.1f, 1.42f),
+            ("Paris",          4052.2f, 1451.2f, 1.44f),
+            ("Viyana",         4363.8f, 1476.7f, 1.38f),
+            ("Madrid",         3917.8f, 1769.8f, 1.28f),
+            ("Lizbon",         3806.4f, 1827.8f, 1.22f),
+            ("Amsterdam",      4108.9f, 1309.9f, 1.24f),
+            ("Berlin",         4297.8f, 1303.3f, 1.28f),
+            ("Varşova",        4466.9f, 1315.2f, 1.24f),
+            ("Stockholm",      4363.0f,  988.7f, 1.20f),
+            ("St. Petersburg", 4674.0f,  982.2f, 1.36f),
+            ("Kopenhag",       4260.6f, 1179.7f, 1.18f),
+            ("Kahire",         4694.0f, 2130.4f, 1.32f),
+            ("Bağdat",         4985.8f, 2019.7f, 1.24f),
+            ("Tahran",         5142.0f, 1937.8f, 1.22f),
+            ("Pekin",          6586.7f, 1788.2f, 1.40f),
+        };
+        const float WorldScale = 0.1f;
+        const float WorldTop = 280.0f;
+        for (int i = 0; i < majorCaps.Length; i++)
+        {
+            var (_, wxM, wyM, scMult) = majorCaps[i];
+            float wx = wxM * WorldScale;
+            float wz = (wyM + WorldTop) * WorldScale;
+            float u = Mathf.Clamp(wx / mapSize.X, 0f, 0.9999f);
+            float v = Mathf.Clamp(wz / mapSize.Y, 0f, 0.9999f);
+            float cRaw = SampleBilinearR(coastImg, u, v);
+            float eRaw = SampleBilinearR(terrImg, u, v);
+            float wy = SampleLandY(Mathf.Max(cRaw, 0.50f), eRaw, heightScale) - 0.01f;
+            float sc = 0.30f * scMult;
+            float rotY = (i * 1.17f) % (Mathf.Pi * 2f);
+            var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f)).Scaled(new Vector3(sc, sc, sc));
+            capXforms.Add(new Transform3D(basis, new Vector3(wx, wy, wz)));
+            capColors.Add(new Color(1.0f, 0.98f, 0.94f));
+            placedCapitals.Add(new Vector2(wx, wz));
+        }
+
         var cityXforms = new List<Transform3D>(256);
         var cityColors = new List<Color>(256);
         var placedCities = new List<Vector2>(256);
         const float MinCitySpacingSq = 7.2f * 7.2f;
+        const float MinCapClearSq = 10.5f * 10.5f;
 
         foreach (var (pid, count) in provList)
         {
@@ -269,6 +315,15 @@ public partial class VictoriaMapProps : Node3D
 
             Vector2 pos2 = new(u * mapSize.X, v * mapSize.Y);
             bool tooClose = false;
+            for (int i = 0; i < placedCapitals.Count; i++)
+            {
+                if (placedCapitals[i].DistanceSquaredTo(pos2) < MinCapClearSq)
+                {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) continue;
             for (int i = 0; i < placedCities.Count; i++)
             {
                 if (placedCities[i].DistanceSquaredTo(pos2) < MinCitySpacingSq)
@@ -378,12 +433,30 @@ public partial class VictoriaMapProps : Node3D
             shipRegXforms[idx].Add(shipXforms[i]);
             shipRegColors[idx].Add(shipColors[i]);
         }
+        var capRegXforms = new List<Transform3D>[RegX * RegZ];
+        var capRegColors = new List<Color>[RegX * RegZ];
+        for (int i = 0; i < RegX * RegZ; i++)
+        {
+            capRegXforms[i] = new List<Transform3D>();
+            capRegColors[i] = new List<Color>();
+        }
+        for (int i = 0; i < capXforms.Count; i++)
+        {
+            int rx = Mathf.Clamp((int)(capXforms[i].Origin.X / regW), 0, RegX - 1);
+            int rz = Mathf.Clamp((int)(capXforms[i].Origin.Z / regH), 0, RegZ - 1);
+            int idx = rz * RegX + rx;
+            capRegXforms[idx].Add(capXforms[i]);
+            capRegColors[idx].Add(capColors[i]);
+        }
+
         for (int rz = 0; rz < RegZ; rz++)
         {
             for (int rx = 0; rx < RegX; rx++)
             {
                 int idx = rz * RegX + rx;
                 var regAabb = new Aabb(new Vector3(rx * regW - 2f, -2f, rz * regH - 2f), new Vector3(regW + 4f, heightScale + 12f, regH + 4f));
+                if (capRegXforms[idx].Count > 0)
+                    SpawnMultiMesh($"Capitals_{rx}_{rz}", capitalMesh, _cityMat, capRegXforms[idx], capRegColors[idx], regAabb, castShadow: true);
                 if (cityRegXforms[idx].Count > 0)
                     SpawnMultiMesh($"Cities_{rx}_{rz}", cityMesh, _cityMat, cityRegXforms[idx], cityRegColors[idx], regAabb, castShadow: true);
                 if (shipRegXforms[idx].Count > 0)
@@ -391,7 +464,7 @@ public partial class VictoriaMapProps : Node3D
             }
         }
 
-        GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {cityXforms.Count} 3D sehir, {shipXforms.Count} 3D gemi.");
+        GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {capXforms.Count} baskent, {cityXforms.Count} 3D sehir, {shipXforms.Count} 3D gemi.");
         if (ownsTerr) terrImg.Dispose();
         if (ownsCoast) coastImg.Dispose();
         idsImg?.Dispose();
@@ -477,6 +550,8 @@ render_mode cull_back;
 
 uniform float prop_scale = 1.0;
 uniform float atlas_blend = 0.0;
+uniform float cam_dist = 100.0;
+varying float v_local_y;
 uniform float sway_amp = 0.0;
 uniform float bob_amp = 0.0;
 uniform float surf_roughness = 0.85;
@@ -484,6 +559,7 @@ uniform float warm_glow = 0.0;
 uniform float soft_foliage = 0.0;
 
 void vertex() {
+    v_local_y = VERTEX.y;
     vec3 origin = MODEL_MATRIX[3].xyz;
     VERTEX *= prop_scale;
     // Atlas gecisinde arazi duzlesirken objelerin havada asili kalmasini onler
@@ -505,7 +581,14 @@ void vertex() {
 }
 
 void fragment() {
-    ALBEDO = COLOR.rgb;
+    vec3 col = COLOR.rgb;
+    if (soft_foliage > 0.5) {
+        // Yakin zoom'da (cam_dist < 75) yumusak taban-tac AO kontrast dengesi (ek golge maliyeti yok)
+        float close_ao = 1.0 - smoothstep(42.0, 80.0, cam_dist);
+        float ao = mix(0.78, 1.05, smoothstep(-0.08, 0.88, v_local_y));
+        col *= mix(1.0, ao, close_ao);
+    }
+    ALBEDO = col;
     ROUGHNESS = surf_roughness;
     SPECULAR = soft_foliage > 0.5 ? 0.05 : 0.12;
     if (warm_glow > 0.5 && COLOR.r > 0.92 && COLOR.g > 0.72 && COLOR.b < 0.48) {
@@ -589,6 +672,57 @@ void fragment() {
             AddCone(st, offsets[i] + new Vector3(0, h, 0), Mathf.Max(w, d) * 0.78f, 0.25f, 4, roofCol * (0.90f + (i % 2) * 0.12f), roofCol);
             if (i % 2 == 0)
                 AddBox(st, offsets[i] + new Vector3(0, h * 0.78f, d * 0.52f), new Vector3(0.10f, 0.10f, 0.03f), lantern);
+        }
+
+        st.GenerateNormals();
+        return st.Commit();
+    }
+
+    private static ArrayMesh BuildCapitalClusterMesh()
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+
+        var wallCol = new Color(0.92f, 0.87f, 0.77f);
+        var roofCol = new Color(0.68f, 0.30f, 0.19f);
+        var slateCol = new Color(0.34f, 0.40f, 0.48f);
+        var goldDome = new Color(0.90f, 0.76f, 0.42f);
+        var lantern = new Color(0.98f, 0.78f, 0.35f);
+
+        // Anitsal merkez saray/katedral + altin kubbe + ikiz kule/minare
+        AddBox(st, new Vector3(0, -0.35f, 0), new Vector3(0.82f, 1.18f, 0.82f), wallCol);
+        AddCone(st, new Vector3(0, 0.83f, 0), 0.56f, 0.62f, 8, slateCol, goldDome);
+        AddBox(st, new Vector3(0.58f, -0.35f, -0.18f), new Vector3(0.24f, 1.48f, 0.24f), wallCol * 0.96f);
+        AddCone(st, new Vector3(0.58f, 1.13f, -0.18f), 0.18f, 0.46f, 6, slateCol, goldDome);
+        AddBox(st, new Vector3(-0.56f, -0.35f, 0.16f), new Vector3(0.22f, 1.38f, 0.22f), wallCol * 0.94f);
+        AddCone(st, new Vector3(-0.56f, 1.03f, 0.16f), 0.16f, 0.42f, 6, slateCol, goldDome);
+        AddBox(st, new Vector3(0.0f, 0.54f, 0.42f), new Vector3(0.16f, 0.16f, 0.04f), lantern);
+
+        // Iki organik halkada 12 cevre yapisi (genis baskent silueti)
+        Vector3[] offsets =
+        {
+            new(-0.98f, -0.35f, -0.44f),
+            new(-0.74f, -0.35f,  0.74f),
+            new( 0.92f, -0.35f,  0.60f),
+            new( 1.02f, -0.35f, -0.68f),
+            new( 0.08f, -0.35f, -1.06f),
+            new(-0.18f, -0.35f,  1.08f),
+            new( 1.36f, -0.35f, -0.02f),
+            new(-1.38f, -0.35f,  0.14f),
+            new( 0.62f, -0.35f,  1.18f),
+            new(-0.68f, -0.35f, -1.12f),
+            new( 1.24f, -0.35f,  0.78f),
+            new(-1.26f, -0.35f, -0.78f),
+        };
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            float w = (i % 2 == 0) ? 0.44f : 0.36f;
+            float h = (i % 3 == 0) ? 0.80f : 0.66f;
+            float d = (i % 2 == 0) ? 0.36f : 0.42f;
+            AddBox(st, offsets[i], new Vector3(w, h, d), wallCol * (0.90f + (i % 3) * 0.04f));
+            AddCone(st, offsets[i] + new Vector3(0, h, 0), Mathf.Max(w, d) * 0.78f, 0.28f, 4, roofCol * (0.90f + (i % 2) * 0.12f), roofCol);
+            if (i % 2 == 0)
+                AddBox(st, offsets[i] + new Vector3(0, h * 0.78f, d * 0.52f), new Vector3(0.11f, 0.11f, 0.03f), lantern);
         }
 
         st.GenerateNormals();

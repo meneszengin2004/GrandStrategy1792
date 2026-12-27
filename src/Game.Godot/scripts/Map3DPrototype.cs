@@ -389,6 +389,7 @@ public partial class Map3DPrototype : Node3D
         _land.SetShaderParameter("parchment_tex", LoadDisplayTex("parchment_tile_2048.png", Image.Format.Rgb8, Colors.White));
         _land.SetShaderParameter("borders_tex", LoadDisplayTex("borders_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
         _land.SetShaderParameter("rivers_tex", LoadDisplayTex("rivers_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
+        _land.SetShaderParameter("roads_tex", LoadDisplayTex("roads_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
         _land.SetShaderParameter("ocean_details_tex", LoadDisplayTex("ocean_details_overlay.png", Image.Format.Rgba8, new Color(0, 0, 0, 0)));
         float myTop = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(78f)));
         float myBot = 1.25f * Mathf.Log(Mathf.Tan(Mathf.Pi / 4f + 0.4f * Mathf.DegToRad(-56f)));
