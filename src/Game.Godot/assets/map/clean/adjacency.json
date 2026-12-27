@@ -4,10 +4,10 @@
     8192,
     5407
   ],
-  "provinceCount": 292,
+  "provinceCount": 293,
   "coastalCount": 182,
   "inlandSeaCount": 8,
-  "edgeCount": 574,
+  "edgeCount": 576,
   "straitCount": 11,
   "straits": [
     {
@@ -1492,6 +1492,10 @@
         {
           "id": 74,
           "borderPx": 1156
+        },
+        {
+          "id": 758,
+          "borderPx": 120
         }
       ]
     },
@@ -1510,6 +1514,10 @@
         {
           "id": 66,
           "borderPx": 459
+        },
+        {
+          "id": 758,
+          "borderPx": 40
         }
       ]
     },
@@ -6467,6 +6475,20 @@
         {
           "id": 9,
           "borderPx": 18
+        }
+      ]
+    },
+    "758": {
+      "name": "Patagonya Halkları - Patagonya & Araukanya",
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": 73,
+          "borderPx": 120
+        },
+        {
+          "id": 74,
+          "borderPx": 40
         }
       ]
     }

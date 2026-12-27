@@ -557,6 +557,8 @@ public partial class Map3DPrototype : Node3D
         _names[756] = "Osmanlı İmparatorluğu • Cezayir-i Bahr-i Sefid Eyaleti";
         _provColors[756] = GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 756);
         _names[757] = "Osmanlı İmparatorluğu • Niş Sancağı";
+        _names[758] = "Patagonya Halkları • Patagonya & Araukanya";
+        _provColors[758] = new Color("b8a882");
         _provColors[757] = GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 757);
         UpdateModeLut(_mapMode);
         _land.SetShaderParameter("mode_lut", _modeLutTex);
