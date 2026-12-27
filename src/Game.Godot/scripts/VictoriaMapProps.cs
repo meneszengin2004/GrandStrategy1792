@@ -12,6 +12,9 @@ public partial class VictoriaMapProps : Node3D
     private ShaderMaterial? _shipMat;
     private bool _userEnabled = true;
     private float _lastScale = -1f;
+    private float _lastAtlas = -1f;
+    private bool _shadowsOn = true;
+    private readonly List<MultiMeshInstance3D> _shadowCasters = new();
 
     public void Initialize(ShaderMaterial landMaterial)
     {
@@ -40,12 +43,29 @@ public partial class VictoriaMapProps : Node3D
         float scale = distFade * (1.0f - Mathf.SmoothStep(0.15f, 0.72f, atlasBlend));
         Visible = scale > 0.015f;
         if (!Visible) return;
-        if (Mathf.Abs(scale - _lastScale) < 0.004f) return;
+
+        bool wantShadows = (camDist < 175.0f) && (atlasBlend < 0.30f);
+        if (wantShadows != _shadowsOn)
+        {
+            _shadowsOn = wantShadows;
+            var mode = wantShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
+            for (int i = 0; i < _shadowCasters.Count; i++)
+            {
+                if (GodotObject.IsInstanceValid(_shadowCasters[i]))
+                    _shadowCasters[i].CastShadow = mode;
+            }
+        }
+
+        if (Mathf.Abs(scale - _lastScale) < 0.004f && Mathf.Abs(atlasBlend - _lastAtlas) < 0.004f) return;
         _lastScale = scale;
+        _lastAtlas = atlasBlend;
 
         _treeMat?.SetShaderParameter("prop_scale", scale);
+        _treeMat?.SetShaderParameter("atlas_blend", atlasBlend);
         _cityMat?.SetShaderParameter("prop_scale", Mathf.Clamp(scale * 1.15f, 0.0f, 1.0f));
+        _cityMat?.SetShaderParameter("atlas_blend", atlasBlend);
         _shipMat?.SetShaderParameter("prop_scale", scale);
+        _shipMat?.SetShaderParameter("atlas_blend", atlasBlend);
     }
 
     private void BuildWorldProps()
@@ -418,6 +438,8 @@ public partial class VictoriaMapProps : Node3D
             CastShadow = castShadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
         };
         AddChild(mmi);
+        if (castShadow)
+            _shadowCasters.Add(mmi);
     }
 
     private static ShaderMaterial CreatePropShader(float swayAmp, float bobAmp, float roughness, bool warmGlow, bool softFoliage)
@@ -429,6 +451,7 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform float prop_scale = 1.0;
+uniform float atlas_blend = 0.0;
 uniform float sway_amp = 0.0;
 uniform float bob_amp = 0.0;
 uniform float surf_roughness = 0.85;
@@ -438,16 +461,21 @@ uniform float soft_foliage = 0.0;
 void vertex() {
     vec3 origin = MODEL_MATRIX[3].xyz;
     VERTEX *= prop_scale;
+    // Atlas gecisinde arazi duzlesirken objelerin havada asili kalmasini onler
+    float sy = max(length(MODEL_MATRIX[1].xyz), 0.0001);
+    float flat_y = min(origin.y, 0.10);
+    VERTEX.y += ((flat_y - origin.y) * atlas_blend) / sy;
+    float motion_damp = smoothstep(0.05, 0.35, prop_scale);
     if (soft_foliage > 0.5) {
         NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.62));
     }
-    if (sway_amp > 0.0001) {
+    if (sway_amp > 0.0001 && motion_damp > 0.001) {
         float h = max(VERTEX.y - 0.12 * prop_scale, 0.0);
-        VERTEX.x += sin(TIME * 1.45 + origin.x * 0.45 + origin.z * 0.25) * sway_amp * h;
-        VERTEX.z += cos(TIME * 1.15 + origin.z * 0.45) * sway_amp * 0.8 * h;
+        VERTEX.x += sin(TIME * 1.45 + origin.x * 0.45 + origin.z * 0.25) * sway_amp * h * motion_damp;
+        VERTEX.z += cos(TIME * 1.15 + origin.z * 0.45) * sway_amp * 0.8 * h * motion_damp;
     }
-    if (bob_amp > 0.0001) {
-        VERTEX.y += sin(TIME * 1.85 + origin.x * 0.7 + origin.z * 0.5) * bob_amp * prop_scale;
+    if (bob_amp > 0.0001 && motion_damp > 0.001) {
+        VERTEX.y += sin(TIME * 1.85 + origin.x * 0.7 + origin.z * 0.5) * bob_amp * prop_scale * motion_damp;
     }
 }
 
@@ -463,6 +491,7 @@ void fragment() {
         };
         var mat = new ShaderMaterial { Shader = sh };
         mat.SetShaderParameter("prop_scale", 1.0f);
+        mat.SetShaderParameter("atlas_blend", 0.0f);
         mat.SetShaderParameter("sway_amp", swayAmp);
         mat.SetShaderParameter("bob_amp", bobAmp);
         mat.SetShaderParameter("surf_roughness", roughness);
