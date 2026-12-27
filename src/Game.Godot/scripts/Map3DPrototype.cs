@@ -418,42 +418,51 @@ public partial class Map3DPrototype : Node3D
         BuildAtlasFrame(size);
         BuildCityLabels(cityCapitals);
 
+        // Tek kaynak aydinlatma/ortam (VictoriaMapVisuals ile birebir hizali — ilk kare sicramasi yok)
         _sun = new DirectionalLight3D
         {
-            LightEnergy = 0.90f,
-            LightColor = new Color(1.0f, 0.95f, 0.86f),
+            Name = "VictoriaSun",
+            LightEnergy = 1.48f,
+            LightColor = new Color(1.0f, 0.95f, 0.85f),
             ShadowEnabled = true,
-            ShadowBlur = 2.0f,
-            ShadowOpacity = 0.36f,
-            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
-            DirectionalShadowMaxDistance = 420f
+            ShadowBlur = 1.35f,
+            ShadowOpacity = 0.44f,
+            ShadowBias = 0.015f,
+            ShadowNormalBias = 0.24f,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
+            DirectionalShadowMaxDistance = 240f,
+            DirectionalShadowFadeStart = 0.78f,
+            DirectionalShadowSplit1 = 0.06f,
+            DirectionalShadowSplit2 = 0.18f,
+            DirectionalShadowSplit3 = 0.45f
         };
-        _sun.RotationDegrees = new Vector3(-40, -48, 0);
+        _sun.RotationDegrees = new Vector3(-31f, -136f, 0f);
         AddChild(_sun);
-
-        var fill = new DirectionalLight3D { LightEnergy = 0.16f, LightColor = new Color(0.72f, 0.82f, 0.96f) };
-        fill.RotationDegrees = new Vector3(-55, 132, 0);
-        AddChild(fill);
 
         var env = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Color,
             BackgroundColor = new Color(0.036f, 0.084f, 0.130f),
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.74f, 0.80f, 0.89f),
-            AmbientLightEnergy = 0.34f,
+            AmbientLightColor = new Color(0.74f, 0.82f, 0.92f),
+            AmbientLightEnergy = 0.58f,
             TonemapMode = Godot.Environment.ToneMapper.Aces,
-            TonemapExposure = 0.90f,
+            TonemapExposure = 1.06f,
+            TonemapWhite = 1.25f,
+            GlowEnabled = true,
+            GlowNormalized = true,
+            GlowIntensity = 0.18f,
+            GlowStrength = 0.48f,
+            GlowBloom = 0.025f,
+            GlowHdrThreshold = 1.28f,
+            GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight,
             AdjustmentEnabled = true,
             AdjustmentBrightness = 1.02f,
-            AdjustmentContrast = 1.12f,
-            AdjustmentSaturation = 1.18f,
-            FogEnabled = true,
-            FogLightColor = new Color(0.72f, 0.77f, 0.82f),
-            FogDensity = 0.00014f,
-            FogAerialPerspective = 0.18f,
+            AdjustmentContrast = 1.06f,
+            AdjustmentSaturation = 1.10f,
+            FogEnabled = false,
         };
-        AddChild(new WorldEnvironment { Environment = env });
+        AddChild(new WorldEnvironment { Name = "VictoriaWorldEnvironment", Environment = env });
 
         if (ResourceLoader.Exists("res://shaders/paper_vignette.gdshader"))
         {
@@ -967,7 +976,7 @@ public partial class Map3DPrototype : Node3D
                 Font = font,
                 FontSize = fontSize,
                 PixelSize = pxSize * fitScale,
-                OutlineSize = 0,
+                OutlineSize = isSea ? 0 : 2,
                 Modulate = ink,
                 Position = new Vector3(pos.X * S, yNow, (pos.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yawDeg, 0f),
@@ -1282,14 +1291,22 @@ public partial class Map3DPrototype : Node3D
 
         UpdateSeaLabelColors();
 
-        bool showCaps = Distance < 185f;
-        bool showCities = Distance < 82f;
-        if (_lastShowCaps != showCaps || _lastShowCities != showCities)
+        float capAlpha = (1f - Mathf.SmoothStep(115f, 165f, Distance)) * (1f - _atlasBlend);
+        float cityAlpha = (1f - Mathf.SmoothStep(58f, 92f, Distance)) * (1f - _atlasBlend);
+        bool showCaps = capAlpha > 0.02f;
+        bool showCities = cityAlpha > 0.02f;
+        _lastShowCaps = showCaps;
+        _lastShowCities = showCities;
+        foreach (var (lbl, isCap, _, _) in _cityLabels)
         {
-            _lastShowCaps = showCaps;
-            _lastShowCities = showCities;
-            foreach (var (lbl, isCap, _, _) in _cityLabels)
-                lbl.Visible = isCap ? showCaps : showCities;
+            float a = isCap ? capAlpha : cityAlpha;
+            bool vis = a > 0.02f;
+            lbl.Visible = vis;
+            if (vis)
+            {
+                lbl.Modulate = new Color(0.12f, 0.09f, 0.06f, 0.95f * a);
+                lbl.OutlineModulate = new Color(0.96f, 0.92f, 0.84f, 0.78f * a);
+            }
         }
 
         UpdateStatusBar();

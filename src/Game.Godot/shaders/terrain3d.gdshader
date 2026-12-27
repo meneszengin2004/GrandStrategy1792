@@ -280,7 +280,7 @@ void fragment() {
             land_aa = 1.0;
         }
     } else if (raw_id >= 2 && coast_raw < 0.34) {
-        land_aa = max(land_aa, 0.85);
+        land_aa = max(land_aa, smoothstep(0.28, 0.36, coast_raw));
     } else if (raw_id == 0 && coast_raw > 0.366 - aa_w) {
         int c1 = decode(textureLod(ids_tex, muv + vec2(id_step.x * 1.5, 0.0), 0.0));
         int c2 = decode(textureLod(ids_tex, muv - vec2(id_step.x * 1.5, 0.0), 0.0));
