@@ -577,15 +577,13 @@
       ]
     },
     {
-      "id": "habes_cidde",
-      "name": "Habeş ve Cidde Eyaleti",
+      "id": "cidde",
+      "name": "Cidde Eyaleti",
       "center": "Cidde",
       "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
-      "geography": "Kızıldeniz'in iki yakasındaki kıyı limanları (Hicaz sahili, Sudan ve Eritre kıyıları)",
+      "geography": "Kızıldeniz doğu kıyısındaki Cidde liman ve sahil hattı",
       "sancaksAndCities": [
-        "Cidde",
-        "Sevakin (Sudan kıyısı)",
-        "Massava (Eritre kıyısı)"
+        "Cidde"
       ],
       "status": "direct_eyalet",
       "mappedProvinceIds": [

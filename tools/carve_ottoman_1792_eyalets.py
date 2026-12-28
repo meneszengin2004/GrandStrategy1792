@@ -106,7 +106,7 @@ def main() -> None:
     x0 = int(np.searchsorted(lon, 15.0))
     x1 = int(np.searchsorted(lon, 52.0))
     y0 = int(np.searchsorted(-lat, -49.0))
-    y1 = int(np.searchsorted(-lat, -18.0))
+    y1 = int(np.searchsorted(-lat, -14.0))
     lon_sub = np.broadcast_to(lon[x0:x1][None, :], (y1 - y0, x1 - x0))
     lat_sub = np.broadcast_to(lat[y0:y1][:, None], (y1 - y0, x1 - x0))
     p_sub = pid[y0:y1, x0:x1]
@@ -214,12 +214,25 @@ def main() -> None:
     assign_poly(p_sub, wlon, wlat, 792, [28, 29], poly_sehrizor, "Sehrizor Eyaleti")
     clean_tiny_fragments(p_sub, 792, 28)
 
-    # 793: Habes ve Cidde Eyaleti - smooth coastal curve around Jeddah (NO vertical sliver!)
+    # Expand Hicaz (PID 32) southward along the Arabian Red Sea coast down to Yemen Zeydi Imamate (PID 104)
+    # Strictly takes unclaimed coastal land (PID 1) east of the Red Sea (Asir / Qunfudhah / Jizan)
+    poly_hicaz_south = [
+        (39.80, 20.40), (42.35, 20.10), (43.35, 18.60), (43.75, 17.05),
+        (43.55, 15.85), (41.20, 15.80), (40.30, 17.40), (39.65, 19.30),
+    ]
+    m_hicaz_ext = (p_sub == 1) & point_in_poly(wlon, wlat, poly_hicaz_south)
+    # Guard: strictly east of Red Sea axis so zero African pixels are ever touched
+    red_sea_axis = 38.6 + (22.0 - lat_sub) * 0.62
+    m_hicaz_ext &= (lon_sub > red_sea_axis)
+    print(f"  Expanded Hicaz (PID 32) south to Zeydi border: +{int(m_hicaz_ext.sum()):,} px")
+    p_sub[m_hicaz_ext] = 32
+
+    # 793: Cidde Eyaleti - smooth coastal curve around Jeddah (NO Habes, NO vertical sliver!)
     poly_cidde = [
         (37.60, 23.30), (39.15, 22.90), (39.55, 22.25), (39.68, 21.55),
         (40.12, 20.65), (40.95, 19.65), (37.50, 19.40),
     ]
-    assign_poly(p_sub, wlon, wlat, 793, [32], poly_cidde, "Habes ve Cidde Eyaleti")
+    assign_poly(p_sub, wlon, wlat, 793, [32], poly_cidde, "Cidde Eyaleti")
     clean_tiny_fragments(p_sub, 793, 32)
 
     # 794: Ragusa Cumhuriyeti

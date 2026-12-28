@@ -597,7 +597,7 @@ public partial class Map3DPrototype : Node3D
         SetExtra(790, "Osmanlı İmparatorluğu  •  Trablusşam Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 790));
         SetExtra(791, "Osmanlı İmparatorluğu  •  Sayda Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 791));
         SetExtra(792, "Osmanlı İmparatorluğu  •  Şehrizor Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 792));
-        SetExtra(793, "Osmanlı İmparatorluğu  •  Habeş ve Cidde Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 793));
+        SetExtra(793, "Osmanlı İmparatorluğu  •  Cidde Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 793));
         SetExtra(794, "Ragusa Cumhuriyeti  •  Dubrovnik", GetProvinceColor("Ragusa Cumhuriyeti", "#8e7652", 794));
 
         // Patagonya 1792 devlet/bolge ayrimi
