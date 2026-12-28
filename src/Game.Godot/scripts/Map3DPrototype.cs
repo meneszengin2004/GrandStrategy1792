@@ -1228,18 +1228,20 @@ public partial class Map3DPrototype : Node3D
 
     private void UpdateSeaLabelColors()
     {
-        float seaAlpha = Mathf.Lerp(0.68f, 0.88f, Mathf.SmoothStep(55f, 260f, Distance));
+        float seaAlpha = Mathf.Lerp(0.56f, 0.80f, Mathf.SmoothStep(55f, 260f, Distance));
         var physCol = new Color(0.88f, 0.93f, 0.95f, seaAlpha);
-        var atlasCol = new Color(0.11f, 0.19f, 0.26f, seaAlpha);
+        var atlasCol = new Color(0.15f, 0.22f, 0.27f, seaAlpha * 0.92f);
         var seaCol = physCol.Lerp(atlasCol, _atlasBlend);
         if (Mathf.Abs(seaCol.R - _lastSeaCol.R) < 0.004f && Mathf.Abs(seaCol.A - _lastSeaCol.A) < 0.004f)
             return;
         _lastSeaCol = seaCol;
-        var seaHalo = new Color(0.92f, 0.95f, 0.96f, Mathf.Lerp(0.24f, 0.10f, _atlasBlend) * seaAlpha);
+        var seaHalo = new Color(0.92f, 0.95f, 0.96f, Mathf.Lerp(0.24f, 0.0f, _atlasBlend) * seaAlpha);
+        int seaOutline = _atlasBlend > 0.5f ? 0 : 1;
         foreach (var sl in _seaLabels)
         {
             sl.Modulate = seaCol;
             sl.OutlineModulate = seaHalo;
+            sl.OutlineSize = seaOutline;
         }
     }
 
@@ -1282,6 +1284,7 @@ public partial class Map3DPrototype : Node3D
             float t0 = baseCAlpha;
             float t1 = baseCAlpha * (1f - Mathf.SmoothStep(340f, 480f, Distance) * 0.85f);
             float t2 = baseCAlpha * (1f - Mathf.SmoothStep(195f, 290f, Distance));
+            bool isAtlasInk = _atlasBlend > 0.5f;
             foreach (var (l, _, _, tier) in _countryLabels)
             {
                 float a = tier == 0 ? t0 : (tier == 1 ? t1 : t2);
@@ -1289,8 +1292,13 @@ public partial class Map3DPrototype : Node3D
                 l.Visible = vis;
                 if (vis)
                 {
-                    l.Modulate = new Color(0.055f, 0.040f, 0.028f, 0.95f * a);
-                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.48f * a);
+                    l.OutlineSize = isAtlasInk ? 0 : 2;
+                    l.Modulate = isAtlasInk
+                        ? new Color(0.13f, 0.10f, 0.075f, 0.84f * a)
+                        : new Color(0.055f, 0.040f, 0.028f, 0.95f * a);
+                    l.OutlineModulate = isAtlasInk
+                        ? new Color(0.95f, 0.92f, 0.85f, 0.0f)
+                        : new Color(0.95f, 0.91f, 0.82f, 0.48f * a);
                 }
             }
         }
