@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 
 namespace GrandStrategy1792.Map;
 
@@ -16,6 +17,8 @@ public partial class VictoriaMapProps : Node3D
     private ShaderMaterial? _treeMat;
     private ShaderMaterial? _cityMat;
     private ShaderMaterial? _shipMat;
+    private ShaderMaterial? _portMat;
+    private ShaderMaterial? _riverMat;
     private bool _userEnabled = true;
     private float _lastScale = -1f;
     private float _lastAtlas = -1f;
@@ -47,7 +50,8 @@ public partial class VictoriaMapProps : Node3D
 
         float distFade = 1.0f - Mathf.SmoothStep(165.0f, 255.0f, camDist);
         float scale = distFade * (1.0f - Mathf.SmoothStep(0.15f, 0.72f, atlasBlend));
-        Visible = scale > 0.015f;
+        float riverFade = (1.0f - Mathf.SmoothStep(185.0f, 290.0f, camDist)) * (1.0f - Mathf.SmoothStep(0.10f, 0.65f, atlasBlend));
+        Visible = (scale > 0.015f) || (riverFade > 0.015f);
         if (!Visible) return;
 
         bool wantShadows = (camDist < 175.0f) && (atlasBlend < 0.30f);
@@ -72,8 +76,16 @@ public partial class VictoriaMapProps : Node3D
         _treeMat?.SetShaderParameter("cam_dist", camDist);
         _cityMat?.SetShaderParameter("prop_scale", Mathf.Clamp(scale * 1.15f, 0.0f, 1.0f));
         _cityMat?.SetShaderParameter("atlas_blend", atlasBlend);
+        _portMat?.SetShaderParameter("prop_scale", Mathf.Clamp(scale * 1.12f, 0.0f, 1.0f));
+        _portMat?.SetShaderParameter("atlas_blend", atlasBlend);
         _shipMat?.SetShaderParameter("prop_scale", scale);
         _shipMat?.SetShaderParameter("atlas_blend", atlasBlend);
+        if (_riverMat != null)
+        {
+            float riverAlpha = (1.0f - Mathf.SmoothStep(185.0f, 290.0f, camDist)) * (1.0f - Mathf.SmoothStep(0.10f, 0.65f, atlasBlend));
+            _riverMat.SetShaderParameter("river_alpha", riverAlpha);
+            _riverMat.SetShaderParameter("atlas_blend", atlasBlend);
+        }
     }
 
     private void BuildWorldProps()
@@ -106,11 +118,14 @@ public partial class VictoriaMapProps : Node3D
         _treeMat = CreatePropShader(swayAmp: 0.030f, bobAmp: 0.0f, roughness: 0.92f, warmGlow: false, softFoliage: true);
         _cityMat = CreatePropShader(swayAmp: 0.0f, bobAmp: 0.0f, roughness: 0.80f, warmGlow: true, softFoliage: false);
         _shipMat = CreatePropShader(swayAmp: 0.016f, bobAmp: 0.022f, roughness: 0.68f, warmGlow: false, softFoliage: false);
+        _portMat = CreatePropShader(swayAmp: 0.0f, bobAmp: 0.0f, roughness: 0.84f, warmGlow: true, softFoliage: false);
+        _riverMat = CreateRiverShader();
 
         ArrayMesh pineMesh = BuildPineMesh();
         ArrayMesh oakMesh = BuildBroadleafMesh();
         ArrayMesh cityMesh = BuildCityClusterMesh();
         ArrayMesh capitalMesh = BuildCapitalClusterMesh();
+        ArrayMesh portMesh = BuildPortClusterMesh();
         ArrayMesh shipMesh = BuildSailboatMesh();
 
         const int RegX = 4, RegZ = 3, RegCount = RegX * RegZ;
@@ -133,7 +148,7 @@ public partial class VictoriaMapProps : Node3D
 
         // 1) Dogal orman korulari (tek tek daginik noktalar yerine birbirine sokulmus yesil kumeler)
         var rng = new Random(1792);
-        const int GridX = 528, GridZ = 350;
+        const int GridX = 560, GridZ = 372;
         float stepX = mapSize.X / GridX;
         float stepZ = mapSize.Y / GridZ;
 
@@ -492,7 +507,74 @@ public partial class VictoriaMapProps : Node3D
             }
         }
 
-        GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {capXforms.Count} baskent, {cityXforms.Count} 3D sehir, {shipXforms.Count} 3D gemi.");
+        // 4) Faz 3: Tarihi kiyi liman kumeleri (iskele + depo + dalgakiran, deniz egimine gore yonlu)
+        var portXforms = new List<Transform3D>(24);
+        var portColors = new List<Color>(24);
+        var majorPorts = new (string Name, float Wx, float Wy)[]
+        {
+            ("İstanbul",       4643.8f, 1748.0f),
+            ("İzmir",          4602.0f, 1848.0f),
+            ("İskenderiye",    4666.0f, 2096.0f),
+            ("Venedik",        4276.0f, 1570.0f),
+            ("Napoli",         4318.0f, 1762.0f),
+            ("Ceneviz",        4198.0f, 1612.0f),
+            ("Marsilya",       4118.0f, 1648.0f),
+            ("Cádiz",          3862.0f, 1862.0f),
+            ("Lizbon",         3806.4f, 1827.8f),
+            ("Bordeaux",       3988.0f, 1574.0f),
+            ("Londra",         3997.3f, 1345.1f),
+            ("Amsterdam",      4108.9f, 1309.9f),
+            ("Kopenhag",       4260.6f, 1179.7f),
+            ("Stockholm",      4363.0f,  988.7f),
+            ("St. Petersburg", 4674.0f,  982.2f),
+            ("Kalküta",        5965.0f, 2328.0f),
+        };
+        for (int i = 0; i < majorPorts.Length; i++)
+        {
+            float px = majorPorts[i].Wx * WorldScale;
+            float pz = (majorPorts[i].Wy + WorldTop) * WorldScale;
+
+            // En yakin su kenarini ve denize bakan yonu (gradient) bul
+            float bestSeaC = 1.0f;
+            Vector2 bestSeaPos = new(px, pz);
+            Vector2 seaDir = Vector2.Right;
+            const float SearchR = 2.6f;
+            for (int a = 0; a < 16; a++)
+            {
+                float ang = a * Mathf.Tau / 16f;
+                var dir2 = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                for (float d = 0.6f; d <= SearchR; d += 0.65f)
+                {
+                    float tu = Mathf.Clamp((px + dir2.X * d) / mapSize.X, 0.005f, 0.995f);
+                    float tv = Mathf.Clamp((pz + dir2.Y * d) / mapSize.Y, 0.005f, 0.995f);
+                    float tc = SampleBilinearR(coastImg, tu, tv);
+                    if (tc < 0.36f && tc < bestSeaC)
+                    {
+                        bestSeaC = tc;
+                        bestSeaPos = new Vector2(px + dir2.X * Mathf.Max(d - 0.35f, 0.3f), pz + dir2.Y * Mathf.Max(d - 0.35f, 0.3f));
+                        seaDir = dir2;
+                        break;
+                    }
+                }
+            }
+            if (bestSeaC > 0.36f) continue;
+
+            float rotY = Mathf.Atan2(seaDir.X, seaDir.Y);
+            float sc = 0.30f;
+            var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f)).Scaled(new Vector3(sc, sc, sc));
+            portXforms.Add(new Transform3D(basis, new Vector3(bestSeaPos.X, 0.11f, bestSeaPos.Y)));
+            portColors.Add(new Color(0.96f, 0.93f, 0.87f));
+        }
+        if (portXforms.Count > 0)
+        {
+            var worldAabb = new Aabb(new Vector3(0f, -2f, 0f), new Vector3(mapSize.X, heightScale + 12f, mapSize.Y));
+            SpawnMultiMesh("Ports_Global", portMesh, _portMat, portXforms, portColors, worldAabb, castShadow: true);
+        }
+
+        // 5) Faz 3: rivers_1792.json -> tek batch 3D nehir serit mesh'i
+        int riverCount = BuildRivers3DMesh(coastImg, terrImg, mapSize, heightScale);
+
+        GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {capXforms.Count} baskent, {cityXforms.Count} 3D sehir, {portXforms.Count} liman, {riverCount} 3D nehir, {shipXforms.Count} 3D gemi.");
         if (ownsTerr) terrImg.Dispose();
         if (ownsCoast) coastImg.Dispose();
         idsImg?.Dispose();
@@ -719,6 +801,9 @@ void fragment() {
         var goldDome = new Color(0.90f, 0.76f, 0.42f);
         var lantern = new Color(0.98f, 0.78f, 0.35f);
 
+        // Zemine tam oturan tas meydan/kaide (egimli tepelerde havada kalmayi onler)
+        AddPrism(st, new Vector3(0, -0.45f, 0), 1.72f, 1.56f, 0.50f, 10, new Color(0.56f, 0.52f, 0.45f), new Color(0.76f, 0.71f, 0.61f));
+
         // Anitsal merkez saray/katedral + altin kubbe + ikiz kule/minare
         AddBox(st, new Vector3(0, -0.35f, 0), new Vector3(0.82f, 1.18f, 0.82f), wallCol);
         AddCone(st, new Vector3(0, 0.83f, 0), 0.56f, 0.62f, 8, slateCol, goldDome);
@@ -792,6 +877,166 @@ void fragment() {
         Vector3 jMid = new(0.00f, 0.28f, 0.28f);
         AddTri(st, jTop, jBow, jMid, sail);
         AddTri(st, jTop, jMid, jBow, sailShade);
+
+        st.GenerateNormals();
+        return st.Commit();
+    }
+
+    private int BuildRivers3DMesh(Image coastImg, Image terrImg, Vector2 mapSize, float heightScale)
+    {
+        const string riverPath = "res://assets/map/rivers_1792.json";
+        if (!Godot.FileAccess.FileExists(riverPath) || _riverMat == null) return 0;
+
+        string jsonText = Godot.FileAccess.GetFileAsString(riverPath);
+        if (string.IsNullOrEmpty(jsonText)) return 0;
+
+        using var doc = JsonDocument.Parse(jsonText);
+        if (!doc.RootElement.TryGetProperty("rivers", out var riversArr)) return 0;
+
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+
+        const float WorldScale = 0.1f;
+        const float WorldTop = 280.0f;
+        int built = 0;
+
+        foreach (var rEl in riversArr.EnumerateArray())
+        {
+            if (!rEl.TryGetProperty("pts", out var ptsArr)) continue;
+            int tier = rEl.TryGetProperty("tier", out var tEl) ? tEl.GetInt32() : 2;
+            var pts = new List<Vector2>(ptsArr.GetArrayLength());
+            foreach (var pEl in ptsArr.EnumerateArray())
+            {
+                if (pEl.GetArrayLength() < 2) continue;
+                float wx = pEl[0].GetSingle() * WorldScale;
+                float wz = (pEl[1].GetSingle() + WorldTop) * WorldScale;
+                pts.Add(new Vector2(wx, wz));
+            }
+            if (pts.Count < 2) continue;
+
+            float baseHalfW = tier == 1 ? 0.34f : 0.21f;
+            float distAcc = 0f;
+            var leftPts = new Vector3[pts.Count];
+            var rightPts = new Vector3[pts.Count];
+            var vCoord = new float[pts.Count];
+
+            for (int i = 0; i < pts.Count; i++)
+            {
+                Vector2 p = pts[i];
+                if (i > 0) distAcc += pts[i - 1].DistanceTo(p);
+                vCoord[i] = distAcc * 0.28f;
+
+                Vector2 tan;
+                if (i == 0) tan = (pts[1] - p).Normalized();
+                else if (i == pts.Count - 1) tan = (p - pts[i - 1]).Normalized();
+                else tan = (pts[i + 1] - pts[i - 1]).Normalized();
+                if (tan.LengthSquared() < 0.0001f) tan = Vector2.Right;
+                Vector2 nrm = new(-tan.Y, tan.X);
+
+                float tProg = i / (float)(pts.Count - 1);
+                float hw = baseHalfW * Mathf.Lerp(0.55f, 1.25f, tProg);
+
+                float u = Mathf.Clamp(p.X / mapSize.X, 0f, 0.9999f);
+                float v = Mathf.Clamp(p.Y / mapSize.Y, 0f, 0.9999f);
+                float cRaw = SampleBilinearR(coastImg, u, v);
+                float eRaw = SampleBilinearR(terrImg, u, v);
+                float y = SampleLandY(Mathf.Max(cRaw, 0.38f), eRaw, heightScale) + 0.055f;
+
+                leftPts[i] = new Vector3(p.X - nrm.X * hw, y, p.Y - nrm.Y * hw);
+                rightPts[i] = new Vector3(p.X + nrm.X * hw, y, p.Y + nrm.Y * hw);
+            }
+
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector3 l0 = leftPts[i], r0 = rightPts[i];
+                Vector3 l1 = leftPts[i + 1], r1 = rightPts[i + 1];
+                float v0 = vCoord[i], v1 = vCoord[i + 1];
+
+                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(0f, v0)); st.AddVertex(l0);
+                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(1f, v0)); st.AddVertex(r0);
+                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(1f, v1)); st.AddVertex(r1);
+
+                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(0f, v0)); st.AddVertex(l0);
+                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(1f, v1)); st.AddVertex(r1);
+                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(0f, v1)); st.AddVertex(l1);
+            }
+            built++;
+        }
+
+        if (built == 0) return 0;
+        ArrayMesh mesh = st.Commit();
+        var mi = new MeshInstance3D
+        {
+            Name = "Rivers3D",
+            Mesh = mesh,
+            MaterialOverride = _riverMat,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(new Vector3(0f, -1f, 0f), new Vector3(mapSize.X, heightScale + 6f, mapSize.Y))
+        };
+        AddChild(mi);
+        return built;
+    }
+
+    private static ShaderMaterial CreateRiverShader()
+    {
+        var sh = new Shader
+        {
+            Code = @"
+shader_type spatial;
+render_mode cull_disabled;
+
+uniform float river_alpha = 1.0;
+uniform float atlas_blend = 0.0;
+
+void fragment() {
+    float bank = 1.0 - abs(UV.x * 2.0 - 1.0);
+    float edge_fade = smoothstep(0.0, 0.32, bank);
+    float flow = sin(UV.y * 9.0 - TIME * 2.2) * 0.5 + 0.5;
+    float shimmer = pow(flow, 4.0) * 0.16 * bank;
+
+    vec3 deep_riv = pow(vec3(0.11, 0.28, 0.38), vec3(2.2));
+    vec3 mid_riv  = pow(vec3(0.18, 0.44, 0.54), vec3(2.2));
+    vec3 col = mix(deep_riv, mid_riv, bank * 0.72) + vec3(shimmer * 0.45, shimmer * 0.65, shimmer * 0.75);
+
+    ALBEDO = col;
+    ROUGHNESS = 0.22;
+    SPECULAR = 0.52;
+    ALPHA = edge_fade * river_alpha * 0.90;
+}
+"
+        };
+        var mat = new ShaderMaterial { Shader = sh };
+        mat.SetShaderParameter("river_alpha", 1.0f);
+        mat.SetShaderParameter("atlas_blend", 0.0f);
+        return mat;
+    }
+
+    private static ArrayMesh BuildPortClusterMesh()
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+
+        var stoneCol = new Color(0.64f, 0.60f, 0.53f);
+        var woodDark = new Color(0.42f, 0.29f, 0.19f);
+        var wallCol  = new Color(0.89f, 0.84f, 0.74f);
+        var roofCol  = new Color(0.62f, 0.28f, 0.19f);
+        var lantern  = new Color(0.98f, 0.78f, 0.35f);
+
+        // Tas rihtim ve dalgakiran (+Z yonu denize bakar)
+        AddBox(st, new Vector3(0.0f, -0.35f, -0.25f), new Vector3(1.65f, 0.52f, 0.65f), stoneCol);
+        AddBox(st, new Vector3(0.0f, -0.32f,  0.55f), new Vector3(0.32f, 0.46f, 1.15f), woodDark);
+        AddBox(st, new Vector3(0.62f, -0.32f, 0.42f), new Vector3(0.24f, 0.46f, 0.86f), woodDark);
+        AddBox(st, new Vector3(-0.72f, -0.35f, 0.30f), new Vector3(0.22f, 0.54f, 1.05f), stoneCol * 0.94f);
+
+        // Rihtim depolari ve fener kulesi
+        AddBox(st, new Vector3(-0.34f, 0.17f, -0.32f), new Vector3(0.56f, 0.42f, 0.40f), wallCol);
+        AddCone(st, new Vector3(-0.34f, 0.59f, -0.32f), 0.44f, 0.22f, 4, roofCol, roofCol * 0.90f);
+        AddBox(st, new Vector3(0.38f, 0.17f, -0.28f), new Vector3(0.46f, 0.38f, 0.38f), wallCol * 0.95f);
+        AddCone(st, new Vector3(0.38f, 0.55f, -0.28f), 0.36f, 0.20f, 4, roofCol, roofCol * 0.90f);
+
+        // Kucuk deniz feneri
+        AddPrism(st, new Vector3(-0.72f, 0.19f, 0.68f), 0.14f, 0.10f, 0.62f, 6, wallCol, wallCol * 0.94f);
+        AddBox(st, new Vector3(-0.72f, 0.81f, 0.68f), new Vector3(0.14f, 0.14f, 0.14f), lantern);
 
         st.GenerateNormals();
         return st.Commit();
