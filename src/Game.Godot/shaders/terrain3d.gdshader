@@ -744,15 +744,16 @@ void fragment() {
     float cloud_sh = smoothstep(0.58, 0.90, cld_a * 0.65 + cld_b * 0.35);
     col *= 1.0 - cloud_sh * mix(0.08, 0.008, paper_mix);
 
-    // Atlas'ta kalin siyah marker yerine ince sepya-komur bakir baski cizgisi
-    float bdr_aa = mix(bdr.a, smoothstep(0.32, 0.72, bdr.a), paper_mix);
-    float is_outer_nat = 1.0 - smoothstep(1.0, 2.8, nat_sdf * NATION_RANGE_PX);
-    float is_coast = 1.0 - smoothstep(0.7, 2.2, rim_sample.b * COAST_RANGE_PX);
-    float atlas_bdr_w = max(mix(0.26, 0.58, is_outer_nat), is_coast * 0.36);
-    float bdr_mode_str = (map_mode == 1) ? 0.28 : (map_mode == 4 ? 0.34 : mix(mix(0.84, 0.66, close_detail), atlas_bdr_w, paper_mix));
-    float coast_ink_keep = mix(1.0, smoothstep(0.8, 2.4, rim_sample.b * COAST_RANGE_PX), close_detail * (1.0 - paper_mix));
-    vec3 sepia_ink = srgb(vec3(0.26, 0.21, 0.17));
-    vec3 bdr_col = mix(bdr.rgb, sepia_ink, paper_mix * 0.88);
+    // Faz 15: Victoria 3 tarzı jilet gibi ince çok katmanlı sınırlar (ülke + kesintisiz eyalet + ince kıyı)
+    // Yeni 8K doku zaten anti-aliased & 0 deniz taşmalı olduğu için smoothstep(0.32, 0.72) ile eyalet çizgisi ezilmez.
+    float bdr_aa = mix(bdr.a, clamp(bdr.a * 1.08, 0.0, 1.0), paper_mix);
+    float is_outer_nat = 1.0 - smoothstep(0.8, 2.4, nat_sdf * NATION_RANGE_PX);
+    float is_coast = 1.0 - smoothstep(0.5, 1.9, rim_sample.b * COAST_RANGE_PX);
+    float atlas_bdr_w = max(mix(0.60, 0.86, is_outer_nat), is_coast * 0.46);
+    float bdr_mode_str = (map_mode == 1) ? 0.32 : (map_mode == 4 ? 0.38 : mix(mix(0.84, 0.72, close_detail), atlas_bdr_w, paper_mix));
+    float coast_ink_keep = mix(1.0, smoothstep(0.6, 2.0, rim_sample.b * COAST_RANGE_PX), close_detail * (1.0 - paper_mix));
+    vec3 sepia_ink = srgb(vec3(0.24, 0.19, 0.15));
+    vec3 bdr_col = mix(bdr.rgb, sepia_ink, paper_mix * 0.78);
     col = mix(col, bdr_col, bdr_aa * bdr_mode_str * coast_ink_keep);
 
     if (paper_mix < 0.98) {
