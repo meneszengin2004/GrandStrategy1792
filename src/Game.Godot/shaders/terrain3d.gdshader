@@ -372,11 +372,11 @@ void fragment() {
         float coast_halo = exp(-sea_px / 7.5);
         paper_sea = mix(paper_sea, srgb(vec3(0.62, 0.72, 0.73)) * sea_tone, coast_halo * 0.24);
         float line_aa = max(fw_px, 0.34);
-        float l1 = 1.0 - smoothstep(0.24, 0.24 + line_aa, abs(sea_px - 3.0));
-        float l2 = 1.0 - smoothstep(0.24, 0.24 + line_aa, abs(sea_px - 7.0));
-        float l3 = 1.0 - smoothstep(0.24, 0.24 + line_aa, abs(sea_px - 12.8));
-        float line_fade = 1.0 - smoothstep(1.2, 3.0, fw_px);
-        paper_sea = mix(paper_sea, srgb(vec3(0.22, 0.34, 0.40)), (l1 * 0.34 + l2 * 0.20 + l3 * 0.10) * line_fade);
+        float l1 = 1.0 - smoothstep(0.18, 0.18 + line_aa * 0.85, abs(sea_px - 2.2));
+        float l2 = 1.0 - smoothstep(0.18, 0.18 + line_aa * 0.85, abs(sea_px - 5.2));
+        float l3 = 1.0 - smoothstep(0.18, 0.18 + line_aa * 0.85, abs(sea_px - 9.4));
+        float line_fade = 1.0 - smoothstep(1.1, 2.8, fw_px);
+        paper_sea = mix(paper_sea, srgb(vec3(0.22, 0.34, 0.40)), (l1 * 0.18 + l2 * 0.10 + l3 * 0.05) * line_fade);
 
         vec3 ocean = paper_sea;
         vec3 wn = vec3(0.0, 1.0, 0.0);
@@ -640,9 +640,9 @@ void fragment() {
                 float h_aa = 1.0 - smoothstep(0.00038, 0.00110, max_fuv);
                 float h_freq = sin(muv.x * 5200.0 - muv.y * 3600.0 + vnoise(muv * vec2(1100.0, 720.0)) * 2.1);
                 float hach = smoothstep(0.30, 0.86, h_freq) * smoothstep(0.045, 0.16, rel_slope) * mtn_mask * h_aa;
-                paper_col = mix(paper_col, paper_col * vec3(0.70, 0.64, 0.56), shade_neg * 0.38);
-                paper_col = mix(paper_col, srgb(vec3(0.98, 0.95, 0.88)), shade_pos * 0.14);
-                paper_col = mix(paper_col, paper_col * vec3(0.62, 0.56, 0.48), hach * 0.045);
+                paper_col = mix(paper_col, paper_col * vec3(0.68, 0.62, 0.54), shade_neg * 0.50);
+                paper_col = mix(paper_col, srgb(vec3(0.98, 0.95, 0.88)), shade_pos * 0.16);
+                paper_col = mix(paper_col, paper_col * vec3(0.58, 0.52, 0.44), hach * 0.095);
             }
 
             if (map_mode == 1) {
@@ -716,9 +716,9 @@ void fragment() {
         float riv_sharp = mix(smoothstep(0.28, 0.78, riv.a), riv_edge, close_detail * (1.0 - paper_mix));
         float riv_bank = smoothstep(0.10, 0.38, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
         col = mix(col, col * vec3(0.70, 0.78, 0.62), riv_bank * 0.45);
-        vec3 atlas_riv_col = mix(srgb(vec3(0.42, 0.56, 0.60)), riv.rgb * 0.78, 0.18);
+        vec3 atlas_riv_col = mix(srgb(vec3(0.28, 0.44, 0.50)), riv.rgb * 0.78, 0.25);
         vec3 riv_col = mix(srgb(vec3(0.18, 0.45, 0.55)), atlas_riv_col, paper_mix);
-        float riv_2d_keep = mix(0.68, 0.25, close_detail * (1.0 - paper_mix));
+        float riv_2d_keep = mix(0.78, 0.25, close_detail * (1.0 - paper_mix));
         col = mix(col, riv_col, riv_sharp * 0.88 * riv_2d_keep);
         out_rough = mix(out_rough, 0.40, riv_sharp * (1.0 - paper_mix));
         out_spec = mix(out_spec, 0.35, riv_sharp * (1.0 - paper_mix));
@@ -730,7 +730,7 @@ void fragment() {
     col *= 1.0 - cloud_sh * mix(0.08, 0.018, paper_mix);
 
     // Single-source 8K engraved border overlay (no double border!)
-    float bdr_mode_str = (map_mode == 1) ? 0.28 : (map_mode == 4 ? 0.34 : mix(mix(0.84, 0.66, close_detail), 0.92, paper_mix));
+    float bdr_mode_str = (map_mode == 1) ? 0.28 : (map_mode == 4 ? 0.34 : mix(mix(0.84, 0.66, close_detail), 0.98, paper_mix));
     float coast_ink_keep = mix(1.0, smoothstep(0.8, 2.4, rim_sample.b * COAST_RANGE_PX), close_detail * (1.0 - paper_mix));
     vec3 bdr_col = mix(bdr.rgb, mix(bdr.rgb, srgb(vec3(0.20, 0.16, 0.13)), 0.40), paper_mix);
     col = mix(col, bdr_col, bdr.a * bdr_mode_str * coast_ink_keep);

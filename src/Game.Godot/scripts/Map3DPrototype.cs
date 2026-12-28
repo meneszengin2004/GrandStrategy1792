@@ -1273,7 +1273,7 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float baseCAlpha = Mathf.SmoothStep(74f, 128f, Distance);
+        float baseCAlpha = _atlasBlend > 0.5f ? Mathf.SmoothStep(24f, 52f, Distance) : Mathf.SmoothStep(74f, 128f, Distance);
         if (Mathf.Abs(baseCAlpha - _lastCountryAlpha) >= 0.005f || Mathf.Abs(Distance - _lastLabelDist) >= 1.5f)
         {
             _lastCountryAlpha = baseCAlpha;
