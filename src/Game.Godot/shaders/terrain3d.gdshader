@@ -479,7 +479,7 @@ void fragment() {
             vec4 d_rock = vec4(0.46, 0.44, 0.41, 0.5);
             vec3 n_rock = vec3(0.0, 0.0, 1.0);
 
-            float pbr_vis = has_detail_tex * (1.0 - paper_mix) * (0.28 + 0.44 * close_detail);
+            float pbr_vis = has_detail_tex * (1.0 - paper_mix) * (0.36 + 0.62 * close_detail);
             if (pbr_vis > 0.01) {
                 sample_detail(detail_grass_tex, detail_grass_norm, wp, dwp_x, dwp_y, 0.115, det_blend_w, ultra_close, d_grass, n_grass);
                 sample_detail(detail_forest_tex, detail_forest_norm, wp, dwp_x, dwp_y, 0.140, det_blend_w, ultra_close, d_forest, n_forest);
@@ -498,9 +498,9 @@ void fragment() {
 
             // Faz 2: Tarla parselleri (duz, verimli iliman/Akdeniz ovalarinda yakin zoom)
             float farm_vis = close_detail * (1.0 - paper_mix)
-                * (1.0 - smoothstep(0.14, 0.26, elev))
-                * (1.0 - smoothstep(0.032, 0.070, rel_slope))
-                * (1.0 - smoothstep(0.22, 0.42, terr.g))
+                * (1.0 - smoothstep(0.18, 0.34, elev))
+                * (1.0 - smoothstep(0.038, 0.082, rel_slope))
+                * (1.0 - smoothstep(0.36, 0.68, terr.g))
                 * (1.0 - smoothstep(0.26, 0.46, terr.b))
                 * smoothstep(0.385, 0.415, coast_raw)
                 * smoothstep(18.0, 26.0, abs_lat) * (1.0 - smoothstep(54.0, 62.0, abs_lat));
@@ -513,7 +513,7 @@ void fragment() {
                 grass_base = mix(grass_base, grass_base * vec3(0.72, 0.76, 0.62), hedge * f_amt * 0.42);
             }
 
-            vec3 grass_col = detail_modulate(grass_base, d_grass.rgb, pbr_vis * 0.80, 0.269);
+            vec3 grass_col = detail_modulate(grass_base, d_grass.rgb, clamp(pbr_vis * 0.95, 0.0, 1.0), 0.180);
             float cur_h = mix(0.48, d_grass.a, pbr_vis);
             vec3 cur_n = n_grass;
             bio = grass_col;
@@ -522,20 +522,20 @@ void fragment() {
             float fw = height_weight(cur_h, d_forest.a, f_mask, 0.10);
             vec3 forest_base = srgb(mix(vec3(0.19, 0.30, 0.15), vec3(0.27, 0.37, 0.19), field_var));
             forest_base = mix(forest_base, srgb(vec3(0.18, 0.27, 0.20)), smoothstep(48.0, 65.0, abs_lat));
-            bio = mix(bio, detail_modulate(forest_base, d_forest.rgb, pbr_vis * 0.60, 0.111), fw);
+            bio = mix(bio, detail_modulate(forest_base, d_forest.rgb, clamp(pbr_vis * 0.88, 0.0, 1.0), 0.068), fw);
             cur_h = mix(cur_h, d_forest.a, fw);
             cur_n = normalize(mix(cur_n, n_forest, fw));
 
             float s_mask = smoothstep(0.40, 0.88, terr.g);
             float sw = height_weight(cur_h, d_sand.a, s_mask, 0.10);
             vec3 sand_base = srgb(mix(vec3(0.69, 0.57, 0.37), vec3(0.80, 0.68, 0.46), smoothstep(0.55, 0.95, terr.g)));
-            bio = mix(bio, detail_modulate(sand_base, d_sand.rgb, pbr_vis * 0.82, 0.422), sw);
+            bio = mix(bio, detail_modulate(sand_base, d_sand.rgb, clamp(pbr_vis * 0.95, 0.0, 1.0), 0.320), sw);
             cur_h = mix(cur_h, d_sand.a, sw);
             cur_n = normalize(mix(cur_n, n_sand, sw));
 
             float shore_band = 1.0 - smoothstep(0.366, 0.435, coast_raw);
             float flat_shore = shore_band * (1.0 - smoothstep(0.03, 0.12, elev)) * (1.0 - smoothstep(0.05, 0.16, rel_slope));
-            bio = mix(bio, detail_modulate(srgb(vec3(0.72, 0.65, 0.49)), d_sand.rgb, pbr_vis * 0.60, 0.422), flat_shore * 0.55);
+            bio = mix(bio, detail_modulate(srgb(vec3(0.72, 0.65, 0.49)), d_sand.rgb, clamp(pbr_vis * 0.78, 0.0, 1.0), 0.320), flat_shore * 0.55);
             cur_n = normalize(mix(cur_n, n_sand, flat_shore * 0.42));
 
             // Faz 2: Keskin dag sirtlari — yuksek ve egimli arazide sirt maskesi & yamaç kontrastı
@@ -546,9 +546,10 @@ void fragment() {
 
             float cliff_shore = shore_band * smoothstep(0.08, 0.22, rel_slope) * 0.75;
             float r_mask = clamp(smoothstep(0.30, 0.62, elev) * 0.74 + smoothstep(0.085, 0.21, rel_slope) * 0.94 + ridge_crest * 0.38 + cliff_shore, 0.0, 1.0);
-            float rw = height_weight(cur_h, d_rock.a, r_mask, 0.055);
-            vec3 rock_base = srgb(mix(vec3(0.41, 0.37, 0.33), vec3(0.61, 0.57, 0.52), smoothstep(0.26, 0.70, elev) * 0.75 + ridge_crest * 0.25));
-            bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, pbr_vis * 0.90, 0.208), rw);
+            float r_break = mix(0.82, 1.15, fbm3(wp * 0.16 + vec2(5.3, 1.9)));
+            float rw = smoothstep(0.18, 0.78, r_mask * r_break) * mix(0.75, 1.0, height_weight(cur_h, d_rock.a, r_mask, 0.22));
+            vec3 rock_base = srgb(mix(vec3(0.45, 0.42, 0.39), vec3(0.64, 0.61, 0.57), smoothstep(0.24, 0.68, elev) * 0.72 + ridge_crest * 0.28));
+            bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, clamp(pbr_vis * 1.00, 0.0, 1.0), 0.138), rw);
             // Sirt zirvelerinde hafif aydinlanma, vadi/yarik diplerinde golge kontrastı
             bio *= 1.0 + ridge_crest * 0.10 - ridge_trough * 0.14;
             cur_h = mix(cur_h, clamp(d_rock.a + (ridge_crest - ridge_trough) * 0.14, 0.0, 1.0), rw);
@@ -576,7 +577,7 @@ void fragment() {
         float valley_ao = clamp(1.0 - rel_slope * 0.28 * (1.0 - smoothstep(0.40, 0.85, elev)), 0.78, 1.0) * det_ao;
         bio *= valley_ao;
 
-        float rnm_str = has_detail_tex * mix(0.20, 0.48, close_detail) * (1.0 - paper_mix);
+        float rnm_str = has_detail_tex * mix(0.28, 0.72, close_detail) * (1.0 - paper_mix);
         vec3 n = (rnm_str > 0.01) ? rnm_blend_yup(n_macro, det_nrm, rnm_str) : n_macro;
 
         if (id <= 1) {

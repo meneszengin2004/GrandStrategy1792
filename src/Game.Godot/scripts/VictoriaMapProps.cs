@@ -725,9 +725,9 @@ void fragment() {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         AddPrism(st, new Vector3(0, -0.14f, 0), 0.11f, 0.07f, 0.48f, 6, new Color(0.28f, 0.20f, 0.13f), new Color(0.24f, 0.17f, 0.11f));
-        AddCone(st, new Vector3(0, 0.24f, 0), 0.56f, 0.78f, 7, new Color(0.16f, 0.31f, 0.15f), new Color(0.25f, 0.43f, 0.20f));
-        AddCone(st, new Vector3(0, 0.66f, 0), 0.42f, 0.72f, 7, new Color(0.19f, 0.36f, 0.17f), new Color(0.30f, 0.49f, 0.23f));
-        AddCone(st, new Vector3(0, 1.04f, 0), 0.27f, 0.58f, 6, new Color(0.23f, 0.41f, 0.19f), new Color(0.35f, 0.55f, 0.26f));
+        AddCone(st, new Vector3(0, 0.24f, 0), 0.56f, 0.78f, 7, new Color(0.16f, 0.25f, 0.15f), new Color(0.23f, 0.33f, 0.20f));
+        AddCone(st, new Vector3(0, 0.66f, 0), 0.42f, 0.72f, 7, new Color(0.18f, 0.28f, 0.17f), new Color(0.26f, 0.37f, 0.22f));
+        AddCone(st, new Vector3(0, 1.04f, 0), 0.27f, 0.58f, 6, new Color(0.21f, 0.31f, 0.19f), new Color(0.30f, 0.41f, 0.25f));
         st.GenerateNormals();
         return st.Commit();
     }
@@ -737,10 +737,10 @@ void fragment() {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         AddPrism(st, new Vector3(0, -0.14f, 0), 0.12f, 0.08f, 0.66f, 6, new Color(0.30f, 0.22f, 0.14f), new Color(0.26f, 0.19f, 0.12f));
-        AddOctaCluster(st, new Vector3(0.00f, 0.86f, 0.00f), 0.58f, 0.44f, new Color(0.21f, 0.38f, 0.15f), new Color(0.36f, 0.55f, 0.22f));
-        AddOctaCluster(st, new Vector3(0.28f, 0.74f, 0.18f), 0.40f, 0.32f, new Color(0.19f, 0.36f, 0.14f), new Color(0.34f, 0.52f, 0.20f));
-        AddOctaCluster(st, new Vector3(-0.25f, 0.76f, -0.19f), 0.42f, 0.32f, new Color(0.18f, 0.35f, 0.15f), new Color(0.32f, 0.50f, 0.21f));
-        AddOctaCluster(st, new Vector3(-0.10f, 0.72f, 0.26f), 0.34f, 0.26f, new Color(0.20f, 0.37f, 0.15f), new Color(0.35f, 0.53f, 0.21f));
+        AddOctaCluster(st, new Vector3(0.00f, 0.86f, 0.00f), 0.58f, 0.44f, new Color(0.22f, 0.30f, 0.17f), new Color(0.33f, 0.41f, 0.24f));
+        AddOctaCluster(st, new Vector3(0.28f, 0.74f, 0.18f), 0.40f, 0.32f, new Color(0.20f, 0.28f, 0.16f), new Color(0.31f, 0.39f, 0.22f));
+        AddOctaCluster(st, new Vector3(-0.25f, 0.76f, -0.19f), 0.42f, 0.32f, new Color(0.19f, 0.28f, 0.16f), new Color(0.30f, 0.38f, 0.22f));
+        AddOctaCluster(st, new Vector3(-0.10f, 0.72f, 0.26f), 0.34f, 0.26f, new Color(0.21f, 0.29f, 0.17f), new Color(0.32f, 0.40f, 0.23f));
         st.GenerateNormals();
         return st.Commit();
     }
@@ -940,7 +940,7 @@ void fragment() {
                 float v = Mathf.Clamp(p.Y / mapSize.Y, 0f, 0.9999f);
                 float cRaw = SampleBilinearR(coastImg, u, v);
                 float eRaw = SampleBilinearR(terrImg, u, v);
-                float y = SampleLandY(Mathf.Max(cRaw, 0.38f), eRaw, heightScale) + 0.055f;
+                float y = SampleLandY(Mathf.Max(cRaw, 0.38f), eRaw, heightScale) + 0.025f;
 
                 leftPts[i] = new Vector3(p.X - nrm.X * hw, y, p.Y - nrm.Y * hw);
                 rightPts[i] = new Vector3(p.X + nrm.X * hw, y, p.Y + nrm.Y * hw);
@@ -990,18 +990,18 @@ uniform float atlas_blend = 0.0;
 
 void fragment() {
     float bank = 1.0 - abs(UV.x * 2.0 - 1.0);
-    float edge_fade = smoothstep(0.0, 0.32, bank);
+    float edge_fade = smoothstep(0.0, 0.48, bank);
     float flow = sin(UV.y * 9.0 - TIME * 2.2) * 0.5 + 0.5;
     float shimmer = pow(flow, 4.0) * 0.16 * bank;
 
-    vec3 deep_riv = pow(vec3(0.18, 0.42, 0.52), vec3(2.2));
-    vec3 mid_riv  = pow(vec3(0.28, 0.58, 0.66), vec3(2.2));
+    vec3 deep_riv = pow(vec3(0.24, 0.50, 0.58), vec3(2.2));
+    vec3 mid_riv  = pow(vec3(0.34, 0.64, 0.70), vec3(2.2));
     vec3 col = mix(deep_riv, mid_riv, bank * 0.72) + vec3(shimmer * 0.45, shimmer * 0.65, shimmer * 0.75);
 
     ALBEDO = col;
     ROUGHNESS = 0.22;
     SPECULAR = 0.52;
-    ALPHA = edge_fade * river_alpha * 0.78;
+    ALPHA = edge_fade * river_alpha * 0.68;
 }
 "
         };
