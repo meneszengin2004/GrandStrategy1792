@@ -994,14 +994,15 @@ void fragment() {
     float flow = sin(UV.y * 9.0 - TIME * 2.2) * 0.5 + 0.5;
     float shimmer = pow(flow, 4.0) * 0.16 * bank;
 
-    vec3 deep_riv = pow(vec3(0.24, 0.50, 0.58), vec3(2.2));
-    vec3 mid_riv  = pow(vec3(0.34, 0.64, 0.70), vec3(2.2));
-    vec3 col = mix(deep_riv, mid_riv, bank * 0.72) + vec3(shimmer * 0.45, shimmer * 0.65, shimmer * 0.75);
+    vec3 deep_riv = pow(vec3(0.20, 0.48, 0.60), vec3(2.2));
+    vec3 mid_riv  = pow(vec3(0.34, 0.66, 0.76), vec3(2.2));
+    vec3 col = mix(deep_riv, mid_riv, bank * 0.78) + vec3(shimmer * 0.48, shimmer * 0.72, shimmer * 0.85);
 
     ALBEDO = col;
-    ROUGHNESS = 0.22;
-    SPECULAR = 0.52;
-    ALPHA = edge_fade * river_alpha * 0.68;
+    EMISSION = vec3(shimmer * 0.06, shimmer * 0.09, shimmer * 0.11);
+    ROUGHNESS = 0.20;
+    SPECULAR = 0.58;
+    ALPHA = edge_fade * river_alpha * 0.80;
 }
 "
         };

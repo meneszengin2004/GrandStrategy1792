@@ -501,7 +501,8 @@ void fragment() {
             vec3 grass_base = mix(base_med, base_temp, smoothstep(30.0, 45.0, abs_lat));
             grass_base = mix(grass_base, base_tund, smoothstep(58.0, 70.0, abs_lat));
             // Sicak bozkir: kuraklik artarken cayir saman sarisina doner
-            grass_base = mix(grass_base, srgb(vec3(0.64, 0.55, 0.33)), smoothstep(0.18, 0.55, terr.g) * 0.80);
+            grass_base = mix(grass_base, srgb(vec3(0.27, 0.40, 0.19)), (1.0 - smoothstep(0.08, 0.26, terr.g)) * (1.0 - smoothstep(0.366, 0.48, coast_raw)) * 0.26);
+            grass_base = mix(grass_base, srgb(vec3(0.64, 0.55, 0.33)), smoothstep(0.20, 0.56, terr.g) * 0.78);
 
             // Faz 2: Tarla parselleri (duz, verimli iliman/Akdeniz ovalarinda yakin zoom)
             float farm_vis = close_detail * (1.0 - paper_mix)
@@ -555,7 +556,7 @@ void fragment() {
             float r_mask = clamp(smoothstep(0.30, 0.62, elev) * 0.74 + smoothstep(0.085, 0.21, rel_slope) * 0.94 + ridge_crest * 0.38 + cliff_shore, 0.0, 1.0);
             float r_break = mix(0.82, 1.15, fbm3(wp * 0.16 + vec2(5.3, 1.9)));
             float rw = smoothstep(0.18, 0.78, r_mask * r_break) * mix(0.75, 1.0, height_weight(cur_h, d_rock.a, r_mask, 0.22));
-            vec3 rock_base = srgb(mix(vec3(0.45, 0.42, 0.39), vec3(0.64, 0.61, 0.57), smoothstep(0.24, 0.68, elev) * 0.72 + ridge_crest * 0.28));
+            vec3 rock_base = srgb(mix(vec3(0.50, 0.47, 0.41), vec3(0.68, 0.64, 0.57), smoothstep(0.24, 0.68, elev) * 0.72 + ridge_crest * 0.28));
             bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, clamp(pbr_vis * 1.00, 0.0, 1.0), 0.138), rw);
             // Sirt zirvelerinde hafif aydinlanma, vadi/yarik diplerinde golge kontrastı
             bio *= 1.0 + ridge_crest * 0.10 - ridge_trough * 0.14;
@@ -625,16 +626,16 @@ void fragment() {
             float mtn_mask = clamp(smoothstep(0.08, 0.28, elev) * 0.90 + smoothstep(0.028, 0.14, rel_slope) * 0.98, 0.0, 1.0);
             if ((map_mode == 2 || paper_mix > 0.02) && mtn_mask > 0.01) {
                 float hill = dot(n_rel, s_dir) - dot(vec3(0.0, 1.0, 0.0), s_dir);
-                float shade_neg = clamp(-hill * 1.85, 0.0, 1.0) * mtn_mask;
-                float shade_pos = clamp(hill * 1.35, 0.0, 1.0) * mtn_mask;
+                float shade_neg = clamp(-hill * 1.50, 0.0, 1.0) * mtn_mask;
+                float shade_pos = clamp(hill * 1.15, 0.0, 1.0) * mtn_mask;
                 float h_aa = 1.0 - smoothstep(0.00038, 0.00110, max_fuv);
                 float h_freq = sin(muv.x * 5200.0 - muv.y * 3600.0 + vnoise(muv * vec2(1100.0, 720.0)) * 2.1);
                 float hach = smoothstep(0.28, 0.85, h_freq) * smoothstep(0.036, 0.14, rel_slope) * mtn_mask * h_aa;
                 float p_ridge = ridged2(wp * 0.22 + vec2(3.7, 8.1));
                 float p_crest = smoothstep(0.58, 0.94, p_ridge) * mtn_mask;
-                paper_col = mix(paper_col, paper_col * vec3(0.64, 0.57, 0.49), shade_neg * 0.62);
-                paper_col = mix(paper_col, srgb(vec3(0.98, 0.94, 0.85)), clamp(shade_pos * 0.26 + p_crest * 0.14, 0.0, 0.36));
-                paper_col = mix(paper_col, paper_col * vec3(0.58, 0.50, 0.42), hach * 0.045);
+                paper_col = mix(paper_col, paper_col * vec3(0.66, 0.59, 0.51), shade_neg * 0.52);
+                paper_col = mix(paper_col, srgb(vec3(0.98, 0.94, 0.85)), clamp(shade_pos * 0.22 + p_crest * 0.10, 0.0, 0.30));
+                paper_col = mix(paper_col, paper_col * vec3(0.58, 0.50, 0.42), hach * 0.040);
             }
 
             if (map_mode == 1) {
@@ -700,7 +701,7 @@ void fragment() {
         float riv_bank = smoothstep(0.10, 0.38, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
         col = mix(col, col * vec3(0.70, 0.78, 0.62), riv_bank * 0.45);
         vec3 atlas_riv_col = mix(srgb(vec3(0.29, 0.44, 0.49)), riv.rgb * 0.82, 0.28);
-        vec3 riv_col = mix(srgb(vec3(0.17, 0.37, 0.45)), atlas_riv_col, paper_mix);
+        vec3 riv_col = mix(srgb(vec3(0.18, 0.45, 0.55)), atlas_riv_col, paper_mix);
         float riv_2d_keep = mix(0.68, 0.25, close_detail * (1.0 - paper_mix));
         col = mix(col, riv_col, riv_sharp * 0.88 * riv_2d_keep);
         out_rough = mix(out_rough, 0.40, riv_sharp * (1.0 - paper_mix));

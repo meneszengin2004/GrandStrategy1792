@@ -1438,6 +1438,7 @@ public partial class Map3DPrototype : Node3D
                 var sm = wantTerrainShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
                 for (int ci = 0; ci < _terrainChunks.Count; ci++)
                     _terrainChunks[ci].CastShadow = sm;
+                _visuals?.SetAtlasMode(!wantTerrainShadows);
             }
             blendChanged = true;
         }

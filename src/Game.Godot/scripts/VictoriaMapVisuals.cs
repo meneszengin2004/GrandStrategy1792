@@ -272,6 +272,12 @@ public partial class VictoriaMapVisuals : Node
         ApplySunAngles();
     }
 
+    public void SetAtlasMode(bool isAtlas)
+    {
+        if (_sun != null)
+            _sun.ShadowEnabled = !isAtlas;
+    }
+
     private void ApplySunAngles()
     {
         if (_sun == null) return;
