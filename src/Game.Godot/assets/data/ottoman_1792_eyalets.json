@@ -1,0 +1,399 @@
+{
+  "year": 1792,
+  "ruler": "III. Selim",
+  "terminologyNote": "1792 yılında Osmanlı taşra teşkilatının en üst birimi Eyalet (Beylerbeylik), alt birimi Sancak (Liva) idi. Vilayet sistemi 1864 yılında yürürlüğe girdi.",
+  "historicalContext": {
+    "treaties": [
+      { "name": "Ziştovi Antlaşması", "date": "1791-08", "party": "Avusturya (Habsburg)" },
+      { "name": "Yaş Antlaşması", "date": "1792-01-09", "party": "Rus İmparatorluğu" }
+    ],
+    "northeastBorder": "Dinyester Nehri (Kırım Hanlığı, Kefe ve Özi Kalesi Rusya'ya bırakıldı)"
+  },
+  "specialCapital": {
+    "name": "Dersaadet (İstanbul)",
+    "region": "Merkezî Yönetim",
+    "districts": ["Boğaziçi", "Galata", "Üsküdar", "Eyüp"],
+    "status": "direct_capital",
+    "mappedProvinceIds": [3]
+  },
+  "eyalets": [
+    {
+      "id": "rumeli",
+      "name": "Rumeli Eyaleti",
+      "center": "Manastır / Sofya",
+      "region": "Rumeli ve Balkanlar",
+      "geography": "Doğu ve Batı Trakya, Makedonya, Arnavutluk, Kosova, Sırbistan'ın güneyi, Batı Bulgaristan ve Kuzey Yunanistan",
+      "sancaksAndCities": ["Sofya", "Manastır", "Selanik", "Üsküp", "Edirne (Çirmen)", "İşkodra", "Yanya", "Tırhala", "Prizren", "Priştine (Vılçıtırın)", "Belgrad (Semendire)", "Niş", "Vidin", "Niğbolu", "Köstendil", "Ohri", "Avlonya", "Delvine", "İlbasan", "Vize", "Kırklareli"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [4, 5, 6, 7, 9, 10, 757]
+    },
+    {
+      "id": "silistre",
+      "name": "Silistre (Özi) Eyaleti",
+      "center": "Silistre",
+      "region": "Rumeli ve Balkanlar",
+      "geography": "Doğu Bulgaristan, Dobruca, Bucak (Güney Besarabya) ve Dinyester Nehri'ne kadar Batı Karadeniz kıyıları",
+      "sancaksAndCities": ["Silistre", "Varna", "Rusçuk", "Şumnu", "Babadağ", "Akkerman", "Bender", "İsmail", "Kili", "Hırsova", "Köstence"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [6, 13]
+    },
+    {
+      "id": "bosna",
+      "name": "Bosna Eyaleti",
+      "center": "Travnik",
+      "region": "Rumeli ve Balkanlar",
+      "geography": "Bosna-Hersek, Sancak (Yeni Pazar), Kuzey Karadağ ve Dalmaçya içleri (Avusturya sınır hattı)",
+      "sancaksAndCities": ["Travnik", "Saraybosna", "Mostar (Hersek)", "Banaluka", "Bihaç", "İzvornik (Zvornik)", "Yeni Pazar (Novi Pazar)", "Livno (Kilis)"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [8]
+    },
+    {
+      "id": "mora",
+      "name": "Mora Eyaleti",
+      "center": "Tripoliçe",
+      "region": "Rumeli ve Balkanlar",
+      "geography": "Güney Yunanistan'daki Mora (Peloponez) Yarımadası'nın tamamı",
+      "sancaksAndCities": ["Tripoliçe", "Patras (Balya Badra)", "Navarin", "Modon", "Koron", "Anabolu (Nafplion)", "Korint (Gördüs)", "Mistra"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [11]
+    },
+    {
+      "id": "cezayiri_bahri_sefid",
+      "name": "Cezayir-i Bahr-i Sefid",
+      "center": "Gelibolu",
+      "region": "Rumeli ve Balkanlar",
+      "geography": "Ege Adaları, Çanakkale Boğazı, Marmara güneyi, İzmir kıyıları, Kıbrıs ve Orta Yunanistan kıyıları (Kaptanpaşa Eyaleti)",
+      "sancaksAndCities": ["Gelibolu", "Rodos", "Midilli", "Sakız", "Limni", "Eğriboz", "İnebahtı", "Biga", "İzmit (Kocaeli)", "İzmir (Sığla)", "Lefkoşa", "Magosa", "Girne (Kıbrıs)"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [33, 756]
+    },
+    {
+      "id": "girit",
+      "name": "Girit Eyaleti",
+      "center": "Kandiye",
+      "region": "Rumeli ve Balkanlar",
+      "geography": "Doğu Akdeniz'in stratejik deniz ticaret hattındaki Girit Adası",
+      "sancaksAndCities": ["Kandiye (Heraklion)", "Hanya", "Resmo", "İsfakya"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [14]
+    },
+    {
+      "id": "anadolu",
+      "name": "Anadolu Eyaleti",
+      "center": "Kütahya",
+      "region": "Anadolu",
+      "geography": "Batı, Kuzeybatı ve Güneybatı Anadolu (Ege, Batı Karadeniz ve Batı Akdeniz)",
+      "sancaksAndCities": ["Kütahya", "Bursa (Hüdavendigâr)", "Ankara", "Eskişehir (Sultanönü)", "Aydın", "Manisa (Saruhan)", "Muğla (Menteşe)", "Antalya (Teke)", "Isparta (Hamid)", "Afyonkarahisar", "Balıkesir (Karesi)", "Bolu", "Kastamonu", "Çankırı (Kangırı)", "Alanya"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [15, 16, 17, 18]
+    },
+    {
+      "id": "karaman",
+      "name": "Karaman Eyaleti",
+      "center": "Konya",
+      "region": "Anadolu",
+      "geography": "İç Anadolu'nun güneyi/ortası ve Orta Toroslar üzerinden Akdeniz'e inen İçel bölgesi",
+      "sancaksAndCities": ["Konya", "Kayseri", "Niğde", "Aksaray", "Kırşehir", "Beyşehir", "Akşehir", "Silifke", "Ermenek (İçel)"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [19]
+    },
+    {
+      "id": "sivas",
+      "name": "Sivas (Rum) Eyaleti",
+      "center": "Sivas",
+      "region": "Anadolu",
+      "geography": "İç Anadolu'nun kuzeydoğusu ve Orta Karadeniz sahil şeridi",
+      "sancaksAndCities": ["Sivas", "Amasya", "Tokat", "Çorum", "Yozgat (Bozok)", "Samsun (Canik)", "Divriği", "Arapgir"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [20]
+    },
+    {
+      "id": "adana",
+      "name": "Adana Eyaleti",
+      "center": "Adana",
+      "region": "Anadolu",
+      "geography": "Çukurova ovası ve Doğu Akdeniz kıyısı (İskenderun Körfezi kuzeyi)",
+      "sancaksAndCities": ["Adana", "Tarsus", "Kozan (Sis)", "Payas", "Uzeyr"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [23]
+    },
+    {
+      "id": "maras",
+      "name": "Maraş (Dulkadir) Eyaleti",
+      "center": "Maraş",
+      "region": "Anadolu",
+      "geography": "Doğu Akdeniz iç kesimleri ile Yukarı Fırat batısı arasındaki dağlık geçiş bölgesi",
+      "sancaksAndCities": ["Maraş", "Malatya", "Gaziantep (Ayıntab)", "Kadirli (Kars-ı Maraş)", "Samsad"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [23, 24]
+    },
+    {
+      "id": "trabzon",
+      "name": "Trabzon Eyaleti",
+      "center": "Trabzon",
+      "region": "Anadolu",
+      "geography": "Doğu Karadeniz kıyı şeridi ve Kaçkar Dağları kuzey yamaçları",
+      "sancaksAndCities": ["Trabzon", "Giresun", "Rize", "Gümüşhane", "Batum (Gönye)"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [21]
+    },
+    {
+      "id": "erzurum",
+      "name": "Erzurum Eyaleti",
+      "center": "Erzurum",
+      "region": "Anadolu",
+      "geography": "Doğu Anadolu kuzey/orta yaylaları; Kafkasya ve İran seferlerinin ana ikmal üssü",
+      "sancaksAndCities": ["Erzurum", "Erzincan", "Bayburt", "Şebinkarahisar", "Tortum", "İspir", "Pasinler", "Hınıs", "Malazgirt"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [22]
+    },
+    {
+      "id": "kars",
+      "name": "Kars Eyaleti",
+      "center": "Kars",
+      "region": "Anadolu",
+      "geography": "Kuzeydoğu Anadolu platosu; Gürcistan ve İran/Rusya sınırındaki ileri karakol",
+      "sancaksAndCities": ["Kars", "Kağızman", "Küçük Ardahan", "Zarşat"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [22]
+    },
+    {
+      "id": "cildir",
+      "name": "Çıldır (Ahıska) Eyaleti",
+      "center": "Ahıska",
+      "region": "Anadolu",
+      "geography": "Güneybatı Gürcistan, Çoruh vadisi ve Artvin-Ardahan dağlık hattı",
+      "sancaksAndCities": ["Ahıska", "Ardahan", "Artvin", "Oltu", "Şavşat", "Posof", "Ardanuç"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [21, 22]
+    },
+    {
+      "id": "van",
+      "name": "Van Eyaleti",
+      "center": "Van",
+      "region": "Anadolu",
+      "geography": "Van Gölü havzası ve Doğu Anadolu güneydoğusu (İran sınırı)",
+      "sancaksAndCities": ["Van", "Bitlis", "Muş", "Hakkâri (Çölemerik)", "Doğubayazıt", "Adilcevaz", "Erciş"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [25]
+    },
+    {
+      "id": "diyarbekir",
+      "name": "Diyarbekir Eyaleti",
+      "center": "Diyarbakır",
+      "region": "Anadolu",
+      "geography": "Yukarı Dicle havzası ve Güneydoğu Anadolu orta kesimi",
+      "sancaksAndCities": ["Diyarbakır (Amid)", "Mardin", "Harput (Elazığ)", "Siverek", "Cizre", "Siirt", "Hasankeyf", "Ergani", "Palu"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [24]
+    },
+    {
+      "id": "rakka",
+      "name": "Rakka Eyaleti",
+      "center": "Urfa (Ruha)",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Kuzey Suriye ve Güneydoğu Anadolu güneyi (Orta Fırat havzası)",
+      "sancaksAndCities": ["Urfa (Ruha)", "Rakka", "Birecik", "Deyrizor", "Suruç", "Harran"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [24, 26]
+    },
+    {
+      "id": "halep",
+      "name": "Halep Eyaleti",
+      "center": "Halep",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Kuzeybatı Suriye ve Hatay çevresi (İpek Yolu Akdeniz kapısı)",
+      "sancaksAndCities": ["Halep", "Antakya", "İskenderun", "Kilis", "Maarratünnuman", "Menbiç"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [26]
+    },
+    {
+      "id": "sam",
+      "name": "Şam Eyaleti",
+      "center": "Şam",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Güney Suriye, Filistin iç/güney kesimleri ve Ürdün (Hac yolu güzergâhı)",
+      "sancaksAndCities": ["Şam", "Kudüs", "Gazze", "Nablus", "Safed", "Humus", "Hama", "Kerek", "Aclun"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [27]
+    },
+    {
+      "id": "trablussam",
+      "name": "Trablusşam Eyaleti",
+      "center": "Trablusşam",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Kuzey Lübnan ve Suriye'nin Akdeniz kıyı şeridi",
+      "sancaksAndCities": ["Trablusşam", "Lazkiye", "Tartus", "Cebele"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [26, 27]
+    },
+    {
+      "id": "sayda",
+      "name": "Sayda Eyaleti",
+      "center": "Akka / Sayda",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Güney Lübnan ve Kuzey Filistin kıyıları (1792'de Cezzar Ahmed Paşa güçlü yerel yönetimi)",
+      "sancaksAndCities": ["Akka", "Sayda", "Beyrut", "Sur", "Taberiye"],
+      "status": "autonomous_governor",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [27]
+    },
+    {
+      "id": "musul",
+      "name": "Musul Eyaleti",
+      "center": "Musul",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Kuzey Irak (Yukarı Mezopotamya ve Dicle geçiş noktaları)",
+      "sancaksAndCities": ["Musul", "Erbil", "Sincar", "Tikrit"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [28]
+    },
+    {
+      "id": "sehrizor",
+      "name": "Şehrizor Eyaleti",
+      "center": "Kerkük",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Kuzeydoğu Irak ve İran sınırındaki Zagros etekleri",
+      "sancaksAndCities": ["Kerkük", "Süleymaniye", "Köysancak", "Revandiz"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [28, 29]
+    },
+    {
+      "id": "bagdat",
+      "name": "Bağdat Eyaleti",
+      "center": "Bağdat",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Orta Irak, Dicle ve Fırat birleşim havzası (1792'de Memlük valileri)",
+      "sancaksAndCities": ["Bağdat", "Hille", "Kerbela", "Necef", "Samarra", "Ane"],
+      "status": "autonomous_governor",
+      "mappedProvinceIds": [29]
+    },
+    {
+      "id": "basra",
+      "name": "Basra Eyaleti",
+      "center": "Basra",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Güney Irak, Şattülarap ve Basra Körfezi kuzeybatı kıyısı",
+      "sancaksAndCities": ["Basra", "Kurna", "Zübeyr", "Kuveyt (özerk şeyhlik)"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [30]
+    },
+    {
+      "id": "habes_cidde",
+      "name": "Habeş ve Cidde Eyaleti",
+      "center": "Cidde",
+      "region": "Bilad-ı Şam, Mezopotamya ve Arabistan",
+      "geography": "Kızıldeniz'in iki yakasındaki kıyı limanları (Hicaz sahili, Sudan ve Eritre kıyıları)",
+      "sancaksAndCities": ["Cidde", "Sevakin (Sudan kıyısı)", "Massava (Eritre kıyısı)"],
+      "status": "direct_eyalet",
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [32]
+    },
+    {
+      "id": "misir",
+      "name": "Mısır Eyaleti",
+      "center": "Kahire",
+      "region": "Kuzey Afrika",
+      "geography": "Nil Vadisi, Nil Deltası ve Sina Yarımadası (1792'de Memlük beyleri)",
+      "sancaksAndCities": ["Kahire", "İskenderiye", "Dimyat", "Reşid", "Süveyş", "Mansure", "Asyut", "Girga", "Asvan"],
+      "status": "autonomous_eyalet",
+      "mappedProvinceIds": [31]
+    },
+    {
+      "id": "trablusgarp",
+      "name": "Trablusgarp Eyaleti",
+      "center": "Trablus",
+      "region": "Kuzey Afrika",
+      "geography": "Trablus, Sirenayka (Berka) ve Fizan çöl bölgesi (Karamanlı Hanedanı)",
+      "sancaksAndCities": ["Trablus", "Bingazi", "Derne", "Misrata", "Murzuk (Fizan)"],
+      "status": "semi_independent_vassal",
+      "mappedProvinceIds": [100, 101]
+    },
+    {
+      "id": "tunus",
+      "name": "Tunus Eyaleti",
+      "center": "Tunus",
+      "region": "Kuzey Afrika",
+      "geography": "Tunus (Hüseyni Hanedanı)",
+      "sancaksAndCities": ["Tunus", "Kayrevan", "Safaks (Sfax)", "Susa (Sousse)", "Bizerte", "Gabes"],
+      "status": "semi_independent_vassal",
+      "mappedProvinceIds": [98]
+    },
+    {
+      "id": "cezayir_garp",
+      "name": "Cezayir-i Garp Eyaleti",
+      "center": "Cezayir",
+      "region": "Kuzey Afrika",
+      "geography": "Cezayir kuzeyi ve Batı Akdeniz kıyısı (1792'de Vahran İspanya'dan geri alındı)",
+      "sancaksAndCities": ["Cezayir", "Konstantin", "Vahran (Oran)", "Tlemsen", "Medea", "Annaba"],
+      "status": "semi_independent_vassal",
+      "mappedProvinceIds": [97]
+    }
+  ],
+  "tributariesAndPrivileged": [
+    {
+      "id": "eflak",
+      "name": "Eflak Voyvodalığı",
+      "center": "Bükreş",
+      "status": "tributary_vassal",
+      "subregions": ["Muntenya (Büyük Eflak)", "Oltenya (Küçük Eflak)"],
+      "cities": ["Bükreş", "Krayova", "Târgoviște", "Ploiești", "Pitești"],
+      "directOttomanFortresses": ["İbrail", "Yergöğü"],
+      "mappedProvinceIds": [12]
+    },
+    {
+      "id": "bogdan",
+      "name": "Boğdan Voyvodalığı",
+      "center": "Yaş (Iași)",
+      "status": "tributary_vassal",
+      "subregions": ["Yukarı Ülke (Țara de Sus)", "Aşağı Ülke (Țara de Jos)"],
+      "cities": ["Yaş", "Kişinev", "Kalas (Galați)", "Botoşani", "Focșani", "Vaslui", "Orhei"],
+      "directOttomanFortresses": ["Hotin", "Bender", "Akkerman"],
+      "note": "Bukovina 1775'te Avusturya'ya geçmiştir.",
+      "mappedProvinceIds": [13]
+    },
+    {
+      "id": "ragusa",
+      "name": "Ragusa Cumhuriyeti",
+      "center": "Dubrovnik",
+      "status": "tributary_republic",
+      "subregions": ["Dubrovnik Merkez", "Pelješac Yarımadası", "Konavle"],
+      "cities": ["Dubrovnik (Ragusa)", "Ston", "Cavtat"],
+      "mappedProvinceIds": [],
+      "needsSplitFrom": [8]
+    },
+    {
+      "id": "mekke_serifligi",
+      "name": "Mekke Şerifliği",
+      "center": "Mekke",
+      "status": "privileged_autonomous",
+      "subregions": ["Hicaz Emirlikleri"],
+      "cities": ["Mekke", "Medine", "Taif", "Yenbu"],
+      "note": "Vergi vermez; dini özerkliğe sahip mümtaz yapıdır.",
+      "mappedProvinceIds": [32]
+    }
+  ],
+  "deFactoAutonomousAreas": [
+    {
+      "name": "Karadağ Prens-Piskoposluğu",
+      "center": "Çetine",
+      "parentRegion": "Bosna-İşkodra sınırı"
+    },
+    {
+      "name": "Cebel-i Lübnan Emirliği",
+      "center": "Deyrülkamer",
+      "parentRegion": "Sayda Eyaleti içi"
+    }
+  ],
+  "lostBefore1792": [
+    { "name": "Kırım Hanlığı", "status": "1783'te Rusya ilhakı, 1792 Yaş Antlaşması ile kesinleşti." },
+    { "name": "Erdel (Transilvanya)", "status": "1699'dan beri Avusturya (Habsburg) toprağı." }
+  ]
+}
