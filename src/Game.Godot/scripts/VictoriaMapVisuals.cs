@@ -131,16 +131,16 @@ public partial class VictoriaMapVisuals : Node
 
         _sun.ShadowEnabled = true;
         _sun.ShadowOpacity = 0.44f;
-        _sun.ShadowBias = 0.065f;
-        _sun.ShadowNormalBias = 0.95f;
-        _sun.ShadowBlur = 1.35f;
+        _sun.ShadowBias = 0.035f;
+        _sun.ShadowNormalBias = 0.45f;
+        _sun.ShadowBlur = 1.45f;
         _sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits;
-        // Faz 4: RTX 3050 Ti icin yakin zoom golge keskinligi ve yumusak uzak sonumleme
-        _sun.DirectionalShadowMaxDistance = 220f;
-        _sun.DirectionalShadowFadeStart = 0.72f;
-        _sun.DirectionalShadowSplit1 = 0.05f;
-        _sun.DirectionalShadowSplit2 = 0.16f;
-        _sun.DirectionalShadowSplit3 = 0.42f;
+        // Faz 7: Yakin zoom golge kaskat dikisini azalt, yumusak gecis sagla
+        _sun.DirectionalShadowMaxDistance = 240f;
+        _sun.DirectionalShadowFadeStart = 0.78f;
+        _sun.DirectionalShadowSplit1 = 0.12f;
+        _sun.DirectionalShadowSplit2 = 0.30f;
+        _sun.DirectionalShadowSplit3 = 0.58f;
 
         if (_skyFill == null)
         {

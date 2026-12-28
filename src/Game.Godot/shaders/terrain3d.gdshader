@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_back;
 
 uniform sampler2D ids_tex : filter_nearest, repeat_disable;
 uniform sampler2D lut_tex : source_color, filter_nearest, repeat_disable;
@@ -391,13 +391,20 @@ void fragment() {
             float w2 = sin(dot(wp, vec2(-0.31, 0.52)) + t * 1.12);
             float w3 = sin(dot(wp, vec2(0.68, -0.38)) + t * 1.30);
             float w4 = sin(dot(wp, vec2(-0.55, -0.44)) + t * 0.70);
-            float rip_n = (vnoise(wp * 0.90 + vec2(t * 0.16, -t * 0.11)) - 0.5) * 0.075;
-            float fine_n = (vnoise(wp * 2.40 + vec2(-t * 0.22, t * 0.17)) - 0.5) * 0.060 * ultra_close;
-            float wave_scale = 0.50 + 0.50 * close_detail;
+            // Dondurulmus, bagimsiz X/Z kanal dalga normali: eksen hizali kare izgarayi onler
+            mat2 wrot_a = mat2(vec2(0.84, -0.54), vec2(0.54, 0.84));
+            mat2 wrot_b = mat2(vec2(0.47, 0.88), vec2(-0.88, 0.47));
+            vec2 wp_a = wrot_a * wp;
+            vec2 wp_b = wrot_b * wp;
+            float rip_x = (fbm3(wp_a * 0.42 + vec2(t * 0.14, -t * 0.09)) - 0.5) * 0.052;
+            float rip_z = (fbm3(wp_b * 0.46 + vec2(-t * 0.11, t * 0.13) + vec2(17.3, 9.1)) - 0.5) * 0.052;
+            float fine_x = (sin(dot(wp_a, vec2(2.35, 1.41)) + t * 1.45) * 0.5 + sin(dot(wp_b, vec2(-1.72, 2.88)) - t * 1.18) * 0.5) * 0.016 * ultra_close;
+            float fine_z = (sin(dot(wp_b, vec2(2.12, -1.63)) + t * 1.28) * 0.5 + sin(dot(wp_a, vec2(1.54, 2.61)) - t * 1.52) * 0.5) * 0.016 * ultra_close;
+            float wave_scale = 0.45 + 0.55 * close_detail;
             vec3 wn_phys = normalize(vec3(
-                (w1 * 0.010 + w3 * 0.008 + rip_n + fine_n) * wave_scale,
+                (w1 * 0.010 + w3 * 0.008 + rip_x + fine_x) * wave_scale,
                 1.0,
-                (w2 * 0.010 + w4 * 0.007 - rip_n * 0.75 + fine_n) * wave_scale
+                (w2 * 0.010 + w4 * 0.007 + rip_z + fine_z) * wave_scale
             ));
 
             float ndotv = clamp(dot(wn_phys, view_dir), 0.0, 1.0);
@@ -412,9 +419,9 @@ void fragment() {
             phys_ocean = mix(phys_ocean, srgb(vec3(0.82, 0.88, 0.86)), foam * 0.60);
 
             vec3 half_v = normalize(s_dir + view_dir);
-            float spec_sharp = pow(max(dot(wn_phys, half_v), 0.0), 180.0);
+            float spec_sharp = pow(max(dot(wn_phys, half_v), 0.0), 120.0);
             vec3 glint_col = srgb(vec3(1.0, 0.95, 0.83));
-            phys_ocean += glint_col * spec_sharp * 0.10;
+            phys_ocean += glint_col * spec_sharp * 0.06;
             water_emit = glint_col * spec_sharp * 0.04 * (1.0 - paper_mix) * smoothstep(0.3, 1.5, sea_u);
 
             ocean = mix(phys_ocean, paper_sea, paper_mix);
@@ -436,8 +443,8 @@ void fragment() {
 
         water_col_out = ocean;
         water_n_out = wn;
-        water_spec = mix(0.40, 0.08, paper_mix);
-        water_rough = mix(0.30, 0.82, paper_mix);
+        water_spec = mix(0.28, 0.06, paper_mix);
+        water_rough = mix(0.40, 0.86, paper_mix);
     }
 
     vec3 land_col_out = vec3(0.0);
@@ -603,8 +610,8 @@ void fragment() {
             float nat_ribbon = 0.0;
             if (has_packed_rim > 0.5) {
                 // Ice dogru sonumlenen serit; G kanali yalniz kara sinirini tutar (kiyiyi degil)
-                float ribbon_px = mix(6.0, 16.0, smoothstep(40.0, 420.0, cam_dist));
-                nat_ribbon = pow(1.0 - clamp(nat_sdf * NATION_RANGE_PX / ribbon_px, 0.0, 1.0), 1.5);
+                float ribbon_px = mix(4.5, 15.0, smoothstep(45.0, 420.0, cam_dist));
+                nat_ribbon = pow(1.0 - clamp(nat_sdf * NATION_RANGE_PX / ribbon_px, 0.0, 1.0), 1.85);
             } else if (rim_dist < 0.48) {
                 nat_ribbon = sample_national_ribbon_fast(muv, id_step, id, pol);
             }
@@ -653,7 +660,7 @@ void fragment() {
                 float bio_luma = dot(bio, vec3(0.299, 0.587, 0.114));
                 vec3 pol_lit = pol_noble * clamp(bio_luma * 3.0 + 0.50, 0.65, 1.30);
                 vec3 living_col = mix(bio, pol_lit, mix(0.18, 0.60, mid_zoom));
-                living_col = mix(living_col, pol_noble * 0.82, nat_ribbon * 0.88);
+                living_col = mix(living_col, pol_noble * 0.84, nat_ribbon * mix(0.46, 0.84, mid_zoom));
                 land_col_out = mix(living_col, paper_col, paper_mix);
             }
 
@@ -688,12 +695,13 @@ void fragment() {
     NORMAL = normalize((VIEW_MATRIX * vec4(n_final, 0.0)).xyz);
 
     if (riv.a > 0.04 && land_aa > 0.15) {
-        float riv_edge = smoothstep(0.34 - fw_riv, 0.66 + fw_riv, riv.a);
-        float riv_sharp = mix(riv.a, riv_edge, close_detail * (1.0 - paper_mix));
+        float riv_edge = smoothstep(0.36 - fw_riv, 0.70 + fw_riv, riv.a);
+        float riv_sharp = mix(smoothstep(0.28, 0.78, riv.a), riv_edge, close_detail * (1.0 - paper_mix));
         float riv_bank = smoothstep(0.10, 0.38, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
         col = mix(col, col * vec3(0.70, 0.78, 0.62), riv_bank * 0.45);
-        vec3 riv_col = mix(srgb(vec3(0.17, 0.37, 0.45)), riv.rgb, paper_mix);
-        float riv_2d_keep = mix(1.0, 0.25, close_detail * (1.0 - paper_mix));
+        vec3 atlas_riv_col = mix(srgb(vec3(0.29, 0.44, 0.49)), riv.rgb * 0.82, 0.28);
+        vec3 riv_col = mix(srgb(vec3(0.17, 0.37, 0.45)), atlas_riv_col, paper_mix);
+        float riv_2d_keep = mix(0.68, 0.25, close_detail * (1.0 - paper_mix));
         col = mix(col, riv_col, riv_sharp * 0.88 * riv_2d_keep);
         out_rough = mix(out_rough, 0.40, riv_sharp * (1.0 - paper_mix));
         out_spec = mix(out_spec, 0.35, riv_sharp * (1.0 - paper_mix));

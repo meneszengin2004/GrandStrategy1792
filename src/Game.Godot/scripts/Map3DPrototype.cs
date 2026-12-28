@@ -35,6 +35,7 @@ public partial class Map3DPrototype : Node3D
     private readonly PlaneMesh[] _chunkMeshes = new PlaneMesh[4];
     private readonly List<MeshInstance3D> _terrainChunks = new();
     private int _currentTerrainLod = 0;
+    private bool _terrainCastShadows = false;
     private readonly ShaderMaterial[] _borderMats = new ShaderMaterial[3];
     private ShaderMaterial? _riverMat;
 
@@ -484,7 +485,8 @@ public partial class Map3DPrototype : Node3D
                     Mesh = initMesh,
                     MaterialOverride = _land,
                     Position = new Vector3(cx * chunkW, 0f, cz * chunkH),
-                    CustomAabb = chunkAabb
+                    CustomAabb = chunkAabb,
+                    CastShadow = _atlasBlend > 0.55f ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On
                 };
                 chunksRoot.AddChild(mi);
                 _terrainChunks.Add(mi);
@@ -1429,6 +1431,14 @@ public partial class Map3DPrototype : Node3D
             _land.SetShaderParameter("atlas_blend", _atlasBlend);
             _vignetteMat?.SetShaderParameter("intensity", Mathf.Lerp(0.22f, 0.46f, _atlasBlend));
             SyncLabelHeightsAndSeaColors();
+            bool wantTerrainShadows = _atlasBlend < 0.55f;
+            if (wantTerrainShadows != _terrainCastShadows)
+            {
+                _terrainCastShadows = wantTerrainShadows;
+                var sm = wantTerrainShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
+                for (int ci = 0; ci < _terrainChunks.Count; ci++)
+                    _terrainChunks[ci].CastShadow = sm;
+            }
             blendChanged = true;
         }
 
