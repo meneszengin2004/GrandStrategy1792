@@ -43,6 +43,7 @@ public partial class Map3DPrototype : Node3D
     private readonly Dictionary<int, string> _names = new();
     private readonly Dictionary<int, Color> _provColors = new();
     private readonly List<(Label3D Lbl, float FlatY, float TerrainY, int Tier)> _countryLabels = new();
+    private readonly List<(Vector2 Pos, Vector2 Half)> _countryGlyphBoxes = new();
     private float _lastLabelDist = -1f;
     private readonly List<Label3D> _seaLabels = new();
     private readonly Dictionary<int, Vector2> _provCenters = new();
@@ -952,7 +953,12 @@ public partial class Map3DPrototype : Node3D
             };
             AddChild(chLbl);
             if (isSea) _seaLabels.Add(chLbl);
-            else _countryLabels.Add((chLbl, flatY, terrY, labelTier));
+            else
+            {
+                _countryLabels.Add((chLbl, flatY, terrY, labelTier));
+                float glyphHalf = Mathf.Clamp(fontSize * pxSize * fitScale * 0.42f, 0.7f, 4.5f);
+                _countryGlyphBoxes.Add((new Vector2(pos.X * S, (pos.Y + Top) * S), new Vector2(glyphHalf, glyphHalf * 0.78f)));
+            }
         }
     }
 
@@ -1322,6 +1328,7 @@ public partial class Map3DPrototype : Node3D
             // Faz 2: Oncelik sirasina gore (Tier 0 -> 1 -> 2) uzaysal cakisma engelleme
             float padScale = Mathf.Clamp(Distance / 68f, 0.82f, 1.45f);
             var placed = new List<(Vector2 Pos, Vector2 Half)>(64);
+            bool checkCountryOverlap = _lastCountryAlpha > 0.35f;
             foreach (var (lbl, tier, _, _, mapPos, halfBox) in _cityLabels)
             {
                 float a = tier == 0 ? majorAlpha : (tier == 1 ? capAlpha : cityAlpha);
@@ -1332,6 +1339,25 @@ public partial class Map3DPrototype : Node3D
                 }
                 Vector2 hb = halfBox * padScale;
                 bool overlaps = false;
+                if (checkCountryOverlap && tier >= 2)
+                {
+                    for (int gi = 0; gi < _countryGlyphBoxes.Count; gi++)
+                    {
+                        if (!_countryLabels[gi].Lbl.Visible) continue;
+                        var (gPos, gHalf) = _countryGlyphBoxes[gi];
+                        if (Mathf.Abs(mapPos.X - gPos.X) < hb.X + gHalf.X &&
+                            Mathf.Abs(mapPos.Y - gPos.Y) < hb.Y + gHalf.Y)
+                        {
+                            overlaps = true;
+                            break;
+                        }
+                    }
+                }
+                if (overlaps)
+                {
+                    lbl.Visible = false;
+                    continue;
+                }
                 for (int pi = 0; pi < placed.Count; pi++)
                 {
                     var (pPos, pHalf) = placed[pi];
