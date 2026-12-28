@@ -15,6 +15,11 @@ public partial class VictoriaMapVisuals : Node
     private bool _autoPaperZoom = true;
     private int _moodIndex = 0;
 
+    // Oyun baslangici (10 Ocak): mevsim salinimi bu faza gore sifirlanir
+    private const float BaseSeasonPhase = 0.025f;
+    private float _seasonPhase = BaseSeasonPhase;
+    private Vector2 _moodSunAngles = new(-38f, -136f); // x = egim, y = azimut
+
     public void Initialize(ShaderMaterial landMaterial)
     {
         _land = landMaterial;
@@ -98,8 +103,9 @@ public partial class VictoriaMapVisuals : Node
         env.AmbientLightEnergy = 0.58f;
 
         env.TonemapMode = Godot.Environment.ToneMapper.Aces;
-        env.TonemapExposure = 1.06f;
-        env.TonemapWhite = 1.25f;
+        // Beyaz nokta 1.25 iken orta tonlar patliyor, renkler soluyordu
+        env.TonemapExposure = 1.0f;
+        env.TonemapWhite = 6.0f;
 
         env.GlowEnabled = true;
         env.GlowNormalized = true;
@@ -208,7 +214,7 @@ public partial class VictoriaMapVisuals : Node
         if (mood == 1)
         {
             moodName = "Imparatorluk Ogleni";
-            _sun.RotationDegrees = new Vector3(-48f, -125f, 0f);
+            _moodSunAngles = new Vector2(-48f, -125f);
             _sun.LightColor = new Color(1.0f, 0.98f, 0.92f);
             _sun.LightEnergy = 1.52f;
             _sun.LightSpecular = 0.78f;
@@ -224,7 +230,7 @@ public partial class VictoriaMapVisuals : Node
         else if (mood == 2)
         {
             moodName = "Dramatik Gun Batimi";
-            _sun.RotationDegrees = new Vector3(-22f, -112f, 0f);
+            _moodSunAngles = new Vector2(-22f, -112f);
             _sun.LightColor = new Color(1.0f, 0.86f, 0.66f);
             _sun.LightEnergy = 1.55f;
             _sun.LightSpecular = 0.86f;
@@ -240,7 +246,7 @@ public partial class VictoriaMapVisuals : Node
         else
         {
             moodName = "Victoria Altin Saat";
-            _sun.RotationDegrees = new Vector3(-31f, -136f, 0f);
+            _moodSunAngles = new Vector2(-38f, -136f);
             _sun.LightColor = new Color(1.0f, 0.95f, 0.85f);
             _sun.LightEnergy = 1.48f;
             _sun.LightSpecular = 0.80f;
@@ -254,9 +260,26 @@ public partial class VictoriaMapVisuals : Node
             }
         }
 
-        Vector3 dirToSun = _sun.GlobalTransform.Basis.Z.Normalized();
-        _land?.SetShaderParameter("sun_dir", dirToSun);
+        ApplySunAngles();
         GD.Print($"[VictoriaMapVisuals] Isik atmosferi: {moodName}");
+    }
+
+    /// <summary>Mevsime gore gunesi kaydirir (Map3DPrototype Q/E tuslari).</summary>
+    public void SetSeason(float seasonPhase)
+    {
+        _seasonPhase = seasonPhase;
+        ApplySunAngles();
+    }
+
+    private void ApplySunAngles()
+    {
+        if (_sun == null) return;
+        float a = _seasonPhase * Mathf.Tau;
+        float a0 = BaseSeasonPhase * Mathf.Tau;
+        float pitch = _moodSunAngles.X + (Mathf.Cos(a) - Mathf.Cos(a0)) * 6f;
+        float azimuth = _moodSunAngles.Y + (Mathf.Sin(a) - Mathf.Sin(a0)) * 8f;
+        _sun.RotationDegrees = new Vector3(pitch, azimuth, 0f);
+        _land?.SetShaderParameter("sun_dir", _sun.GlobalTransform.Basis.Z.Normalized());
     }
 
     private static T? FindFirstOfType<T>(Node root) where T : Node

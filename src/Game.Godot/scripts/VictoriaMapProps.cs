@@ -190,18 +190,18 @@ public partial class VictoriaMapProps : Node3D
                     {
                         pineXforms[regIdx].Add(xf);
                         pineColors[regIdx].Add(new Color(
-                            Mathf.Clamp(0.42f + hueShift * 0.10f, 0.32f, 0.54f),
-                            Mathf.Clamp(0.50f + hueShift * 0.10f, 0.40f, 0.62f),
-                            Mathf.Clamp(0.36f - hueShift * 0.06f, 0.28f, 0.46f)
+                            Mathf.Clamp(0.98f + hueShift * 0.14f, 0.88f, 1.10f),
+                            Mathf.Clamp(1.02f + hueShift * 0.12f, 0.92f, 1.12f),
+                            Mathf.Clamp(0.96f - hueShift * 0.08f, 0.88f, 1.04f)
                         ));
                     }
                     else
                     {
                         oakXforms[regIdx].Add(xf);
                         oakColors[regIdx].Add(new Color(
-                            Mathf.Clamp(0.48f + hueShift * 0.12f, 0.36f, 0.60f),
-                            Mathf.Clamp(0.56f + hueShift * 0.10f, 0.44f, 0.68f),
-                            Mathf.Clamp(0.38f - hueShift * 0.08f, 0.28f, 0.48f)
+                            Mathf.Clamp(1.08f + hueShift * 0.20f, 0.94f, 1.22f),
+                            Mathf.Clamp(1.08f + hueShift * 0.14f, 0.96f, 1.18f),
+                            Mathf.Clamp(0.92f - hueShift * 0.10f, 0.82f, 1.02f)
                         ));
                     }
                 }
@@ -609,7 +609,9 @@ void vertex() {
 }
 
 void fragment() {
-    vec3 col = COLOR.rgb;
+    // Renk sabitleri sRGB secildi; ALBEDO lineer bekler.
+    // max: MSAA kenar pikselinde COLOR eksiye tasabilir, pow(eksi) NaN verir (siyah benek)
+    vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
     if (soft_foliage > 0.5) {
         // Yakin zoom'da (cam_dist < 75) yumusak taban-tac AO kontrast dengesi (ek golge maliyeti yok)
         float close_ao = 1.0 - smoothstep(42.0, 80.0, cam_dist);

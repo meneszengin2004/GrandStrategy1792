@@ -44,6 +44,21 @@ uniform float paper_zoom_end = 420.0;
 varying vec2 muv;
 varying vec3 v_world_pos;
 
+// Mesafe dokusu kodlamalari — tools/bake_map_sdf.py ile birebir ayni olmali
+const float SHORE = 0.366;
+const float SEA_RANGE_PX = 60.0;
+const float NATION_RANGE_PX = 47.0;
+const float COAST_RANGE_PX = 24.0;
+const float UNITS_PER_PX = 0.1953; // 800 birim / 4096 px
+
+// parchment_tile_2048.png ortalama lineer parlakligi
+const float PARCH_MEAN = 0.604;
+
+// ALBEDO lineer uzaydadir; goze gore (sRGB) secilen palet renkleri buradan gecer
+vec3 srgb(vec3 c) {
+    return pow(c, vec3(2.2));
+}
+
 int decode(vec4 c) {
     return int(c.r * 255.0 + 0.5) + int(c.g * 255.0 + 0.5) * 256;
 }
@@ -125,10 +140,17 @@ float height_weight(float hA, float hB, float factor, float sharpness) {
     return wb / max(wa + wb, 0.0001);
 }
 
-vec3 detail_modulate(vec3 base_biome, vec3 det_rgb, float strength) {
+// det_rgb lineer; mean_luma dokunun kendi ortalamasi, boylece detay biyomu koyulastirmaz
+vec3 detail_modulate(vec3 base_biome, vec3 det_rgb, float strength, float mean_luma) {
     float det_luma = dot(det_rgb, vec3(0.299, 0.587, 0.114));
-    vec3 contrast = clamp(vec3(1.0) + (det_rgb - vec3(det_luma)) * 0.50 + (det_luma - 0.48) * 0.72, vec3(0.64), vec3(1.36));
-    return mix(base_biome, base_biome * contrast, strength);
+    vec3 tone = vec3(det_luma / mean_luma) + (det_rgb - vec3(det_luma)) * 0.8;
+    return base_biome * mix(vec3(1.0), clamp(tone, vec3(0.62), vec3(1.45)), strength);
+}
+
+// Detay normalleri BC5 (RG) import edilir: mavi kanal gelmez, Z yeniden kurulur
+vec3 tangent_normal(vec2 rg) {
+    vec2 xy = rg * 2.0 - 1.0;
+    return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
 }
 
 void sample_detail(
@@ -160,15 +182,15 @@ void sample_detail(
     vec4 a2 = textureGrad(alb_tex, uv2, dx2, dy2);
     alb = mix(a1, a2, blend_w * 0.48);
 
-    vec3 n1 = textureGrad(nrm_tex, uv1, dx1, dy1).rgb * 2.0 - 1.0;
-    vec3 n2 = textureGrad(nrm_tex, uv2, dx2, dy2).rgb * 2.0 - 1.0;
+    vec3 n1 = tangent_normal(textureGrad(nrm_tex, uv1, dx1, dy1).rg);
+    vec3 n2 = tangent_normal(textureGrad(nrm_tex, uv2, dx2, dy2).rg);
     n2.xy = inv_rot * n2.xy;
     nrm = normalize(mix(n1, n2, blend_w * 0.48));
 
     if (ultra_close > 0.01) {
         float s3 = s * 2.8;
         vec2 uv3 = wp * s3 + vec2(0.17, 0.41);
-        vec3 n3 = textureGrad(nrm_tex, uv3, dwp_x * s3, dwp_y * s3).rgb * 2.0 - 1.0;
+        vec3 n3 = tangent_normal(textureGrad(nrm_tex, uv3, dwp_x * s3, dwp_y * s3).rg);
         nrm = normalize(vec3(nrm.xy + n3.xy * (0.34 * ultra_close), nrm.z));
     }
 }
@@ -297,76 +319,62 @@ void fragment() {
     float water_rough = 0.78;
 
     if (land_aa < 0.998) {
-        float shallow = smoothstep(0.08, 0.366, coast_raw);
-        float atlas_far = smoothstep(140.0, 480.0, cam_dist);
+        float shallow = smoothstep(0.08, SHORE, coast_raw);
+        float sea_px = max(SHORE - coast_raw, 0.0) / SHORE * SEA_RANGE_PX; // kiyidan uzaklik (px)
+        float sea_u = sea_px * UNITS_PER_PX;                                // ayni uzaklik (3D birim)
+        float fw_px = fw_c / SHORE * SEA_RANGE_PX;
 
-        float hatch_aa = 1.0 - smoothstep(0.00038, 0.00125, fuv.y);
-        float h_hatch = 0.0; // yatay deniz tarama cizgileri kapatildi (Vic3 puruzsuz okyanus)
-
-        float sea_grain = clamp(mix(parch_luma, 0.86, 0.42) * 1.03, 0.80, 1.02);
-        vec3 prusya_deep  = vec3(0.11, 0.22, 0.31);
-        vec3 prusya_mid   = vec3(0.24, 0.39, 0.47);
-        vec3 prusya_shelf = vec3(0.46, 0.60, 0.65);
-
-        vec3 paper_sea = mix(prusya_mid, prusya_deep, smoothstep(0.18, 0.92, depth) * 0.78) * sea_grain + h_hatch;
-        float coast_ring = smoothstep(0.10, 0.366, coast_raw);
-        paper_sea = mix(paper_sea, prusya_shelf * sea_grain, coast_ring * (1.0 - atlas_far * 0.24) * 0.58);
-
-        float iso_aa = max(fw_c * 1.25, 0.0022);
-        float iso_fade = 1.0 - smoothstep(0.010, 0.032, fw_c);
-        float r1 = 1.0 - smoothstep(0.0, iso_aa, abs(coast_raw - 0.335));
-        float r2 = 1.0 - smoothstep(0.0, iso_aa, abs(coast_raw - 0.255));
-        float r3 = 1.0 - smoothstep(0.0, iso_aa, abs(coast_raw - 0.175));
-        float r4 = 1.0 - smoothstep(0.0, iso_aa, abs(coast_raw - 0.100));
-        paper_sea = mix(paper_sea, vec3(0.08, 0.18, 0.26), clamp(r1 * 0.14 + r2 * 0.08 + r3 * 0.05 + r4 * 0.03, 0.0, 0.22) * iso_fade);
-
-        float shore_ao = smoothstep(0.322, 0.366, coast_raw);
-        paper_sea = mix(paper_sea, vec3(0.08, 0.16, 0.22), shore_ao * 0.22);
+        // Kagit atlas denizi: soluk mavi-gri parsomen + 3 ince kiyi konturu
+        float sea_tone = clamp(parch_luma / PARCH_MEAN, 0.84, 1.10);
+        vec3 paper_sea = mix(srgb(vec3(0.62, 0.70, 0.69)), srgb(vec3(0.53, 0.63, 0.66)), smoothstep(0.35, 0.95, depth)) * sea_tone;
+        float line_aa = max(fw_px, 0.35);
+        float l1 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 3.0));
+        float l2 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 7.5));
+        float l3 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 13.5));
+        float line_fade = 1.0 - smoothstep(1.2, 3.0, fw_px);
+        paper_sea = mix(paper_sea, srgb(vec3(0.29, 0.36, 0.39)), (l1 * 0.60 + l2 * 0.36 + l3 * 0.20) * line_fade);
 
         vec3 ocean = paper_sea;
         vec3 wn = vec3(0.0, 1.0, 0.0);
 
         if (paper_mix < 0.995) {
-            float water_col = clamp(depth * 1.15 + (1.0 - shallow) * 0.40, 0.0, 1.35);
-            vec3 absorb = exp(-vec3(2.95, 1.28, 0.74) * water_col);
-            vec3 deep_tint  = vec3(0.020, 0.072, 0.145);
-            vec3 mid_tint   = vec3(0.044, 0.162, 0.265);
-            vec3 shelf_tint = vec3(0.145, 0.395, 0.465);
-            vec3 phys_ocean = mix(deep_tint, mid_tint, clamp(absorb.b * 1.12, 0.0, 1.0));
-            float tight_shelf = smoothstep(0.16, 0.366, coast_raw);
-            phys_ocean = mix(phys_ocean, shelf_tint, tight_shelf * (0.48 + 0.32 * absorb.g));
-
             float t = TIME * 0.68;
+
+            // Derin mavi -> sahanlik -> dar turkuaz serit
+            vec3 phys_ocean = mix(srgb(vec3(0.130, 0.305, 0.385)), srgb(vec3(0.085, 0.215, 0.305)), smoothstep(0.25, 0.95, depth));
+            phys_ocean = mix(phys_ocean, srgb(vec3(0.175, 0.400, 0.450)), exp(-sea_u / 2.4) * 0.75);
+            phys_ocean = mix(phys_ocean, srgb(vec3(0.320, 0.535, 0.520)), exp(-sea_u / 0.55) * 0.80);
+            phys_ocean *= 0.90 + 0.20 * vnoise(wp * 0.055 + vec2(t * 0.02, -t * 0.013));
+
             float w1 = sin(dot(wp, vec2(0.42, 0.22)) + t * 0.88);
             float w2 = sin(dot(wp, vec2(-0.31, 0.52)) + t * 1.12);
             float w3 = sin(dot(wp, vec2(0.68, -0.38)) + t * 1.30);
             float w4 = sin(dot(wp, vec2(-0.55, -0.44)) + t * 0.70);
-            float rip_n = (vnoise(wp * 0.40 + vec2(t * 0.07, -t * 0.05)) - 0.5) * 0.032;
-            float fine_n = (vnoise(wp * 1.05 + vec2(-t * 0.08, t * 0.06)) - 0.5) * 0.018 * ultra_close;
+            float rip_n = (vnoise(wp * 0.90 + vec2(t * 0.16, -t * 0.11)) - 0.5) * 0.075;
+            float fine_n = (vnoise(wp * 2.40 + vec2(-t * 0.22, t * 0.17)) - 0.5) * 0.060 * ultra_close;
             float wave_scale = 0.50 + 0.50 * close_detail;
             vec3 wn_phys = normalize(vec3(
-                (w1 * 0.017 + w3 * 0.012 + rip_n + fine_n) * wave_scale,
+                (w1 * 0.010 + w3 * 0.008 + rip_n + fine_n) * wave_scale,
                 1.0,
-                (w2 * 0.017 + w4 * 0.011 - rip_n * 0.75 + fine_n) * wave_scale
+                (w2 * 0.010 + w4 * 0.007 - rip_n * 0.75 + fine_n) * wave_scale
             ));
 
             float ndotv = clamp(dot(wn_phys, view_dir), 0.0, 1.0);
             float fresnel = pow(1.0 - ndotv, 4.2);
-            vec3 sky_refl = mix(vec3(0.30, 0.48, 0.66), vec3(0.88, 0.84, 0.74), clamp(dot(view_dir, -s_dir) * 0.5 + 0.5, 0.0, 1.0) * 0.42);
-            phys_ocean = mix(phys_ocean, sky_refl, fresnel * 0.44);
+            phys_ocean = mix(phys_ocean, srgb(vec3(0.55, 0.68, 0.78)), fresnel * 0.35);
 
-            float surf_fade = 1.0 - smoothstep(140.0, 320.0, cam_dist);
-            float surf_wave = sin(coast_raw * 112.0 - t * 2.1 + vnoise(wp * 0.32) * 2.6) * 0.5 + 0.5;
-            float shore_foam = smoothstep(0.340, 0.366, coast_raw) * (0.26 + 0.36 * surf_wave) * surf_fade;
-            float crest = smoothstep(0.359, 0.366, coast_raw) * 0.22;
-            phys_ocean = mix(phys_ocean, vec3(0.84, 0.90, 0.93), clamp(shore_foam * 0.44 + crest, 0.0, 0.50));
+            // Ince, kirik kopuk: yalnizca kiyi cizgisinin dibinde (~0.2 birim)
+            float surf_fade = 1.0 - smoothstep(60.0, 130.0, cam_dist);
+            float foam_n = vnoise(wp * 2.3 + vec2(t * 0.25, -t * 0.18));
+            float foam_wave = 0.5 + 0.5 * sin(sea_u * 14.0 - t * 1.6 + vnoise(wp * 0.7) * 5.0);
+            float foam = (1.0 - smoothstep(0.04, 0.22, sea_u)) * smoothstep(0.30, 0.75, foam_n) * (0.45 + 0.55 * foam_wave) * surf_fade;
+            phys_ocean = mix(phys_ocean, srgb(vec3(0.82, 0.88, 0.86)), foam * 0.60);
 
             vec3 half_v = normalize(s_dir + view_dir);
-            float spec_broad = pow(max(dot(wn_phys, half_v), 0.0), 48.0);
-            float spec_sharp = pow(max(dot(wn_phys, half_v), 0.0), 210.0);
-            vec3 glint_col = vec3(1.0, 0.94, 0.80);
-            phys_ocean += glint_col * (spec_broad * 0.13 + spec_sharp * 0.32) * (1.0 - tight_shelf * 0.45);
-            water_emit = glint_col * spec_sharp * 0.08 * (1.0 - paper_mix) * (1.0 - tight_shelf * 0.60);
+            float spec_sharp = pow(max(dot(wn_phys, half_v), 0.0), 180.0);
+            vec3 glint_col = srgb(vec3(1.0, 0.95, 0.83));
+            phys_ocean += glint_col * spec_sharp * 0.10;
+            water_emit = glint_col * spec_sharp * 0.04 * (1.0 - paper_mix) * smoothstep(0.3, 1.5, sea_u);
 
             ocean = mix(phys_ocean, paper_sea, paper_mix);
             wn = normalize(mix(wn_phys, vec3(0.0, 1.0, 0.0), paper_mix));
@@ -374,21 +382,21 @@ void fragment() {
 
         vec2 g_f = abs(fract(g_uv - 0.5) - 0.5) / g_fw;
         float grid_line = 1.0 - min(min(g_f.x, g_f.y), 1.0);
-        float grid_alpha = mix(0.028, 0.20, paper_mix) * (1.0 - smoothstep(0.015, 0.06, max(g_fw.x, g_fw.y)));
-        vec3 grid_col = mix(vec3(0.76, 0.68, 0.50), vec3(0.22, 0.18, 0.14), paper_mix);
+        float grid_alpha = mix(0.020, 0.18, paper_mix) * (1.0 - smoothstep(0.015, 0.06, max(g_fw.x, g_fw.y)));
+        vec3 grid_col = srgb(mix(vec3(0.76, 0.68, 0.50), vec3(0.30, 0.25, 0.20), paper_mix));
         ocean = mix(ocean, grid_col, grid_line * grid_alpha * (1.0 - shallow * 0.85));
 
         if (coast_raw < 0.42) {
             float ocd_zoom = map_mode == 3 ? 1.0 : smoothstep(95.0, 175.0, cam_dist);
             float ocd_str = map_mode == 3 ? 0.96 : mix(0.24, 0.90, paper_mix);
-            vec3 ocd_col = map_mode == 3 ? mix(ocd.rgb, vec3(0.06, 0.24, 0.40), 0.65) : ocd.rgb;
+            vec3 ocd_col = map_mode == 3 ? mix(ocd.rgb, srgb(vec3(0.20, 0.45, 0.62)), 0.65) : ocd.rgb;
             ocean = mix(ocean, ocd_col, ocd.a * ocd_str * ocd_zoom * (1.0 - smoothstep(0.26, 0.42, coast_raw)));
         }
 
-        water_col_out = ocean + grain * mix(0.03, 0.26, paper_mix);
+        water_col_out = ocean;
         water_n_out = wn;
-        water_spec = mix(0.76, 0.08, paper_mix);
-        water_rough = mix(0.16, 0.78, paper_mix);
+        water_spec = mix(0.40, 0.08, paper_mix);
+        water_rough = mix(0.30, 0.82, paper_mix);
     }
 
     vec3 land_col_out = vec3(0.0);
@@ -412,14 +420,14 @@ void fragment() {
         float det_blend_w = smoothstep(0.32, 0.68, fbm3(wp * 0.055));
 
         float close_boost = mix(1.90, 1.05, smoothstep(55.0, 340.0, cam_dist));
-        float n_str = mix(close_boost, 0.32, paper_mix);
+        float n_str = mix(close_boost * 0.85, 0.32, paper_mix);
         vec3 n_macro = normalize(vec3(n_baked.x * n_str, ny_safe, n_baked.z * n_str));
 
         vec3 det_nrm = vec3(0.0, 0.0, 1.0);
         float det_rough = 0.86;
         float det_ao = 1.0;
 
-        vec3 bio = vec3(0.36, 0.46, 0.22);
+        vec3 bio = srgb(vec3(0.36, 0.46, 0.22));
         if (id == 1 || map_mode == 0 || map_mode == 1 || map_mode == 5) {
             vec4 d_grass = vec4(0.48, 0.54, 0.34, 0.5);
             vec3 n_grass = vec3(0.0, 0.0, 1.0);
@@ -438,42 +446,45 @@ void fragment() {
                 sample_detail(detail_rock_tex, detail_rock_norm, wp, dwp_x, dwp_y, 0.130, det_blend_w, ultra_close, d_rock, n_rock);
             }
 
-            vec3 base_temp = mix(vec3(0.31, 0.47, 0.21), vec3(0.44, 0.54, 0.25), macro_var * 0.65 + field_var * 0.35);
-            vec3 base_med  = mix(vec3(0.46, 0.49, 0.26), vec3(0.58, 0.53, 0.31), macro_var * 0.65 + field_var * 0.35);
-            vec3 base_tund = mix(vec3(0.45, 0.48, 0.34), vec3(0.54, 0.53, 0.40), macro_var);
+            float patch_t = smoothstep(0.28, 0.72, macro_var * 0.55 + field_var * 0.45);
+            vec3 base_temp = srgb(mix(vec3(0.31, 0.41, 0.20), vec3(0.49, 0.52, 0.27), patch_t));
+            vec3 base_med  = srgb(mix(vec3(0.44, 0.45, 0.25), vec3(0.63, 0.55, 0.32), patch_t));
+            vec3 base_tund = srgb(mix(vec3(0.45, 0.48, 0.36), vec3(0.55, 0.54, 0.43), macro_var));
             vec3 grass_base = mix(base_med, base_temp, smoothstep(30.0, 45.0, abs_lat));
             grass_base = mix(grass_base, base_tund, smoothstep(58.0, 70.0, abs_lat));
+            // Sicak bozkir: kuraklik artarken cayir saman sarisina doner
+            grass_base = mix(grass_base, srgb(vec3(0.64, 0.55, 0.33)), smoothstep(0.18, 0.55, terr.g) * 0.80);
 
-            vec3 grass_col = detail_modulate(grass_base, d_grass.rgb, pbr_vis * 0.80);
+            vec3 grass_col = detail_modulate(grass_base, d_grass.rgb, pbr_vis * 0.80, 0.269);
             float cur_h = mix(0.48, d_grass.a, pbr_vis);
             vec3 cur_n = n_grass;
             bio = grass_col;
 
             float f_mask = smoothstep(0.16, 0.68, terr.b);
             float fw = height_weight(cur_h, d_forest.a, f_mask, 0.10);
-            vec3 forest_base = mix(vec3(0.15, 0.31, 0.13), vec3(0.19, 0.36, 0.16), field_var);
-            forest_base = mix(forest_base, vec3(0.14, 0.27, 0.18), smoothstep(48.0, 65.0, abs_lat));
-            bio = mix(bio, detail_modulate(forest_base, d_forest.rgb, pbr_vis * 0.78), fw);
+            vec3 forest_base = srgb(mix(vec3(0.19, 0.30, 0.15), vec3(0.27, 0.37, 0.19), field_var));
+            forest_base = mix(forest_base, srgb(vec3(0.18, 0.27, 0.20)), smoothstep(48.0, 65.0, abs_lat));
+            bio = mix(bio, detail_modulate(forest_base, d_forest.rgb, pbr_vis * 0.60, 0.111), fw);
             cur_h = mix(cur_h, d_forest.a, fw);
             cur_n = normalize(mix(cur_n, n_forest, fw));
 
-            float s_mask = smoothstep(0.22, 0.72, terr.g);
+            float s_mask = smoothstep(0.40, 0.88, terr.g);
             float sw = height_weight(cur_h, d_sand.a, s_mask, 0.10);
-            vec3 sand_base = mix(vec3(0.64, 0.55, 0.36), vec3(0.76, 0.65, 0.44), smoothstep(0.40, 0.86, terr.g));
-            bio = mix(bio, detail_modulate(sand_base, d_sand.rgb, pbr_vis * 0.82), sw);
+            vec3 sand_base = srgb(mix(vec3(0.69, 0.57, 0.37), vec3(0.80, 0.68, 0.46), smoothstep(0.55, 0.95, terr.g)));
+            bio = mix(bio, detail_modulate(sand_base, d_sand.rgb, pbr_vis * 0.82, 0.422), sw);
             cur_h = mix(cur_h, d_sand.a, sw);
             cur_n = normalize(mix(cur_n, n_sand, sw));
 
             float shore_band = 1.0 - smoothstep(0.366, 0.435, coast_raw);
             float flat_shore = shore_band * (1.0 - smoothstep(0.03, 0.12, elev)) * (1.0 - smoothstep(0.05, 0.16, rel_slope));
-            bio = mix(bio, detail_modulate(vec3(0.72, 0.66, 0.51), d_sand.rgb, pbr_vis * 0.60), flat_shore * 0.72);
+            bio = mix(bio, detail_modulate(srgb(vec3(0.72, 0.65, 0.49)), d_sand.rgb, pbr_vis * 0.60, 0.422), flat_shore * 0.55);
             cur_n = normalize(mix(cur_n, n_sand, flat_shore * 0.42));
 
             float cliff_shore = shore_band * smoothstep(0.08, 0.22, rel_slope) * 0.75;
             float r_mask = clamp(smoothstep(0.32, 0.64, elev) * 0.72 + smoothstep(0.09, 0.22, rel_slope) * 0.92 + cliff_shore, 0.0, 1.0);
             float rw = height_weight(cur_h, d_rock.a, r_mask, 0.07);
-            vec3 rock_base = mix(vec3(0.40, 0.38, 0.35), vec3(0.54, 0.51, 0.47), smoothstep(0.28, 0.72, elev));
-            bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, pbr_vis * 0.88), rw);
+            vec3 rock_base = srgb(mix(vec3(0.43, 0.39, 0.34), vec3(0.58, 0.54, 0.49), smoothstep(0.28, 0.72, elev)));
+            bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, pbr_vis * 0.88, 0.208), rw);
             cur_h = mix(cur_h, d_rock.a, rw);
             cur_n = normalize(mix(cur_n, n_rock, rw));
             det_rough = mix(0.88, 0.74, rw);
@@ -483,7 +494,7 @@ void fragment() {
             float cliff_shed = 1.0 - smoothstep(0.22, 0.46, rel_slope);
             float snow_raw = terr.a + max(elev - (0.34 - hemi_winter * 0.12), 0.0) * 1.12 + lat_snow * 0.36;
             float snow_mask = height_weight(cur_h, 1.0 - cur_h * 0.45, clamp(smoothstep(0.38, 0.72, snow_raw) * mix(0.20, 1.0, cliff_shed), 0.0, 1.0), 0.075);
-            vec3 snow_col = mix(vec3(0.82, 0.88, 0.95), vec3(0.96, 0.97, 0.98), clamp(dot(n_macro, s_dir) * 0.5 + 0.5, 0.0, 1.0));
+            vec3 snow_col = srgb(mix(vec3(0.83, 0.87, 0.93), vec3(0.95, 0.95, 0.96), clamp(dot(n_macro, s_dir) * 0.5 + 0.5, 0.0, 1.0)));
             bio = mix(bio, snow_col, snow_mask);
             cur_n = normalize(mix(cur_n, vec3(0.0, 0.0, 1.0), snow_mask * 0.65));
             det_rough = mix(det_rough, 0.58, snow_mask);
@@ -505,9 +516,9 @@ void fragment() {
         if (id <= 1) {
             float stipple = vnoise(muv * vec2(1250.0, 820.0));
             float dune_wave = sin((muv.x * 165.0 + muv.y * 85.0) + stipple * 3.8) * 0.5 + 0.5;
-            vec3 desert_paper = mix(vec3(0.81, 0.75, 0.61), vec3(0.71, 0.64, 0.50), dune_wave * 0.30 + (1.0 - valley_ao) * 0.70);
-            vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.34) * 1.06;
-            vec3 paper_uncol = desert_paper * clamp(parch_neutral, vec3(0.80), vec3(1.05));
+            vec3 desert_paper = srgb(mix(vec3(0.84, 0.77, 0.62), vec3(0.75, 0.67, 0.52), dune_wave * 0.30 + (1.0 - valley_ao) * 0.70));
+            float parch_tone = clamp(parch_luma / PARCH_MEAN, 0.80, 1.12);
+            vec3 paper_uncol = desert_paper * parch_tone;
             if (map_mode == 1) land_col_out = bio;
             else if (map_mode == 2) land_col_out = paper_uncol;
             else {
@@ -524,17 +535,18 @@ void fragment() {
 
             float nat_ribbon = 0.0;
             if (has_packed_rim > 0.5) {
-                nat_ribbon = 1.0 - smoothstep(0.0, 0.56, nat_sdf);
+                // Ice dogru sonumlenen serit; G kanali yalniz kara sinirini tutar (kiyiyi degil)
+                float ribbon_px = mix(6.0, 16.0, smoothstep(40.0, 420.0, cam_dist));
+                nat_ribbon = pow(1.0 - clamp(nat_sdf * NATION_RANGE_PX / ribbon_px, 0.0, 1.0), 1.5);
             } else if (rim_dist < 0.48) {
                 nat_ribbon = sample_national_ribbon_fast(muv, id_step, id, pol);
             }
 
-            float rim_inner = 1.0 - smoothstep(0.0, 0.30, rim_dist);
-            vec3 parch_neutral = mix(vec3(parch_luma), parch, 0.30) * 1.04;
-            vec3 pastel = mix(pol_noble, vec3(0.93, 0.89, 0.80), 0.26);
-            vec3 paper_col = pastel * clamp(parch_neutral, vec3(0.80), vec3(1.03));
+            float parch_tone = clamp(parch_luma / PARCH_MEAN, 0.80, 1.10);
+            vec3 pastel = mix(pol_noble, srgb(vec3(0.91, 0.87, 0.76)), 0.36);
+            vec3 paper_col = pastel * parch_tone;
 
-            paper_col = mix(paper_col, pol_noble * clamp(parch_neutral, vec3(0.72), vec3(0.96)), max(nat_ribbon * 0.72, rim_inner * 0.26));
+            paper_col = mix(paper_col, pol_noble * parch_tone * 0.85, nat_ribbon * 0.85);
 
             float mtn_mask = clamp(smoothstep(0.08, 0.28, elev) * 0.90 + smoothstep(0.028, 0.14, rel_slope) * 0.98, 0.0, 1.0);
             if ((map_mode == 2 || paper_mix > 0.02) && mtn_mask > 0.01) {
@@ -545,7 +557,7 @@ void fragment() {
                 float h_freq = sin(muv.x * 5200.0 - muv.y * 3600.0 + vnoise(muv * vec2(1100.0, 720.0)) * 2.1);
                 float hach = smoothstep(0.28, 0.85, h_freq) * smoothstep(0.036, 0.14, rel_slope) * mtn_mask * h_aa;
                 paper_col = mix(paper_col, paper_col * vec3(0.67, 0.60, 0.52), shade_neg * 0.58);
-                paper_col = mix(paper_col, vec3(0.99, 0.96, 0.89), shade_pos * 0.30);
+                paper_col = mix(paper_col, srgb(vec3(0.97, 0.93, 0.83)), shade_pos * 0.25);
                 paper_col = mix(paper_col, paper_col * vec3(0.58, 0.50, 0.42), hach * 0.04);
             }
 
@@ -555,38 +567,37 @@ void fragment() {
             } else if (map_mode == 2) {
                 land_col_out = paper_col;
             } else if (map_mode == 3) {
-                vec3 calm = mix(vec3(0.77, 0.74, 0.67), pol_noble, 0.15) * (0.94 * clamp(parch_luma * 1.10, 0.84, 1.04));
-                land_col_out = mix(calm, calm * vec3(0.68, 0.62, 0.55), nat_ribbon * 0.34);
+                vec3 calm = mix(srgb(vec3(0.80, 0.76, 0.67)), pol_noble, 0.15) * parch_tone;
+                land_col_out = mix(calm, calm * vec3(0.55, 0.48, 0.40), nat_ribbon * 0.50);
             } else if (map_mode == 5) {
                 vec4 mt = texelFetch(mode_lut, ivec2(clamp(id, 0, 4095), 0), 0);
-                vec3 base_m = mix(bio * 0.95, vec3(0.88, 0.85, 0.78), 0.25);
+                vec3 base_m = mix(bio * 0.95, srgb(vec3(0.86, 0.82, 0.74)), 0.25);
                 land_col_out = mix(base_m, mt.rgb, mt.a);
             } else if (map_mode == 4) {
-                vec3 hypso = mix(vec3(0.30, 0.58, 0.33), vec3(0.80, 0.75, 0.42), smoothstep(0.04, 0.22, elev));
-                hypso = mix(hypso, vec3(0.72, 0.41, 0.25), smoothstep(0.22, 0.44, elev));
-                hypso = mix(hypso, vec3(0.46, 0.27, 0.21), smoothstep(0.44, 0.62, elev));
-                hypso = mix(hypso, vec3(0.94, 0.94, 0.92), smoothstep(0.60, 0.78, elev));
+                vec3 hypso = mix(srgb(vec3(0.38, 0.60, 0.37)), srgb(vec3(0.80, 0.74, 0.45)), smoothstep(0.04, 0.22, elev));
+                hypso = mix(hypso, srgb(vec3(0.72, 0.46, 0.28)), smoothstep(0.22, 0.44, elev));
+                hypso = mix(hypso, srgb(vec3(0.49, 0.31, 0.23)), smoothstep(0.44, 0.62, elev));
+                hypso = mix(hypso, srgb(vec3(0.94, 0.94, 0.92)), smoothstep(0.60, 0.78, elev));
                 land_col_out = hypso * clamp(dot(n_rel, s_dir), 0.38, 1.18) * mix(1.0, valley_ao, 0.50);
             } else {
-                float mid_zoom = smoothstep(115.0, 275.0, cam_dist);
+                float mid_zoom = smoothstep(60.0, 240.0, cam_dist);
                 float bio_luma = dot(bio, vec3(0.299, 0.587, 0.114));
-                vec3 pol_lit = pol_noble * clamp(bio_luma * 1.75 + 0.38, 0.54, 1.28);
-                vec3 living_col = mix(bio, pol_lit, mix(0.08, 0.48, mid_zoom));
-                vec3 ribbon_col = mix(pol_lit, pol_noble, 0.46);
-                living_col = mix(living_col, ribbon_col, nat_ribbon * mix(0.68, 0.52, mid_zoom));
+                vec3 pol_lit = pol_noble * clamp(bio_luma * 3.0 + 0.50, 0.65, 1.30);
+                vec3 living_col = mix(bio, pol_lit, mix(0.06, 0.50, mid_zoom));
+                living_col = mix(living_col, pol_noble * 0.90, nat_ribbon * 0.80);
                 land_col_out = mix(living_col, paper_col, paper_mix);
             }
 
             if (raw_id == selected_id && raw_id >= 2) {
                 float pulse = 0.5 + 0.5 * sin(TIME * 2.8);
                 float edge_glow = 1.0 - smoothstep(0.0, 0.24, rim_dist);
-                vec3 gold_rim = vec3(1.0, 0.86, 0.46);
+                vec3 gold_rim = srgb(vec3(1.0, 0.86, 0.46));
                 land_col_out = mix(land_col_out, gold_rim, 0.12 + pulse * 0.04);
                 land_col_out = mix(land_col_out, gold_rim, edge_glow * (0.48 + pulse * 0.16));
                 land_emit += gold_rim * edge_glow * (0.16 + pulse * 0.08);
             } else if (raw_id == hovered_id && raw_id >= 2) {
                 float edge_hov = 1.0 - smoothstep(0.0, 0.20, rim_dist);
-                vec3 ivory_hov = vec3(0.99, 0.94, 0.80);
+                vec3 ivory_hov = srgb(vec3(0.99, 0.94, 0.80));
                 land_col_out = mix(land_col_out, ivory_hov, 0.08 + edge_hov * 0.28);
                 land_emit += ivory_hov * edge_hov * 0.07;
             }
@@ -608,14 +619,14 @@ void fragment() {
     NORMAL = normalize((VIEW_MATRIX * vec4(n_final, 0.0)).xyz);
 
     if (riv.a > 0.04 && land_aa > 0.15) {
-        float riv_edge = smoothstep(0.40 - fw_riv * 1.10, 0.50 + fw_riv * 1.10, riv.a);
+        float riv_edge = smoothstep(0.34 - fw_riv, 0.66 + fw_riv, riv.a);
         float riv_sharp = mix(riv.a, riv_edge, close_detail * (1.0 - paper_mix));
         float riv_bank = smoothstep(0.10, 0.38, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
-        col = mix(col, col * vec3(0.84, 0.89, 0.80), riv_bank * 0.36);
-        vec3 riv_col = mix(vec3(0.08, 0.28, 0.40), riv.rgb, paper_mix);
-        col = mix(col, riv_col, riv_sharp * mix(0.88, 0.86, paper_mix));
-        out_rough = mix(out_rough, 0.18, riv_sharp * (1.0 - paper_mix));
-        out_spec = mix(out_spec, 0.66, riv_sharp * (1.0 - paper_mix));
+        col = mix(col, col * vec3(0.70, 0.78, 0.62), riv_bank * 0.45);
+        vec3 riv_col = mix(srgb(vec3(0.17, 0.37, 0.45)), riv.rgb, paper_mix);
+        col = mix(col, riv_col, riv_sharp * 0.90);
+        out_rough = mix(out_rough, 0.40, riv_sharp * (1.0 - paper_mix));
+        out_spec = mix(out_spec, 0.35, riv_sharp * (1.0 - paper_mix));
     }
 
     float cld_a = vnoise(muv * vec2(10.5, 7.0) + vec2(TIME * 0.0038, TIME * 0.0018));
@@ -624,12 +635,13 @@ void fragment() {
     col *= 1.0 - cloud_sh * mix(0.08, 0.018, paper_mix);
 
     // Single-source 8K engraved border overlay (no double border!)
-    float bdr_mode_str = (map_mode == 1) ? 0.30 : (map_mode == 4 ? 0.36 : mix(0.88, 0.98, paper_mix));
-    col = mix(col, bdr.rgb, bdr.a * bdr_mode_str);
+    float bdr_mode_str = (map_mode == 1) ? 0.30 : (map_mode == 4 ? 0.36 : mix(mix(0.88, 0.70, close_detail), 0.98, paper_mix));
+    float coast_ink_keep = mix(1.0, smoothstep(0.8, 2.4, rim_sample.b * COAST_RANGE_PX), close_detail * (1.0 - paper_mix));
+    col = mix(col, bdr.rgb, bdr.a * bdr_mode_str * coast_ink_keep);
 
     if (paper_mix < 0.98) {
         float haze = smoothstep(260.0, 690.0, frag_dist) * (1.0 - paper_mix) * 0.09;
-        vec3 haze_col = mix(vec3(0.68, 0.78, 0.88), vec3(0.90, 0.85, 0.76), clamp(dot(view_dir, -s_dir) * 0.5 + 0.5, 0.0, 1.0) * 0.50);
+        vec3 haze_col = srgb(mix(vec3(0.68, 0.78, 0.88), vec3(0.90, 0.85, 0.76), clamp(dot(view_dir, -s_dir) * 0.5 + 0.5, 0.0, 1.0) * 0.50));
         col = mix(col, haze_col, haze);
     }
 
@@ -643,15 +655,15 @@ void fragment() {
         bool is_horiz = edge_uv.y < edge_uv.x;
         float deg_idx = floor((is_horiz ? lon_deg : lat_deg) / 10.0);
         float checker = mod(abs(deg_idx), 2.0);
-        vec3 ivory = vec3(0.91, 0.87, 0.78);
-        vec3 ink_n = vec3(0.14, 0.11, 0.09);
+        vec3 ivory = srgb(vec3(0.91, 0.87, 0.78));
+        vec3 ink_n = srgb(vec3(0.20, 0.16, 0.13));
         vec3 frame_col = ivory;
         if (e_dist < 0.0022 || (e_dist > 0.0044 && e_dist < 0.0052) || (e_dist > 0.0094 && e_dist < 0.0106)) {
             frame_col = ink_n;
         } else if (e_dist >= 0.0052 && e_dist <= 0.0094) {
             frame_col = mix(ivory, ink_n, checker);
         } else if (e_dist >= 0.0022 && e_dist <= 0.0044) {
-            frame_col = vec3(0.82, 0.76, 0.65);
+            frame_col = srgb(vec3(0.82, 0.76, 0.65));
         }
         col = mix(col, frame_col, mix(0.65, 0.98, paper_mix));
         emit = vec3(0.0);

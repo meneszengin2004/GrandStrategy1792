@@ -53,7 +53,7 @@ public partial class Map3DPrototype : Node3D
     private Label _cardLore = null!;
     private readonly Dictionary<string, (string Tag, string Regime, int Tier, string Head, string Gov, string Note)> _countryMeta = new();
     private Image _modeLutImg = null!;
-    private DirectionalLight3D _sun = null!;
+    private VictoriaMapVisuals? _visuals;
     private float _seasonPhase = 0.025f; // 10 Ocak 1792 baslangici
     private static readonly string[] MonthsTr = { "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık" };
     private ImageTexture _modeLutTex = null!;
@@ -372,6 +372,7 @@ public partial class Map3DPrototype : Node3D
         var vicVisuals = new VictoriaMapVisuals { Name = "VictoriaMapVisuals" };
         vicVisuals.Initialize(_land);
         AddChild(vicVisuals);
+        _visuals = vicVisuals;
         lut.Dispose();
         _land.SetShaderParameter("rim_tex", ImageTexture.CreateFromImage(Load(Dir + "rim.png")));
         _land.SetShaderParameter("terrain_tex", ImageTexture.CreateFromImage(_terrain));
@@ -410,51 +411,7 @@ public partial class Map3DPrototype : Node3D
         BuildAtlasFrame(size);
         BuildCityLabels(cityCapitals);
 
-        // Tek kaynak aydinlatma/ortam (VictoriaMapVisuals ile birebir hizali — ilk kare sicramasi yok)
-        _sun = new DirectionalLight3D
-        {
-            Name = "VictoriaSun",
-            LightEnergy = 1.48f,
-            LightColor = new Color(1.0f, 0.95f, 0.85f),
-            ShadowEnabled = true,
-            ShadowBlur = 1.35f,
-            ShadowOpacity = 0.44f,
-            ShadowBias = 0.065f,
-            ShadowNormalBias = 0.95f,
-            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
-            DirectionalShadowMaxDistance = 240f,
-            DirectionalShadowFadeStart = 0.78f,
-            DirectionalShadowSplit1 = 0.06f,
-            DirectionalShadowSplit2 = 0.18f,
-            DirectionalShadowSplit3 = 0.45f
-        };
-        _sun.RotationDegrees = new Vector3(-31f, -136f, 0f);
-        AddChild(_sun);
-
-        var env = new Godot.Environment
-        {
-            BackgroundMode = Godot.Environment.BGMode.Color,
-            BackgroundColor = new Color(0.036f, 0.084f, 0.130f),
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.74f, 0.82f, 0.92f),
-            AmbientLightEnergy = 0.58f,
-            TonemapMode = Godot.Environment.ToneMapper.Aces,
-            TonemapExposure = 1.06f,
-            TonemapWhite = 1.25f,
-            GlowEnabled = true,
-            GlowNormalized = true,
-            GlowIntensity = 0.18f,
-            GlowStrength = 0.48f,
-            GlowBloom = 0.025f,
-            GlowHdrThreshold = 1.28f,
-            GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight,
-            AdjustmentEnabled = true,
-            AdjustmentBrightness = 1.02f,
-            AdjustmentContrast = 1.06f,
-            AdjustmentSaturation = 1.10f,
-            FogEnabled = false,
-        };
-        AddChild(new WorldEnvironment { Name = "VictoriaWorldEnvironment", Environment = env });
+        // Gunes ve WorldEnvironment tek yerden yonetilir: VictoriaMapVisuals.
 
         if (ResourceLoader.Exists("res://shaders/paper_vignette.gdshader"))
         {
@@ -542,11 +499,7 @@ public partial class Map3DPrototype : Node3D
     private void ApplySeason()
     {
         _land?.SetShaderParameter("season_phase", _seasonPhase);
-        if (_sun != null)
-        {
-            float tilt = -48f - Mathf.Cos(_seasonPhase * Mathf.Tau) * 10f;
-            _sun.RotationDegrees = new Vector3(tilt, -36f + Mathf.Sin(_seasonPhase * Mathf.Tau) * 8f, 0f);
-        }
+        _visuals?.SetSeason(_seasonPhase);
         UpdateStatusBar();
     }
 
@@ -973,7 +926,7 @@ public partial class Map3DPrototype : Node3D
                 PixelSize = pxSize * fitScale,
                 OutlineSize = isSea ? 1 : 3,
                 Modulate = ink,
-                OutlineModulate = isSea ? new Color(0.92f, 0.95f, 0.96f, 0.16f) : new Color(0.95f, 0.91f, 0.82f, 0.62f),
+                OutlineModulate = isSea ? new Color(0.92f, 0.95f, 0.96f, 0.16f) : new Color(0.95f, 0.91f, 0.82f, 0.85f),
                 Position = new Vector3(pos.X * S, yNow, (pos.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yawDeg, 0f),
                 DoubleSided = false,
@@ -1307,7 +1260,7 @@ public partial class Map3DPrototype : Node3D
                 if (vis)
                 {
                     l.Modulate = new Color(0.055f, 0.040f, 0.028f, 0.95f * a);
-                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.62f * a);
+                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.85f * a);
                 }
             }
         }
