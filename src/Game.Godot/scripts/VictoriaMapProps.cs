@@ -54,7 +54,7 @@ public partial class VictoriaMapProps : Node3D
         Visible = (scale > 0.015f) || (riverFade > 0.015f);
         if (!Visible) return;
 
-        bool wantShadows = (camDist < 175.0f) && (atlasBlend < 0.30f);
+        bool wantShadows = (camDist < 175.0f) && (atlasBlend < 0.45f);
         if (wantShadows != _shadowsOn)
         {
             _shadowsOn = wantShadows;

@@ -82,6 +82,7 @@ public partial class Map3DPrototype : Node3D
 
     private float _lastCountryAlpha = -1f;
     private Color _lastSeaCol = new(-1f, -1f, -1f, -1f);
+    private float _lastMajorAlpha = -1f;
     private float _lastCapAlpha = -1f;
     private float _lastCityAlpha = -1f;
 
@@ -474,6 +475,7 @@ public partial class Map3DPrototype : Node3D
         var initMesh = _chunkMeshes[_currentTerrainLod];
         var chunkAabb = new Aabb(new Vector3(0f, -1.5f, 0f), new Vector3(chunkW, HeightScale + 5.0f, chunkH));
 
+        _terrainCastShadows = _atlasBlend < 0.45f;
         var chunksRoot = new Node3D { Name = "TerrainChunks" };
         AddChild(chunksRoot);
 
@@ -487,7 +489,7 @@ public partial class Map3DPrototype : Node3D
                     MaterialOverride = _land,
                     Position = new Vector3(cx * chunkW, 0f, cz * chunkH),
                     CustomAabb = chunkAabb,
-                    CastShadow = _atlasBlend > 0.55f ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On
+                    CastShadow = _terrainCastShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
                 };
                 chunksRoot.AddChild(mi);
                 _terrainChunks.Add(mi);
@@ -1311,8 +1313,9 @@ public partial class Map3DPrototype : Node3D
         float majorAlpha = (1f - Mathf.SmoothStep(160f, 235f, Distance)) * atlasCityMul;
         float capAlpha = (1f - Mathf.SmoothStep(102f, 150f, Distance)) * atlasCityMul;
         float cityAlpha = (1f - Mathf.SmoothStep(54f, 88f, Distance)) * (1f - _atlasBlend * 0.45f);
-        if (Mathf.Abs(capAlpha - _lastCapAlpha) >= 0.005f || Mathf.Abs(cityAlpha - _lastCityAlpha) >= 0.005f || Mathf.Abs(Distance - _lastCityOverlapDist) >= 3.0f)
+        if (Mathf.Abs(majorAlpha - _lastMajorAlpha) >= 0.005f || Mathf.Abs(capAlpha - _lastCapAlpha) >= 0.005f || Mathf.Abs(cityAlpha - _lastCityAlpha) >= 0.005f || Mathf.Abs(Distance - _lastCityOverlapDist) >= 3.0f)
         {
+            _lastMajorAlpha = majorAlpha;
             _lastCapAlpha = capAlpha;
             _lastCityAlpha = cityAlpha;
             _lastCityOverlapDist = Distance;
@@ -1445,14 +1448,13 @@ public partial class Map3DPrototype : Node3D
             _visuals?.SetAtlasBlend(_atlasBlend);
             _vignetteMat?.SetShaderParameter("intensity", Mathf.Lerp(0.22f, 0.42f, _atlasBlend));
             SyncLabelHeightsAndSeaColors();
-            bool wantTerrainShadows = _atlasBlend < 0.55f;
+            bool wantTerrainShadows = _atlasBlend < 0.45f;
             if (wantTerrainShadows != _terrainCastShadows)
             {
                 _terrainCastShadows = wantTerrainShadows;
                 var sm = wantTerrainShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
                 for (int ci = 0; ci < _terrainChunks.Count; ci++)
                     _terrainChunks[ci].CastShadow = sm;
-                _visuals?.SetAtlasMode(!wantTerrainShadows);
             }
             blendChanged = true;
         }

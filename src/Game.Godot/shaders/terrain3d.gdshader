@@ -500,7 +500,7 @@ void fragment() {
             vec3 n_rock = vec3(0.0, 0.0, 1.0);
 
             float pbr_vis = has_detail_tex * (1.0 - paper_mix) * (0.36 + 0.62 * close_detail);
-            if (pbr_vis > 0.01) {
+            if (pbr_vis > 0.06) {
                 sample_detail(detail_grass_tex, detail_grass_norm, wp, dwp_x, dwp_y, 0.115, det_blend_w, ultra_close, d_grass, n_grass);
                 sample_detail(detail_forest_tex, detail_forest_norm, wp, dwp_x, dwp_y, 0.140, det_blend_w, ultra_close, d_forest, n_forest);
                 sample_detail(detail_sand_tex, detail_sand_norm, wp, dwp_x, dwp_y, 0.095, det_blend_w, ultra_close, d_sand, n_sand);
@@ -732,7 +732,7 @@ void fragment() {
         col = mix(col, col * vec3(0.70, 0.78, 0.62), riv_bank * 0.45);
         vec3 atlas_riv_col = mix(srgb(vec3(0.25, 0.40, 0.46)), riv.rgb * 0.72, 0.15);
         vec3 riv_col = mix(srgb(vec3(0.18, 0.45, 0.55)), atlas_riv_col, paper_mix);
-        float riv_2d_keep = mix(0.78, 0.25, close_detail * (1.0 - paper_mix));
+        float riv_2d_keep = mix(0.78, 0.04, close_detail * (1.0 - paper_mix));
         float riv_atlas_clean = mix(riv_sharp * 0.88 * riv_2d_keep, smoothstep(0.28 - fw_riv * 0.5, 0.62 + fw_riv * 0.5, riv.a) * 0.80, paper_mix);
         col = mix(col, riv_col, riv_atlas_clean);
         out_rough = mix(out_rough, 0.40, riv_sharp * (1.0 - paper_mix));
