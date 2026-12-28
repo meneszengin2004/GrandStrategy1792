@@ -613,6 +613,34 @@ public partial class Map3DPrototype : Node3D
         SetExtra(805, "Büyük Britanya  •  Britanya Hondurası (Belize)", GetProvinceColor("Büyük Britanya", "#b84b4b", 805));
         SetExtra(806, "Miskito Krallığı  •  Miskito Sahili", GetProvinceColor("Miskito Krallığı", "#7d9e64", 806));
         SetExtra(807, "Butan Krallığı  •  Punakha", GetProvinceColor("Butan Krallığı", "#c9743c", 807));
+        // Faz 22: Dunyadaki Tum Kucuk Adalar ve Takimadalar (1792)
+        SetExtra(808, "Hawaii Krallığı  •  Hawaii", GetProvinceColor("Hawaii Krallığı", "#c46b5a", 808));
+        SetExtra(809, "Fiji Şeflikleri  •  Viti Levu", GetProvinceColor("Fiji Şeflikleri", "#6a9e8c", 809));
+        SetExtra(810, "Yeni Kaledonya  •  Kanak", GetProvinceColor("Yeni Kaledonya", "#889e6e", 810));
+        SetExtra(811, "Samoa  •  Savai'i & Upolu", GetProvinceColor("Samoa", "#5f8ea8", 811));
+        SetExtra(812, "Tonga İmparatorluğu  •  Tongatapu", GetProvinceColor("Tonga İmparatorluğu", "#a86b82", 812));
+        SetExtra(813, "Fransa Krallığı  •  Kerguelen Adaları", GetProvinceColor("Fransa Krallığı", "#3a5a8c", 813));
+        SetExtra(814, "İspanya Krallığı  •  Kanarya Adaları", GetProvinceColor("İspanya Krallığı", "#d4a644", 814));
+        SetExtra(815, "Komor Sultanlıkları  •  Komorlar", GetProvinceColor("Komor Sultanlıkları", "#52946d", 815));
+        SetExtra(816, "Portekiz Krallığı  •  Cape Verde", GetProvinceColor("Portekiz Krallığı", "#3b7a57", 816));
+        SetExtra(817, "Portekiz Krallığı  •  Azor Adaları", GetProvinceColor("Portekiz Krallığı", "#3b7a57", 817));
+        SetExtra(818, "Portekiz Krallığı  •  Madeira", GetProvinceColor("Portekiz Krallığı", "#3b7a57", 818));
+        SetExtra(819, "Portekiz Krallığı  •  São Tomé ve Príncipe", GetProvinceColor("Portekiz Krallığı", "#3b7a57", 819));
+        SetExtra(820, "Fransa Krallığı  •  Mauritius", GetProvinceColor("Fransa Krallığı", "#3a5a8c", 820));
+        SetExtra(821, "Fransa Krallığı  •  Réunion", GetProvinceColor("Fransa Krallığı", "#3a5a8c", 821));
+        SetExtra(822, "Fransa Krallığı  •  Seyşeller", GetProvinceColor("Fransa Krallığı", "#3a5a8c", 822));
+        SetExtra(823, "Mahra Sultanlığı  •  Sokotra", GetProvinceColor("Mahra Sultanlığı", "#b88a56", 823));
+        SetExtra(824, "Maldivler Sultanlığı  •  Malé", GetProvinceColor("Maldivler Sultanlığı", "#4d8ca0", 824));
+        SetExtra(825, "Andaman ve Nikobar Adaları  •  Port Blair", GetProvinceColor("Andaman ve Nikobar Adaları", "#7c9460", 825));
+        SetExtra(826, "Büyük Britanya  •  St. Helena", GetProvinceColor("Büyük Britanya", "#b84b4b", 826));
+        SetExtra(827, "Büyük Britanya  •  Bermuda", GetProvinceColor("Büyük Britanya", "#b84b4b", 827));
+        SetExtra(828, "İspanya Krallığı  •  Galápagos", GetProvinceColor("İspanya Krallığı", "#d4a644", 828));
+        SetExtra(829, "Tahiti Krallığı  •  Pōmare", GetProvinceColor("Tahiti Krallığı", "#b8785a", 829));
+        SetExtra(830, "Vanuatu  •  Yeni Hebridler", GetProvinceColor("Vanuatu", "#78997e", 830));
+        SetExtra(831, "Solomon Adaları  •  Guadalcanal", GetProvinceColor("Solomon Adaları", "#6b8e5e", 831));
+        SetExtra(832, "Danimarka-Norveç  •  Faroe Adaları", GetProvinceColor("Danimarka-Norveç", "#a84a56", 832));
+        SetExtra(833, "Büyük Britanya  •  Güney Georgia", GetProvinceColor("Büyük Britanya", "#b84b4b", 833));
+        SetExtra(834, "Tristan da Cunha  •  Tristan da Cunha", GetProvinceColor("Tristan da Cunha", "#7e8e9e", 834));
 
         // Patagonya 1792 devlet/bolge ayrimi
         SetExtra(758, "Mapuche Konfederasyonu  •  Araukanya", GetProvinceColor("Mapuche Konfederasyonu", "#b38b59", 758));
