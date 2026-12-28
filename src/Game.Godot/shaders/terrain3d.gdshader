@@ -371,8 +371,8 @@ void fragment() {
         float sea_tone = clamp(mix(1.0, sea_fine_luma / PARCH_MEAN, 0.34), 0.93, 1.05);
 
         vec3 paper_sea = mix(
-            srgb(vec3(0.71, 0.76, 0.74)),
-            srgb(vec3(0.58, 0.65, 0.65)),
+            srgb(vec3(0.60, 0.69, 0.70)),
+            srgb(vec3(0.46, 0.57, 0.60)),
             smoothstep(0.16, 0.92, depth)
         ) * sea_tone;
 
@@ -634,13 +634,13 @@ void fragment() {
             float parch_tone = clamp(mix(1.0, fine_luma / PARCH_MEAN, 0.32), 0.92, 1.05);
             float cotton_micro = (vnoise(wp * 2.6) - 0.5) * 0.020;
 
-            // Gercek 19. yy tasbaski: pamuklu kagida emilmis pastel ton (neon kirmizi/mavi yok)
-            vec3 pol_litho = clamp(mix(vec3(pol_luma), pol, 0.68), vec3(0.0), vec3(1.0));
-            vec3 pastel = mix(pol_litho, srgb(vec3(0.89, 0.85, 0.77)), 0.30);
+            // Victoria 3 tatli noktasi: ne neon ne sut gibi soluk, zengin tasbaski pigment
+            vec3 pol_litho = clamp(mix(vec3(pol_luma), pol, 0.98), vec3(0.0), vec3(1.0));
+            vec3 pastel = mix(pol_litho, srgb(vec3(0.90, 0.86, 0.78)), 0.12);
             vec3 paper_col = pastel * (parch_tone + cotton_micro);
 
-            // Yumusak renkli ic ulke seridi (kucuk Avrupa devletlerini bogmadan ayirir)
-            float atlas_ribbon = nat_ribbon * 0.46;
+            // Belirgin ama zarif renkli ic ulke seridi
+            float atlas_ribbon = nat_ribbon * 0.62;
             vec3 ribbon_ink = mix(pol_litho * 0.58, srgb(vec3(0.26, 0.21, 0.17)), 0.24);
             paper_col = mix(paper_col, ribbon_ink * parch_tone, atlas_ribbon);
 

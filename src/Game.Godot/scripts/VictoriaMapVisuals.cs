@@ -307,8 +307,8 @@ public partial class VictoriaMapVisuals : Node
             env.GlowBloom = Mathf.Lerp(0.025f, 0.0f, b);
 
             env.AdjustmentBrightness = Mathf.Lerp(0.99f, 1.01f, b);
-            env.AdjustmentContrast = Mathf.Lerp(1.13f, 1.04f, b);
-            env.AdjustmentSaturation = Mathf.Lerp(1.28f, 0.85f, b);
+            env.AdjustmentContrast = Mathf.Lerp(1.13f, 1.09f, b);
+            env.AdjustmentSaturation = Mathf.Lerp(1.28f, 1.10f, b);
 
             env.AmbientLightColor = new Color(0.74f, 0.82f, 0.92f).Lerp(new Color(0.92f, 0.90f, 0.86f), b);
             env.AmbientLightEnergy = Mathf.Lerp(0.48f, 0.54f, b);
