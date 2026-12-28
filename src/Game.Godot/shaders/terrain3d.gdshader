@@ -366,17 +366,17 @@ void fragment() {
         float sea_u = sea_px * UNITS_PER_PX;                                // ayni uzaklik (3D birim)
         float fw_px = fw_c / SHORE * SEA_RANGE_PX;
 
-        // Victoria 3 tasbaski atlas denizi: cok acik krem-camgobegi + 3 ince kiyi konturu
-        float sea_tone = clamp(mix(1.0, parch_luma / PARCH_MEAN, 0.42), 0.93, 1.05);
-        vec3 paper_sea = mix(srgb(vec3(0.66, 0.75, 0.76)), srgb(vec3(0.55, 0.66, 0.69)), smoothstep(0.30, 0.95, depth)) * sea_tone;
-        float coast_halo = exp(-sea_px / 9.0);
-        paper_sea = mix(paper_sea, srgb(vec3(0.76, 0.82, 0.80)) * sea_tone, coast_halo * 0.35);
-        float line_aa = max(fw_px, 0.32);
-        float l1 = 1.0 - smoothstep(0.22, 0.22 + line_aa, abs(sea_px - 2.6));
-        float l2 = 1.0 - smoothstep(0.22, 0.22 + line_aa, abs(sea_px - 6.2));
-        float l3 = 1.0 - smoothstep(0.22, 0.22 + line_aa, abs(sea_px - 11.2));
+        // Dengeli Victoria 3 atlas denizi: ulke renklerini one cikaran serin mavi-gri + ince kontur
+        float sea_tone = clamp(mix(1.0, parch_luma / PARCH_MEAN, 0.68), 0.88, 1.08);
+        vec3 paper_sea = mix(srgb(vec3(0.49, 0.63, 0.67)), srgb(vec3(0.37, 0.51, 0.57)), smoothstep(0.25, 0.95, depth)) * sea_tone;
+        float coast_halo = exp(-sea_px / 7.5);
+        paper_sea = mix(paper_sea, srgb(vec3(0.62, 0.72, 0.73)) * sea_tone, coast_halo * 0.24);
+        float line_aa = max(fw_px, 0.34);
+        float l1 = 1.0 - smoothstep(0.24, 0.24 + line_aa, abs(sea_px - 3.0));
+        float l2 = 1.0 - smoothstep(0.24, 0.24 + line_aa, abs(sea_px - 7.0));
+        float l3 = 1.0 - smoothstep(0.24, 0.24 + line_aa, abs(sea_px - 12.8));
         float line_fade = 1.0 - smoothstep(1.2, 3.0, fw_px);
-        paper_sea = mix(paper_sea, srgb(vec3(0.32, 0.43, 0.47)), (l1 * 0.24 + l2 * 0.14 + l3 * 0.07) * line_fade);
+        paper_sea = mix(paper_sea, srgb(vec3(0.22, 0.34, 0.40)), (l1 * 0.34 + l2 * 0.20 + l3 * 0.10) * line_fade);
 
         vec3 ocean = paper_sea;
         vec3 wn = vec3(0.0, 1.0, 0.0);
@@ -594,7 +594,7 @@ void fragment() {
         if (id <= 1) {
             float stipple = vnoise(muv * vec2(1250.0, 820.0));
             float dune_wave = sin((muv.x * 165.0 + muv.y * 85.0) + stipple * 3.8) * 0.5 + 0.5;
-            vec3 desert_paper = srgb(mix(vec3(0.89, 0.84, 0.74), vec3(0.83, 0.77, 0.66), dune_wave * 0.22 + (1.0 - valley_ao) * 0.45));
+            vec3 desert_paper = srgb(mix(vec3(0.86, 0.80, 0.66), vec3(0.78, 0.70, 0.56), dune_wave * 0.26 + (1.0 - valley_ao) * 0.55));
             float parch_tone = clamp(mix(1.0, parch_luma / PARCH_MEAN, 0.42), 0.93, 1.05);
             vec3 paper_uncol = desert_paper * parch_tone;
             if (map_mode == 1) land_col_out = bio;
@@ -620,29 +620,29 @@ void fragment() {
                 nat_ribbon = sample_national_ribbon_fast(muv, id_step, id, pol);
             }
 
-            // Temiz pamuklu kagit dokusu (camurlu leke yok)
-            float parch_tone = clamp(mix(1.0, parch_luma / PARCH_MEAN, 0.44), 0.93, 1.05);
-            // Victoria 3 tarzi yumusak, kremsi pastel tasbaski ulke renkleri
-            vec3 pol_soft = clamp(mix(vec3(pol_luma), pol, 0.68), vec3(0.0), vec3(1.0));
-            vec3 pastel = mix(pol_soft, srgb(vec3(0.93, 0.90, 0.82)), 0.44);
+            // Canli ama temiz kagit dokusu
+            float parch_tone = clamp(mix(1.0, parch_luma / PARCH_MEAN, 0.68), 0.88, 1.08);
+            // Victoria 3 dengesi: soluk beyaz degil, zengin/asil doygunlukta tasbaski renkleri
+            vec3 pol_soft = clamp(mix(vec3(pol_luma), pol, 1.04), vec3(0.0), vec3(1.0));
+            vec3 pastel = mix(pol_soft, srgb(vec3(0.93, 0.89, 0.80)), 0.18);
             vec3 paper_col = pastel * parch_tone;
 
-            // Zarif, ince ic ulke sinir seridi (kalin/bulanik degil)
-            float atlas_ribbon = nat_ribbon * 0.56;
-            paper_col = mix(paper_col, pol_noble * parch_tone * 0.72, atlas_ribbon);
+            // Net, doygun ic ulke sinir seridi (ulkeleri haritadan kesip ayirir)
+            float atlas_ribbon = nat_ribbon * 0.84;
+            paper_col = mix(paper_col, pol_noble * parch_tone * 0.68, atlas_ribbon);
 
-            // Cok hafif, sakin gravur kabartma fisiltisi (kagit duz ve okunakli kalir)
-            float mtn_mask = clamp(smoothstep(0.18, 0.42, elev) * 0.65 + smoothstep(0.06, 0.20, rel_slope) * 0.75, 0.0, 1.0);
+            // Okunakli ama temiz gravur kabartma (kagit duz, daglar belirgin)
+            float mtn_mask = clamp(smoothstep(0.12, 0.34, elev) * 0.80 + smoothstep(0.04, 0.16, rel_slope) * 0.85, 0.0, 1.0);
             if ((map_mode == 2 || paper_mix > 0.02) && mtn_mask > 0.01) {
                 float hill = dot(n_rel, s_dir) - dot(vec3(0.0, 1.0, 0.0), s_dir);
-                float shade_neg = clamp(-hill * 1.15, 0.0, 1.0) * mtn_mask;
-                float shade_pos = clamp(hill * 0.90, 0.0, 1.0) * mtn_mask;
+                float shade_neg = clamp(-hill * 1.35, 0.0, 1.0) * mtn_mask;
+                float shade_pos = clamp(hill * 1.05, 0.0, 1.0) * mtn_mask;
                 float h_aa = 1.0 - smoothstep(0.00038, 0.00110, max_fuv);
                 float h_freq = sin(muv.x * 5200.0 - muv.y * 3600.0 + vnoise(muv * vec2(1100.0, 720.0)) * 2.1);
-                float hach = smoothstep(0.32, 0.88, h_freq) * smoothstep(0.055, 0.18, rel_slope) * mtn_mask * h_aa;
-                paper_col = mix(paper_col, paper_col * vec3(0.76, 0.72, 0.66), shade_neg * 0.20);
-                paper_col = mix(paper_col, srgb(vec3(0.98, 0.96, 0.90)), shade_pos * 0.08);
-                paper_col = mix(paper_col, paper_col * vec3(0.68, 0.63, 0.56), hach * 0.035);
+                float hach = smoothstep(0.30, 0.86, h_freq) * smoothstep(0.045, 0.16, rel_slope) * mtn_mask * h_aa;
+                paper_col = mix(paper_col, paper_col * vec3(0.70, 0.64, 0.56), shade_neg * 0.38);
+                paper_col = mix(paper_col, srgb(vec3(0.98, 0.95, 0.88)), shade_pos * 0.14);
+                paper_col = mix(paper_col, paper_col * vec3(0.62, 0.56, 0.48), hach * 0.045);
             }
 
             if (map_mode == 1) {
