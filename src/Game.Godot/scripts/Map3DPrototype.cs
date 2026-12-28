@@ -599,6 +599,20 @@ public partial class Map3DPrototype : Node3D
         SetExtra(792, "Osmanlı İmparatorluğu  •  Şehrizor Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 792));
         SetExtra(793, "Osmanlı İmparatorluğu  •  Cidde Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 793));
         SetExtra(794, "Ragusa Cumhuriyeti  •  Dubrovnik", GetProvinceColor("Ragusa Cumhuriyeti", "#8e7652", 794));
+        // Faz 20: Kuresel 1792 Harita Denetimi Duzeltmeleri ve Yeni Tarihi Devletler
+        SetExtra(795, "Qing Hanedanı  •  Tayvan (Formosa)", GetProvinceColor("Qing Hanedanı", "#d1a838", 795));
+        SetExtra(796, "Büyük Britanya  •  Newfoundland", GetProvinceColor("Büyük Britanya", "#b84b4b", 796));
+        SetExtra(797, "İsveç Krallığı  •  İsveç Pomeranyası", GetProvinceColor("İsveç Krallığı", "#4a76a8", 797));
+        SetExtra(798, "Qing Hanedanı  •  Güney Tibet & Lhasa", GetProvinceColor("Qing Hanedanı", "#d1a838", 798));
+        SetExtra(799, "Ainu (Ezo)  •  Hokkaido", GetProvinceColor("Ainu (Ezo)", "#6c8e78", 799));
+        SetExtra(800, "Qing Hanedanı  •  Sahalin (Kuyi)", GetProvinceColor("Qing Hanedanı", "#d1a838", 800));
+        SetExtra(801, "Rus İmparatorluğu  •  Kuril Adaları", GetProvinceColor("Rus İmparatorluğu", "#4a7352", 801));
+        SetExtra(802, "İspanya Krallığı  •  Malvinas (Falkland)", GetProvinceColor("İspanya Krallığı", "#d4a644", 802));
+        SetExtra(803, "İspanya Krallığı  •  Chiloé", GetProvinceColor("İspanya Krallığı", "#d4a644", 803));
+        SetExtra(804, "İspanya Krallığı  •  Santo Domingo", GetProvinceColor("İspanya Krallığı", "#d4a644", 804));
+        SetExtra(805, "Büyük Britanya  •  Britanya Hondurası (Belize)", GetProvinceColor("Büyük Britanya", "#b84b4b", 805));
+        SetExtra(806, "Miskito Krallığı  •  Miskito Sahili", GetProvinceColor("Miskito Krallığı", "#7d9e64", 806));
+        SetExtra(807, "Butan Krallığı  •  Punakha", GetProvinceColor("Butan Krallığı", "#c9743c", 807));
 
         // Patagonya 1792 devlet/bolge ayrimi
         SetExtra(758, "Mapuche Konfederasyonu  •  Araukanya", GetProvinceColor("Mapuche Konfederasyonu", "#b38b59", 758));
