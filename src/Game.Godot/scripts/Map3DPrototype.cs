@@ -482,7 +482,7 @@ public partial class Map3DPrototype : Node3D
 
         for (int cz = 0; cz < TerrainChunksZ; cz++)
         {
-            for (int cx = 0; cx < TerrainChunksX; cx++)
+            for (int cx = -4; cx < TerrainChunksX + 4; cx++)
             {
                 var mi = new MeshInstance3D
                 {
@@ -490,7 +490,7 @@ public partial class Map3DPrototype : Node3D
                     MaterialOverride = _land,
                     Position = new Vector3(cx * chunkW, 0f, cz * chunkH),
                     CustomAabb = chunkAabb,
-                    CastShadow = _terrainCastShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
+                    CastShadow = (_terrainCastShadows && cx >= 0 && cx < TerrainChunksX) ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
                 };
                 chunksRoot.AddChild(mi);
                 _terrainChunks.Add(mi);
@@ -1111,7 +1111,7 @@ public partial class Map3DPrototype : Node3D
         };
         var deskMesh = new PlaneMesh
         {
-            Size = new Vector2(size.X + 420f, size.Y + 420f),
+            Size = new Vector2(size.X * 1.65f + 420f, size.Y + 420f),
             CenterOffset = new Vector3(size.X * 0.5f, -0.55f, size.Y * 0.5f)
         };
         AddChild(new MeshInstance3D { Mesh = deskMesh, MaterialOverride = deskMat });
@@ -1157,7 +1157,7 @@ public partial class Map3DPrototype : Node3D
             float wy = (myTop - my) / (myTop - myBot) * 5000f;
             float z = (wy + Top) * S;
             string txt = lat == 0 ? "0°" : (lat > 0 ? $"{lat}°K" : $"{-lat}°G");
-            foreach (float x in new[] { -9.5f, size.X + 9.5f })
+            foreach (float x in Array.Empty<float>()) // Faz 21: Pasifik kesintisiz birlestigi icin yan kenar etiketleri kaldirildi
             {
                 AddChild(new Label3D
                 {
@@ -1518,8 +1518,10 @@ public partial class Map3DPrototype : Node3D
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) dir.X += 1;
         if (dir != Vector2.Zero) _targetFocus += dir.Normalized() * speed;
         _targetDistance = Mathf.Clamp(_targetDistance, 32f, 670f);
-        _targetFocus.X = Mathf.Clamp(_targetFocus.X, 15f, WorldW * S - 15f);
-        _targetFocus.Y = Mathf.Clamp(_targetFocus.Y, 15f, (WorldH + Top) * S - 15f);
+        float _wrapW = WorldW * S;
+        if (_targetFocus.X < 0f) { _targetFocus.X += _wrapW; Focus = new Vector2(Focus.X + _wrapW, Focus.Y); }
+        else if (_targetFocus.X >= _wrapW) { _targetFocus.X -= _wrapW; Focus = new Vector2(Focus.X - _wrapW, Focus.Y); }
+        _targetFocus.Y = Mathf.Clamp(_targetFocus.Y, 12f, (WorldH + Top) * S + 8f);
         float camLerp = Mathf.Clamp((float)delta * 10.5f, 0f, 1f);
         bool camMoved = false;
         if (Focus.DistanceSquaredTo(_targetFocus) > 0.0004f || Mathf.Abs(Distance - _targetDistance) > 0.01f)
@@ -1587,7 +1589,7 @@ public partial class Map3DPrototype : Node3D
         Vector3 hit = o + d * tBest;
         Vector2 w = new Vector2(hit.X / S, hit.Z / S - Top);
 
-        int px = Mathf.Clamp((int)MathF.Floor(w.X / WorldW * _idsW), 0, _idsW - 1);
+        int px = Mathf.PosMod((int)MathF.Floor(w.X / WorldW * _idsW), _idsW);
         int py = Mathf.Clamp((int)MathF.Floor((w.Y + Top) / (WorldH + Top) * _idsH), 0, _idsH - 1);
         int id = GetProvinceIdAtPixel(px, py);
         if (id >= 2) return id;

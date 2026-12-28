@@ -269,9 +269,10 @@ float sample_national_ribbon_fast(vec2 uv, vec2 px_step, int cur_id, vec3 cur_po
 void vertex() {
     vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     muv = world_pos.xz / map_size;
-    float coast_raw = textureLod(coast_tex, muv, 0.0).r;
+    vec2 vuv = vec2(fract(muv.x), clamp(muv.y, 0.0, 1.0));
+    float coast_raw = textureLod(coast_tex, vuv, 0.0).r;
     float land_t = smoothstep(0.366, 0.58, coast_raw);
-    float elev = textureLod(terrain_tex, muv, 0.0).r;
+    float elev = textureLod(terrain_tex, vuv, 0.0).r;
     float h = mix(0.0, pow(max(elev, 0.0), 1.08) * height_scale + 0.16, land_t);
     float flat_h = mix(0.0, 0.10, land_t);
     VERTEX.y = mix(h, flat_h, atlas_blend);
@@ -291,23 +292,24 @@ void fragment() {
     vec2 fuv = max(fwidth(muv), vec2(0.00001));
     float max_fuv = max(fuv.x, fuv.y);
 
-    float coast_raw = texture(coast_tex, muv).r;
+    vec2 wuv = vec2(fract(muv.x), clamp(muv.y, 0.0, 1.0));
+    float coast_raw = texture(coast_tex, wuv).r;
     float fw_c = max(fwidth(coast_raw), 0.0012);
-    float depth = texture(bathy_tex, muv).r;
-    vec4 terr = texture(terrain_tex, muv);
-    vec3 n_baked = texture(normal_tex, muv).rgb * 2.0 - 1.0;
-    vec4 rim_sample = texture(rim_tex, muv);
+    float depth = texture(bathy_tex, wuv).r;
+    vec4 terr = texture(terrain_tex, wuv);
+    vec3 n_baked = texture(normal_tex, wuv).rgb * 2.0 - 1.0;
+    vec4 rim_sample = texture(rim_tex, wuv);
     float rim_dist = rim_sample.r;
     float nat_sdf = (has_packed_rim > 0.5) ? rim_sample.g : rim_dist;
 
     vec2 id_sz = vec2(textureSize(ids_tex, 0));
     vec2 id_step = 1.0 / id_sz;
-    int raw_id = decode(textureLod(ids_tex, muv, 0.0));
+    int raw_id = decode(textureLod(ids_tex, wuv, 0.0));
 
-    vec4 bdr = texture(borders_tex, muv);
-    vec4 riv = texture(rivers_tex, muv);
+    vec4 bdr = texture(borders_tex, wuv);
+    vec4 riv = texture(rivers_tex, wuv);
     float fw_riv = max(fwidth(riv.a), 0.020);
-    vec4 ocd = texture(ocean_details_tex, muv);
+    vec4 ocd = texture(ocean_details_tex, wuv);
 
     vec2 g_uv = muv * vec2(18.0, 12.0);
     vec2 g_fw = max(fwidth(g_uv), vec2(0.0005));
@@ -617,7 +619,7 @@ void fragment() {
             land_spec = mix(0.09, 0.04, paper_mix);
             land_rough = mix(det_rough, 0.95, paper_mix);
         } else {
-            vec3 pol = sample_pol_smooth(muv, id_sz, id);
+            vec3 pol = sample_pol_smooth(wuv, id_sz, id);
             float pol_luma = dot(pol, vec3(0.299, 0.587, 0.114));
             vec3 pol_noble = clamp(mix(vec3(pol_luma), pol, 1.15), vec3(0.0), vec3(1.0));
 
@@ -626,7 +628,7 @@ void fragment() {
                 float ribbon_px = mix(3.2, 8.8, smoothstep(45.0, 420.0, cam_dist));
                 nat_ribbon = pow(1.0 - clamp(nat_sdf * NATION_RANGE_PX / ribbon_px, 0.0, 1.0), 1.85);
             } else if (rim_dist < 0.48) {
-                nat_ribbon = sample_national_ribbon_fast(muv, id_step, id, pol);
+                nat_ribbon = sample_national_ribbon_fast(wuv, id_step, id, pol);
             }
 
             vec3 fine_parch = mix(parch_b, parch_c, 0.52);
@@ -762,27 +764,11 @@ void fragment() {
         col = mix(col, haze_col, haze);
     }
 
-    vec2 edge_uv = min(muv, vec2(1.0) - muv) * vec2(1.0, 0.66);
-    float e_dist = min(edge_uv.x, edge_uv.y);
-    if (e_dist < 0.0115) {
-        float lon_deg = muv.x * 360.0 - 180.0;
-        float y_world = muv.y * 5280.0 - 280.0;
-        float my_val = mix(miller_bounds.x, miller_bounds.y, clamp(y_world / 5000.0, 0.0, 1.0));
-        float lat_deg = degrees((atan(exp(my_val * 0.8)) - 0.78539816) / 0.4);
-        bool is_horiz = edge_uv.y < edge_uv.x;
-        float deg_idx = floor((is_horiz ? lon_deg : lat_deg) / 10.0);
-        float checker = mod(abs(deg_idx), 2.0);
-        vec3 ivory = srgb(vec3(0.91, 0.87, 0.78));
-        vec3 ink_n = srgb(vec3(0.20, 0.16, 0.13));
-        vec3 frame_col = ivory;
-        if (e_dist < 0.0022 || (e_dist > 0.0044 && e_dist < 0.0052) || (e_dist > 0.0094 && e_dist < 0.0106)) {
-            frame_col = ink_n;
-        } else if (e_dist >= 0.0052 && e_dist <= 0.0094) {
-            frame_col = mix(ivory, ink_n, checker);
-        } else if (e_dist >= 0.0022 && e_dist <= 0.0044) {
-            frame_col = srgb(vec3(0.82, 0.76, 0.65));
-        }
-        col = mix(col, frame_col, mix(0.65, 0.98, paper_mix));
+    // Faz 21: Pasifik ve Tierra del Fuego (Arjantin güneyi) kesilmesini önlemek için kalın çerçeve kaldırıldı.
+    // Yalnızca kuzey/güney kutup kenarlarında çok ince bir bitiş çizgisi bırakılır; yatay eksen kesintisiz birleşiktir.
+    float pole_dist = min(wuv.y, 1.0 - wuv.y);
+    if (pole_dist < 0.0008) {
+        col = mix(col, srgb(vec3(0.22, 0.18, 0.15)), mix(0.35, 0.60, paper_mix));
         emit = vec3(0.0);
     }
 
