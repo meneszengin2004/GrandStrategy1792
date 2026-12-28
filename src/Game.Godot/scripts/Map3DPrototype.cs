@@ -641,6 +641,47 @@ public partial class Map3DPrototype : Node3D
         SetExtra(832, "Danimarka-Norveç  •  Faroe Adaları", GetProvinceColor("Danimarka-Norveç", "#a84a56", 832));
         SetExtra(833, "Büyük Britanya  •  Güney Georgia", GetProvinceColor("Büyük Britanya", "#b84b4b", 833));
         SetExtra(834, "Tristan da Cunha  •  Tristan da Cunha", GetProvinceColor("Tristan da Cunha", "#7e8e9e", 834));
+        // Faz 23: Doğu Afrika, Afrika Boynuzu, Zanzibar & Mozambik (1792) + Büyük tek eyaletli devletlerin bölünmesi
+        SetExtra(165, "Portekiz Doğu Afrikası  •  Moçambique & Nampula", GetProvinceColor("Portekiz Doğu Afrikası", "#3b7a57", 165));
+        SetExtra(166, "Zanzibar Sultanlığı  •  Zanzibar & Svahili Kıyısı", GetProvinceColor("Zanzibar Sultanlığı", "#7a528a", 166));
+        SetExtra(835, "Kilwa Sultanlığı  •  Kilwa", GetProvinceColor("Kilwa Sultanlığı", "#b87a4b", 835));
+        SetExtra(836, "Geledi Sultanlığı  •  Mogadişu & Benadir", GetProvinceColor("Geledi Sultanlığı", "#5a8c6b", 836));
+        SetExtra(837, "Hobyo & Ajuuran  •  Hobyo", GetProvinceColor("Hobyo & Ajuuran", "#9c7e4a", 837));
+        SetExtra(838, "Majeerteen Sultanlığı  •  Bosaso & Alula", GetProvinceColor("Majeerteen Sultanlığı", "#4d7894", 838));
+        SetExtra(839, "Warsangali Sultanlığı  •  Las Khorey", GetProvinceColor("Warsangali Sultanlığı", "#8f624c", 839));
+        SetExtra(840, "Harar Emirliği  •  Harar & Ogaden", GetProvinceColor("Harar Emirliği", "#a85252", 840));
+        SetExtra(841, "Portekiz Doğu Afrikası  •  Sofala & Inhambane", GetProvinceColor("Portekiz Doğu Afrikası", "#3b7a57", 841));
+
+        // Güney Amerika eyalet ayrımları
+        SetExtra(842, "Yeni Granada Genel Valiliği  •  Karakas (Venezuella)", GetProvinceColor("Yeni Granada Genel Valiliği", "#c99132", 842));
+        SetExtra(843, "Yeni Granada Genel Valiliği  •  Quito (Ekvador)", GetProvinceColor("Yeni Granada Genel Valiliği", "#c99132", 843));
+        SetExtra(844, "Yeni Granada Genel Valiliği  •  Panama", GetProvinceColor("Yeni Granada Genel Valiliği", "#c99132", 844));
+        SetExtra(845, "Peru Genel Valiliği  •  Trujillo (Kuzey Peru)", GetProvinceColor("Peru Genel Valiliği", "#5d9aa6", 845));
+        SetExtra(846, "Peru Genel Valiliği  •  Cuzco & Arequipa", GetProvinceColor("Peru Genel Valiliği", "#5d9aa6", 846));
+        SetExtra(847, "Şili Genel Kaptanlığı  •  Santiago", GetProvinceColor("Şili Genel Kaptanlığı", "#c47451", 847));
+        SetExtra(848, "Brezilya Genel Valiliği  •  Bahia (Salvador)", GetProvinceColor("Brezilya Genel Valiliği", "#3d8754", 848));
+        SetExtra(849, "Brezilya Genel Valiliği  •  São Paulo & Rio Grande", GetProvinceColor("Brezilya Genel Valiliği", "#3d8754", 849));
+        SetExtra(850, "Brezilya Genel Valiliği  •  Mato Grosso & Goiás", GetProvinceColor("Brezilya Genel Valiliği", "#3d8754", 850));
+        SetExtra(851, "Río de la Plata Genel Valiliği  •  Tucumán & Mendoza", GetProvinceColor("Río de la Plata Genel Valiliği", "#c9a85c", 851));
+        SetExtra(852, "Tehuelçe  •  Güney Patagonya (Santa Cruz)", GetProvinceColor("Tehuelçe", "#9aa382", 852));
+        SetExtra(853, "Mapuche Konfederasyonu  •  Batı Patagonya (Aysén)", GetProvinceColor("Mapuche Konfederasyonu", "#b38b59", 853));
+
+        // Kuzey Amerika eyalet ayrımları
+        SetExtra(854, "Quebec  •  Yukarı Kanada (Ontario)", GetProvinceColor("Quebec", "#5b5696", 854));
+        SetExtra(855, "Quebec  •  New Brunswick & Gaspé", GetProvinceColor("Quebec", "#5b5696", 855));
+        SetExtra(856, "Rupert Toprağı  •  Ungava & Doğu Hudson", GetProvinceColor("Rupert Toprağı", "#a86b58", 856));
+        SetExtra(857, "Rupert Toprağı  •  Yeni Kaledonya (BC)", GetProvinceColor("Rupert Toprağı", "#a86b58", 857));
+        SetExtra(858, "Luisiana  •  Yukarı Luisiana (Arkansas)", GetProvinceColor("Luisiana", "#b56852", 858));
+        SetExtra(859, "Yeni İspanya  •  Kaliforniya", GetProvinceColor("Yeni İspanya", "#c99738", 859));
+        SetExtra(860, "Yeni İspanya  •  Sonora & Chihuahua", GetProvinceColor("Yeni İspanya", "#c99738", 860));
+        SetExtra(861, "Yeni İspanya  •  Yucatán & Tabasco", GetProvinceColor("Yeni İspanya", "#c99738", 861));
+        SetExtra(862, "Yeni İspanya  •  Guatemala (Orta Amerika)", GetProvinceColor("Yeni İspanya", "#c99738", 862));
+
+        // Hollanda Doğu Hint Adaları & Afganistan
+        SetExtra(863, "Hollanda Doğu Hint Adaları  •  Sumatra", GetProvinceColor("Hollanda Doğu Hint Adaları", "#cf7b34", 863));
+        SetExtra(864, "Hollanda Doğu Hint Adaları  •  Kalimantan (Borneo)", GetProvinceColor("Hollanda Doğu Hint Adaları", "#cf7b34", 864));
+        SetExtra(865, "Hollanda Doğu Hint Adaları  •  Sulawesi & Moluklar", GetProvinceColor("Hollanda Doğu Hint Adaları", "#cf7b34", 865));
+        SetExtra(866, "Afganistan (Dürrani)  •  Herat & Kandahar", GetProvinceColor("Afganistan (Dürrani)", "#6b8e55", 866));
 
         // Patagonya 1792 devlet/bolge ayrimi
         SetExtra(758, "Mapuche Konfederasyonu  •  Araukanya", GetProvinceColor("Mapuche Konfederasyonu", "#b38b59", 758));
