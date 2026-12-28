@@ -35,6 +35,7 @@ uniform int hovered_id = -1;
 uniform int selected_id = -1;
 uniform int map_mode = 0;
 uniform float atlas_blend = 0.0;
+uniform int atlas_debug = 0;
 uniform float season_phase = 0.025;
 uniform vec3 sun_dir = vec3(-0.59, 0.54, -0.59);
 uniform float auto_paper_zoom = 1.0;
@@ -642,7 +643,16 @@ void fragment() {
                 land_col_out = bio;
                 land_col_out = mix(land_col_out, pol_noble, nat_ribbon * 0.28);
             } else if (map_mode == 2) {
-                land_col_out = paper_col;
+                if (atlas_debug == 1) {
+                    land_col_out = pastel;
+                } else if (atlas_debug == 2) {
+                    land_col_out = vec3(parch_tone * 0.72);
+                } else if (atlas_debug == 3) {
+                    float dbg_hill = dot(n_rel, s_dir) - dot(vec3(0.0, 1.0, 0.0), s_dir);
+                    land_col_out = vec3(clamp(0.65 + dbg_hill * 1.4, 0.0, 1.0));
+                } else {
+                    land_col_out = paper_col;
+                }
             } else if (map_mode == 3) {
                 vec3 calm = mix(srgb(vec3(0.80, 0.76, 0.67)), pol_noble, 0.15) * parch_tone;
                 land_col_out = mix(calm, calm * vec3(0.55, 0.48, 0.40), nat_ribbon * 0.50);

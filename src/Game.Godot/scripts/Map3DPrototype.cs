@@ -36,6 +36,7 @@ public partial class Map3DPrototype : Node3D
     private readonly List<MeshInstance3D> _terrainChunks = new();
     private int _currentTerrainLod = 0;
     private bool _terrainCastShadows = false;
+    private int _atlasDebug = 0;
     private readonly ShaderMaterial[] _borderMats = new ShaderMaterial[3];
     private ShaderMaterial? _riverMat;
 
@@ -1570,6 +1571,12 @@ public partial class Map3DPrototype : Node3D
             else if (k.Keycode == Key.Key4) SetMapMode(3);
             else if (k.Keycode == Key.Key5) SetMapMode(4);
             else if (k.Keycode == Key.Key6) SetMapMode(5);
+        else if (k.Keycode == Key.F10)
+        {
+            _atlasDebug = (_atlasDebug + 1) % 4;
+            _land.SetShaderParameter("atlas_debug", _atlasDebug);
+            GD.Print($"[AtlasDebug] mod={_atlasDebug} (0=normal, 1=duz renk, 2=parsomen, 3=tepe golge)");
+        }
             else if (k.Keycode == Key.Q) { _seasonPhase = (_seasonPhase + 11f / 12f) % 1f; ApplySeason(); }
             else if (k.Keycode == Key.E) { _seasonPhase = (_seasonPhase + 1f / 12f) % 1f; ApplySeason(); }
             else if (k.Keycode == Key.Home) { _targetFocus = new Vector2(472, 200); _targetDistance = 155f; }

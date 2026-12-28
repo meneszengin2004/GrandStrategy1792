@@ -154,6 +154,11 @@ public partial class VictoriaMapVisuals : Node
         }
 
         ApplyLightingMood(_moodIndex);
+        if (_land != null)
+        {
+            float ab = _land.GetShaderParameter("atlas_blend").AsSingle();
+            if (_sun != null) _sun.ShadowEnabled = ab < 0.55f;
+        }
         _land?.SetShaderParameter("auto_paper_zoom", _autoPaperZoom ? 1.0f : 0.0f);
 
         if (_land != null && _props == null)
