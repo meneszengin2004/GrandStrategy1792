@@ -367,7 +367,7 @@ void fragment() {
 
         // Kagit atlas denizi: soluk mavi-gri parsomen + 3 ince kiyi konturu
         float sea_tone = clamp(parch_luma / PARCH_MEAN, 0.84, 1.10);
-        vec3 paper_sea = mix(srgb(vec3(0.62, 0.70, 0.69)), srgb(vec3(0.53, 0.63, 0.66)), smoothstep(0.35, 0.95, depth)) * sea_tone;
+        vec3 paper_sea = mix(srgb(vec3(0.49, 0.63, 0.66)), srgb(vec3(0.38, 0.54, 0.60)), smoothstep(0.35, 0.95, depth)) * sea_tone;
         float line_aa = max(fw_px, 0.35);
         float l1 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 3.0));
         float l2 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 7.5));
@@ -597,7 +597,7 @@ void fragment() {
         } else {
             vec3 pol = sample_pol_smooth(muv, id_sz, id);
             float pol_luma = dot(pol, vec3(0.299, 0.587, 0.114));
-            vec3 pol_noble = mix(vec3(pol_luma), pol, 0.88);
+            vec3 pol_noble = clamp(mix(vec3(pol_luma), pol, 1.15), vec3(0.0), vec3(1.0));
 
             float nat_ribbon = 0.0;
             if (has_packed_rim > 0.5) {
@@ -609,10 +609,10 @@ void fragment() {
             }
 
             float parch_tone = clamp(parch_luma / PARCH_MEAN, 0.80, 1.10);
-            vec3 pastel = mix(pol_noble, srgb(vec3(0.91, 0.87, 0.76)), 0.36);
+            vec3 pastel = mix(pol_noble, srgb(vec3(0.92, 0.88, 0.78)), 0.14);
             vec3 paper_col = pastel * parch_tone;
 
-            paper_col = mix(paper_col, pol_noble * parch_tone * 0.85, nat_ribbon * 0.85);
+            paper_col = mix(paper_col, pol_noble * parch_tone * 0.74, nat_ribbon * 0.90);
 
             float mtn_mask = clamp(smoothstep(0.08, 0.28, elev) * 0.90 + smoothstep(0.028, 0.14, rel_slope) * 0.98, 0.0, 1.0);
             if ((map_mode == 2 || paper_mix > 0.02) && mtn_mask > 0.01) {
@@ -651,8 +651,8 @@ void fragment() {
                 float mid_zoom = smoothstep(60.0, 240.0, cam_dist);
                 float bio_luma = dot(bio, vec3(0.299, 0.587, 0.114));
                 vec3 pol_lit = pol_noble * clamp(bio_luma * 3.0 + 0.50, 0.65, 1.30);
-                vec3 living_col = mix(bio, pol_lit, mix(0.06, 0.50, mid_zoom));
-                living_col = mix(living_col, pol_noble * 0.90, nat_ribbon * 0.80);
+                vec3 living_col = mix(bio, pol_lit, mix(0.18, 0.60, mid_zoom));
+                living_col = mix(living_col, pol_noble * 0.82, nat_ribbon * 0.88);
                 land_col_out = mix(living_col, paper_col, paper_mix);
             }
 

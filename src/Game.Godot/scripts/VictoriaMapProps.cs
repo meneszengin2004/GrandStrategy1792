@@ -19,11 +19,6 @@ public partial class VictoriaMapProps : Node3D
     private ShaderMaterial? _shipMat;
     private ShaderMaterial? _portMat;
     private ShaderMaterial? _riverMat;
-    private ShaderMaterial? _tradeRouteMat;
-    private MeshInstance3D? _tradeRoutesMesh;
-    private MultiMesh? _routeShipsMm;
-    private readonly List<(Vector2[] Pts, float[] CumLen, float TotalLen, float Speed, float Phase, float Scale)> _routeShips = new();
-    private float _shipTime = 0f;
     private bool _userEnabled = true;
     private float _lastScale = -1f;
     private float _lastAtlas = -1f;
@@ -53,43 +48,11 @@ public partial class VictoriaMapProps : Node3D
         float camDist = _land.GetShaderParameter("cam_dist").AsSingle();
         float atlasBlend = _land.GetShaderParameter("atlas_blend").AsSingle();
 
-        int mapMode = _land.GetShaderParameter("map_mode").AsInt32();
-        bool isTradeMode = mapMode == 3;
-
         float distFade = 1.0f - Mathf.SmoothStep(165.0f, 255.0f, camDist);
         float scale = distFade * (1.0f - Mathf.SmoothStep(0.15f, 0.72f, atlasBlend));
         float riverFade = (1.0f - Mathf.SmoothStep(185.0f, 290.0f, camDist)) * (1.0f - Mathf.SmoothStep(0.10f, 0.65f, atlasBlend));
-        float routeAlpha = isTradeMode
-            ? 0.92f
-            : (mapMode == 0 ? (1.0f - Mathf.SmoothStep(150.0f, 280.0f, camDist)) * (1.0f - atlasBlend) * 0.42f : 0.0f);
-
-        Visible = (scale > 0.015f) || (riverFade > 0.015f) || (routeAlpha > 0.015f);
+        Visible = (scale > 0.015f) || (riverFade > 0.015f);
         if (!Visible) return;
-
-        if (_tradeRoutesMesh != null && _tradeRouteMat != null)
-        {
-            _tradeRoutesMesh.Visible = routeAlpha > 0.015f;
-            if (_tradeRoutesMesh.Visible)
-                _tradeRouteMat.SetShaderParameter("route_alpha", routeAlpha);
-        }
-
-        if (_routeShipsMm != null && _routeShips.Count > 0 && (scale > 0.05f || isTradeMode))
-        {
-            _shipTime += (float)delta;
-            for (int i = 0; i < _routeShips.Count; i++)
-            {
-                var rs = _routeShips[i];
-                float cycle = (rs.Phase + _shipTime * rs.Speed / Mathf.Max(rs.TotalLen, 1f)) % 2f;
-                bool forward = cycle <= 1f;
-                float u = forward ? cycle : (2f - cycle);
-                Vector2 pos = SampleRoute(rs.Pts, rs.CumLen, u * rs.TotalLen, out Vector2 tan);
-                if (!forward) tan = -tan;
-                float yaw = Mathf.Atan2(tan.X, tan.Y);
-                var basis = Basis.FromEuler(new Vector3(0f, yaw, 0f)).Scaled(new Vector3(rs.Scale, rs.Scale, rs.Scale));
-                float y = 0.14f + Mathf.Sin(_shipTime * 1.9f + i * 1.3f) * 0.018f;
-                _routeShipsMm.SetInstanceTransform(i, new Transform3D(basis, new Vector3(pos.X, y, pos.Y)));
-            }
-        }
 
         bool wantShadows = (camDist < 175.0f) && (atlasBlend < 0.30f);
         if (wantShadows != _shadowsOn)
@@ -157,7 +120,6 @@ public partial class VictoriaMapProps : Node3D
         _shipMat = CreatePropShader(swayAmp: 0.016f, bobAmp: 0.022f, roughness: 0.68f, warmGlow: false, softFoliage: false);
         _portMat = CreatePropShader(swayAmp: 0.0f, bobAmp: 0.0f, roughness: 0.84f, warmGlow: true, softFoliage: false);
         _riverMat = CreateRiverShader();
-        _tradeRouteMat = CreateTradeRouteShader();
 
         ArrayMesh pineMesh = BuildPineMesh();
         ArrayMesh oakMesh = BuildBroadleafMesh();
@@ -612,10 +574,7 @@ public partial class VictoriaMapProps : Node3D
         // 5) Faz 3: rivers_1792.json -> tek batch 3D nehir serit mesh'i
         int riverCount = BuildRivers3DMesh(coastImg, terrImg, mapSize, heightScale);
 
-        // 6) Faz 4: Deniz ticaret rotalari + rota uzerinde hareket eden 3D tuccar gemileri
-        int routeCount = BuildTradeRoutesAndShips(mapSize, heightScale, shipMesh);
-
-        GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {capXforms.Count} baskent, {cityXforms.Count} 3D sehir, {portXforms.Count} liman, {riverCount} 3D nehir, {routeCount} rota, {shipXforms.Count + _routeShips.Count} 3D gemi.");
+        GD.Print($"[VictoriaMapProps] Olusturuldu: {totalTrees} 3D agac, {capXforms.Count} baskent, {cityXforms.Count} 3D sehir, {portXforms.Count} liman, {riverCount} 3D nehir, {shipXforms.Count} 3D gemi.");
         if (ownsTerr) terrImg.Dispose();
         if (ownsCoast) coastImg.Dispose();
         idsImg?.Dispose();
@@ -955,7 +914,7 @@ void fragment() {
             }
             if (pts.Count < 2) continue;
 
-            float baseHalfW = tier == 1 ? 0.34f : 0.21f;
+            float baseHalfW = tier == 1 ? 0.16f : 0.10f;
             float distAcc = 0f;
             var leftPts = new Vector3[pts.Count];
             var rightPts = new Vector3[pts.Count];
@@ -1035,14 +994,14 @@ void fragment() {
     float flow = sin(UV.y * 9.0 - TIME * 2.2) * 0.5 + 0.5;
     float shimmer = pow(flow, 4.0) * 0.16 * bank;
 
-    vec3 deep_riv = pow(vec3(0.11, 0.28, 0.38), vec3(2.2));
-    vec3 mid_riv  = pow(vec3(0.18, 0.44, 0.54), vec3(2.2));
+    vec3 deep_riv = pow(vec3(0.18, 0.42, 0.52), vec3(2.2));
+    vec3 mid_riv  = pow(vec3(0.28, 0.58, 0.66), vec3(2.2));
     vec3 col = mix(deep_riv, mid_riv, bank * 0.72) + vec3(shimmer * 0.45, shimmer * 0.65, shimmer * 0.75);
 
     ALBEDO = col;
     ROUGHNESS = 0.22;
     SPECULAR = 0.52;
-    ALPHA = edge_fade * river_alpha * 0.90;
+    ALPHA = edge_fade * river_alpha * 0.78;
 }
 "
         };
@@ -1081,176 +1040,6 @@ void fragment() {
 
         st.GenerateNormals();
         return st.Commit();
-    }
-
-    private int BuildTradeRoutesAndShips(Vector2 mapSize, float heightScale, ArrayMesh shipMesh)
-    {
-        if (_tradeRouteMat == null || _shipMat == null) return 0;
-
-        // 1792 baslica deniz ticaret rotalari (map koordinatlarinda, WorldScale = 0.1f, WorldTop = 280f)
-        var routes = new Vector2[][]
-        {
-            // Istanbul <-> Iskenderiye
-            new[] { new Vector2(4638f, 1762f), new Vector2(4565f, 1825f), new Vector2(4548f, 1930f), new Vector2(4610f, 2025f), new Vector2(4666f, 2092f) },
-            // Istanbul <-> Karadeniz / Trabzon / Kirim
-            new[] { new Vector2(4648f, 1736f), new Vector2(4708f, 1690f), new Vector2(4790f, 1688f), new Vector2(4850f, 1720f) },
-            // Istanbul <-> Venedik
-            new[] { new Vector2(4632f, 1768f), new Vector2(4552f, 1855f), new Vector2(4455f, 1898f), new Vector2(4368f, 1768f), new Vector2(4295f, 1620f) },
-            // Marsilya <-> Iskenderiye
-            new[] { new Vector2(4120f, 1664f), new Vector2(4215f, 1785f), new Vector2(4345f, 1915f), new Vector2(4505f, 1985f), new Vector2(4655f, 2088f) },
-            // Lizbon <-> Cadiz <-> Marsilya
-            new[] { new Vector2(3790f, 1835f), new Vector2(3852f, 1878f), new Vector2(3948f, 1848f), new Vector2(4055f, 1745f), new Vector2(4116f, 1666f) },
-            // Londra <-> Amsterdam
-            new[] { new Vector2(4018f, 1345f), new Vector2(4062f, 1330f), new Vector2(4100f, 1312f) },
-            // Londra <-> Lizbon
-            new[] { new Vector2(3965f, 1372f), new Vector2(3865f, 1455f), new Vector2(3765f, 1640f), new Vector2(3788f, 1825f) },
-            // Kopenhag <-> Stockholm <-> St. Petersburg
-            new[] { new Vector2(4276f, 1170f), new Vector2(4368f, 1118f), new Vector2(4435f, 1020f), new Vector2(4565f, 988f), new Vector2(4662f, 982f) },
-            // Kizildeniz <-> Hint Okyanusu
-            new[] { new Vector2(4830f, 2320f), new Vector2(4905f, 2465f), new Vector2(5120f, 2535f), new Vector2(5440f, 2545f), new Vector2(5710f, 2505f) },
-            // Malakka <-> Guney Cin
-            new[] { new Vector2(6160f, 2860f), new Vector2(6320f, 2750f), new Vector2(6480f, 2560f), new Vector2(6620f, 2380f) },
-        };
-
-        const float WorldScale = 0.1f;
-        const float WorldTop = 280.0f;
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
-
-        _routeShips.Clear();
-        var rng = new Random(17924);
-
-        foreach (var raw in routes)
-        {
-            var pts = new Vector2[raw.Length];
-            var cum = new float[raw.Length];
-            for (int i = 0; i < raw.Length; i++)
-            {
-                pts[i] = new Vector2(raw[i].X * WorldScale, (raw[i].Y + WorldTop) * WorldScale);
-                if (i > 0) cum[i] = cum[i - 1] + pts[i - 1].DistanceTo(pts[i]);
-            }
-            float totalLen = cum[^1];
-            if (totalLen < 2f) continue;
-
-            // Rotayi duzgun 24 adimda ornekle
-            const int Segs = 24;
-            const float HalfW = 0.19f;
-            var left = new Vector3[Segs + 1];
-            var right = new Vector3[Segs + 1];
-            var vC = new float[Segs + 1];
-            for (int s = 0; s <= Segs; s++)
-            {
-                float d = totalLen * s / Segs;
-                Vector2 pos = SampleRoute(pts, cum, d, out Vector2 tan);
-                Vector2 nrm = new(-tan.Y, tan.X);
-                left[s] = new Vector3(pos.X - nrm.X * HalfW, 0.11f, pos.Y - nrm.Y * HalfW);
-                right[s] = new Vector3(pos.X + nrm.X * HalfW, 0.11f, pos.Y + nrm.Y * HalfW);
-                vC[s] = d * 0.55f;
-            }
-            for (int s = 0; s < Segs; s++)
-            {
-                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(0f, vC[s])); st.AddVertex(left[s]);
-                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(1f, vC[s])); st.AddVertex(right[s]);
-                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(1f, vC[s + 1])); st.AddVertex(right[s + 1]);
-
-                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(0f, vC[s])); st.AddVertex(left[s]);
-                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(1f, vC[s + 1])); st.AddVertex(right[s + 1]);
-                st.SetNormal(Vector3.Up); st.SetUV(new Vector2(0f, vC[s + 1])); st.AddVertex(left[s + 1]);
-            }
-
-            // Her rotaya 1-2 adet yuzer tuccar gemisi ekle
-            int shipPerRoute = totalLen > 45f ? 2 : 1;
-            for (int k = 0; k < shipPerRoute; k++)
-            {
-                float speed = 1.6f + (float)rng.NextDouble() * 0.9f;
-                float phase = (k * 0.85f + (float)rng.NextDouble() * 0.6f) % 2f;
-                float sc = 0.28f + (float)rng.NextDouble() * 0.08f;
-                _routeShips.Add((pts, cum, totalLen, speed, phase, sc));
-            }
-        }
-
-        var worldAabb = new Aabb(new Vector3(0f, -1f, 0f), new Vector3(mapSize.X, heightScale + 6f, mapSize.Y));
-        _tradeRoutesMesh = new MeshInstance3D
-        {
-            Name = "TradeRoutes3D",
-            Mesh = st.Commit(),
-            MaterialOverride = _tradeRouteMat,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            CustomAabb = worldAabb,
-            Visible = false
-        };
-        AddChild(_tradeRoutesMesh);
-
-        if (_routeShips.Count > 0)
-        {
-            _routeShipsMm = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                UseColors = true,
-                Mesh = shipMesh,
-                InstanceCount = _routeShips.Count
-            };
-            for (int i = 0; i < _routeShips.Count; i++)
-            {
-                var rs = _routeShips[i];
-                Vector2 p = SampleRoute(rs.Pts, rs.CumLen, 0f, out Vector2 tan);
-                var b = Basis.FromEuler(new Vector3(0f, Mathf.Atan2(tan.X, tan.Y), 0f)).Scaled(new Vector3(rs.Scale, rs.Scale, rs.Scale));
-                _routeShipsMm.SetInstanceTransform(i, new Transform3D(b, new Vector3(p.X, 0.14f, p.Y)));
-                _routeShipsMm.SetInstanceColor(i, new Color(0.98f, 0.94f, 0.86f));
-            }
-            AddChild(new MultiMeshInstance3D
-            {
-                Name = "RouteShips3D",
-                Multimesh = _routeShipsMm,
-                MaterialOverride = _shipMat,
-                CustomAabb = worldAabb,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
-            });
-        }
-        return routes.Length;
-    }
-
-    private static Vector2 SampleRoute(Vector2[] pts, float[] cum, float dist, out Vector2 tangent)
-    {
-        dist = Mathf.Clamp(dist, 0f, cum[^1]);
-        for (int i = 1; i < pts.Length; i++)
-        {
-            if (dist <= cum[i] || i == pts.Length - 1)
-            {
-                float seg = Mathf.Max(0.0001f, cum[i] - cum[i - 1]);
-                float t = Mathf.Clamp((dist - cum[i - 1]) / seg, 0f, 1f);
-                tangent = (pts[i] - pts[i - 1]).Normalized();
-                return pts[i - 1].Lerp(pts[i], t);
-            }
-        }
-        tangent = Vector2.Right;
-        return pts[^1];
-    }
-
-    private static ShaderMaterial CreateTradeRouteShader()
-    {
-        var sh = new Shader
-        {
-            Code = @"
-shader_type spatial;
-render_mode cull_disabled, unshaded;
-
-uniform float route_alpha = 0.0;
-
-void fragment() {
-    float center = 1.0 - abs(UV.x * 2.0 - 1.0);
-    float line = smoothstep(0.18, 0.62, center);
-    float dash = smoothstep(0.32, 0.50, fract(UV.y * 0.55 - TIME * 0.22));
-    vec3 gold = pow(vec3(0.94, 0.74, 0.34), vec3(2.2));
-    vec3 rim  = pow(vec3(0.45, 0.28, 0.12), vec3(2.2));
-    ALBEDO = mix(rim, gold, smoothstep(0.38, 0.85, center));
-    ALPHA = line * dash * route_alpha;
-}
-"
-        };
-        var mat = new ShaderMaterial { Shader = sh };
-        mat.SetShaderParameter("route_alpha", 0.0f);
-        return mat;
     }
 
     private static void AddCone(SurfaceTool st, Vector3 basePos, float r, float h, int segs, Color baseCol, Color tipCol)

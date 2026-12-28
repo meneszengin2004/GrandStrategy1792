@@ -100,7 +100,7 @@ public partial class VictoriaMapVisuals : Node
         env.AmbientLightSource = Godot.Environment.AmbientSource.Sky;
         env.AmbientLightSkyContribution = 0.72f;
         env.AmbientLightColor = new Color(0.74f, 0.82f, 0.92f);
-        env.AmbientLightEnergy = 0.58f;
+        env.AmbientLightEnergy = 0.48f;
 
         env.TonemapMode = Godot.Environment.ToneMapper.Aces;
         // Beyaz nokta 1.25 iken orta tonlar patliyor, renkler soluyordu
@@ -116,9 +116,9 @@ public partial class VictoriaMapVisuals : Node
         env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight;
 
         env.AdjustmentEnabled = true;
-        env.AdjustmentBrightness = 1.02f;
-        env.AdjustmentContrast = 1.06f;
-        env.AdjustmentSaturation = 1.10f;
+        env.AdjustmentBrightness = 0.99f;
+        env.AdjustmentContrast = 1.13f;
+        env.AdjustmentSaturation = 1.28f;
         env.FogEnabled = false;
 
         _worldEnv.Environment = env;
