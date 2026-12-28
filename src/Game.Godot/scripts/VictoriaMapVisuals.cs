@@ -14,6 +14,9 @@ public partial class VictoriaMapVisuals : Node
 
     private bool _autoPaperZoom = true;
     private int _moodIndex = 0;
+    private float _atlasBlend = 0f;
+    private Color _baseSunColor = new Color(1.0f, 0.95f, 0.85f);
+    private float _baseSunSpecular = 0.80f;
 
     // Oyun baslangici (10 Ocak): mevsim salinimi bu faza gore sifirlanir
     private const float BaseSeasonPhase = 0.025f;
@@ -156,8 +159,8 @@ public partial class VictoriaMapVisuals : Node
         ApplyLightingMood(_moodIndex);
         if (_land != null)
         {
-            float ab = _land.GetShaderParameter("atlas_blend").AsSingle();
-            if (_sun != null) _sun.ShadowEnabled = ab < 0.55f;
+            _atlasBlend = _land.GetShaderParameter("atlas_blend").AsSingle();
+            ApplyAtlasVisualGrade(_atlasBlend);
         }
         _land?.SetShaderParameter("auto_paper_zoom", _autoPaperZoom ? 1.0f : 0.0f);
 
@@ -266,7 +269,10 @@ public partial class VictoriaMapVisuals : Node
             }
         }
 
+        _baseSunColor = _sun.LightColor;
+        _baseSunSpecular = _sun.LightSpecular;
         ApplySunAngles();
+        ApplyAtlasVisualGrade(_atlasBlend);
         GD.Print($"[VictoriaMapVisuals] Isik atmosferi: {moodName}");
     }
 
@@ -279,8 +285,43 @@ public partial class VictoriaMapVisuals : Node
 
     public void SetAtlasMode(bool isAtlas)
     {
+        SetAtlasBlend(isAtlas ? 1f : 0f);
+    }
+
+    public void SetAtlasBlend(float blend)
+    {
+        _atlasBlend = Mathf.Clamp(blend, 0f, 1f);
+        ApplyAtlasVisualGrade(_atlasBlend);
+    }
+
+    private void ApplyAtlasVisualGrade(float b)
+    {
+        if (_worldEnv?.Environment is { } env)
+        {
+            // Hibrit/Fiziki (b=0): mevcut ayarlar korunur
+            // Atlas (b=1): ne sut gibi soluk ne de neon/camurlu tasbaski dengesi
+            env.TonemapExposure = Mathf.Lerp(1.00f, 0.96f, b);
+            env.TonemapWhite = Mathf.Lerp(6.00f, 4.40f, b);
+
+            env.GlowIntensity = Mathf.Lerp(0.18f, 0.02f, b);
+            env.GlowBloom = Mathf.Lerp(0.025f, 0.0f, b);
+
+            env.AdjustmentBrightness = Mathf.Lerp(0.99f, 1.01f, b);
+            env.AdjustmentContrast = Mathf.Lerp(1.13f, 1.04f, b);
+            env.AdjustmentSaturation = Mathf.Lerp(1.28f, 0.85f, b);
+
+            env.AmbientLightColor = new Color(0.74f, 0.82f, 0.92f).Lerp(new Color(0.92f, 0.90f, 0.86f), b);
+            env.AmbientLightEnergy = Mathf.Lerp(0.48f, 0.54f, b);
+        }
+
         if (_sun != null)
-            _sun.ShadowEnabled = !isAtlas;
+        {
+            // Kritik kural korunur: Atlas modunda golge kapali (ucgen/duz cizgi dikisi sifir)
+            _sun.ShadowEnabled = b < 0.55f;
+            var warmPaperSun = new Color(0.99f, 0.97f, 0.93f);
+            _sun.LightColor = _baseSunColor.Lerp(warmPaperSun, b * 0.65f);
+            _sun.LightSpecular = Mathf.Lerp(_baseSunSpecular, 0.0f, b);
+        }
     }
 
     private void ApplySunAngles()

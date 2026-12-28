@@ -1275,7 +1275,9 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float baseCAlpha = _atlasBlend > 0.5f ? Mathf.SmoothStep(24f, 52f, Distance) : Mathf.SmoothStep(74f, 128f, Distance);
+        float baseCAlpha = _atlasBlend > 0.5f
+            ? Mathf.SmoothStep(48f, 86f, Distance)
+            : Mathf.SmoothStep(74f, 128f, Distance);
         if (Mathf.Abs(baseCAlpha - _lastCountryAlpha) >= 0.005f || Mathf.Abs(Distance - _lastLabelDist) >= 1.5f)
         {
             _lastCountryAlpha = baseCAlpha;
@@ -1283,7 +1285,7 @@ public partial class Map3DPrototype : Node3D
             // Uzak zoomda kucuk Avrupa devletlerinin etiketleri yumusakca gizlenir (cakisma yok)
             float t0 = baseCAlpha;
             float t1 = baseCAlpha * (1f - Mathf.SmoothStep(340f, 480f, Distance) * 0.85f);
-            float t2 = baseCAlpha * (1f - Mathf.SmoothStep(195f, 290f, Distance));
+            float t2 = baseCAlpha * (1f - Mathf.SmoothStep(185f, 275f, Distance));
             bool isAtlasInk = _atlasBlend > 0.5f;
             foreach (var (l, _, _, tier) in _countryLabels)
             {
@@ -1294,7 +1296,7 @@ public partial class Map3DPrototype : Node3D
                 {
                     l.OutlineSize = isAtlasInk ? 0 : 2;
                     l.Modulate = isAtlasInk
-                        ? new Color(0.13f, 0.10f, 0.075f, 0.84f * a)
+                        ? new Color(0.16f, 0.125f, 0.095f, 0.90f * a)
                         : new Color(0.055f, 0.040f, 0.028f, 0.95f * a);
                     l.OutlineModulate = isAtlasInk
                         ? new Color(0.95f, 0.92f, 0.85f, 0.0f)
@@ -1305,9 +1307,10 @@ public partial class Map3DPrototype : Node3D
 
         UpdateSeaLabelColors();
 
-        float majorAlpha = (1f - Mathf.SmoothStep(155f, 215f, Distance)) * (1f - _atlasBlend);
-        float capAlpha = (1f - Mathf.SmoothStep(102f, 145f, Distance)) * (1f - _atlasBlend);
-        float cityAlpha = (1f - Mathf.SmoothStep(54f, 88f, Distance)) * (1f - _atlasBlend);
+        float atlasCityMul = 1f - 0.15f * _atlasBlend;
+        float majorAlpha = (1f - Mathf.SmoothStep(160f, 235f, Distance)) * atlasCityMul;
+        float capAlpha = (1f - Mathf.SmoothStep(102f, 150f, Distance)) * atlasCityMul;
+        float cityAlpha = (1f - Mathf.SmoothStep(54f, 88f, Distance)) * (1f - _atlasBlend * 0.45f);
         if (Mathf.Abs(capAlpha - _lastCapAlpha) >= 0.005f || Mathf.Abs(cityAlpha - _lastCityAlpha) >= 0.005f || Mathf.Abs(Distance - _lastCityOverlapDist) >= 3.0f)
         {
             _lastCapAlpha = capAlpha;
@@ -1343,8 +1346,9 @@ public partial class Map3DPrototype : Node3D
                 }
                 placed.Add((mapPos, hb));
                 lbl.Visible = true;
-                lbl.Modulate = new Color(0.08f, 0.06f, 0.04f, 0.97f * a);
-                lbl.OutlineModulate = new Color(0.97f, 0.93f, 0.85f, 0.84f * a);
+                lbl.OutlineSize = _atlasBlend > 0.5f ? 0 : (tier == 0 ? 3 : 2);
+                lbl.Modulate = new Color(0.14f, 0.11f, 0.08f, 0.94f * a);
+                lbl.OutlineModulate = new Color(0.96f, 0.92f, 0.84f, Mathf.Lerp(0.84f, 0.12f, _atlasBlend) * a);
             }
         }
 
@@ -1438,7 +1442,8 @@ public partial class Map3DPrototype : Node3D
             _atlasBlend = Mathf.Lerp(_atlasBlend, targetBlend, Mathf.Clamp((float)delta * 4.5f, 0f, 1f));
             if (Mathf.Abs(_atlasBlend - targetBlend) <= 0.002f) _atlasBlend = targetBlend;
             _land.SetShaderParameter("atlas_blend", _atlasBlend);
-            _vignetteMat?.SetShaderParameter("intensity", Mathf.Lerp(0.22f, 0.46f, _atlasBlend));
+            _visuals?.SetAtlasBlend(_atlasBlend);
+            _vignetteMat?.SetShaderParameter("intensity", Mathf.Lerp(0.22f, 0.42f, _atlasBlend));
             SyncLabelHeightsAndSeaColors();
             bool wantTerrainShadows = _atlasBlend < 0.55f;
             if (wantTerrainShadows != _terrainCastShadows)
