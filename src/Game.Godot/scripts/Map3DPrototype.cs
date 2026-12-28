@@ -588,6 +588,17 @@ public partial class Map3DPrototype : Node3D
         // Osmanli 1792 Patch
         SetExtra(756, "Osmanlı İmparatorluğu  •  Cezayir-i Bahr-i Sefid Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 756));
         SetExtra(757, "Osmanlı İmparatorluğu  •  Niş Sancağı", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 757));
+        // Faz 17: 1792 Osmanli Eyalet Bolunmesi (PDF arastirmasina gore)
+        SetExtra(785, "Osmanlı İmparatorluğu  •  Silistre (Özi) Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 785));
+        SetExtra(786, "Osmanlı İmparatorluğu  •  Maraş (Dulkadir) Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 786));
+        SetExtra(787, "Osmanlı İmparatorluğu  •  Kars Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 787));
+        SetExtra(788, "Osmanlı İmparatorluğu  •  Çıldır (Ahıska) Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 788));
+        SetExtra(789, "Osmanlı İmparatorluğu  •  Rakka Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 789));
+        SetExtra(790, "Osmanlı İmparatorluğu  •  Trablusşam Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 790));
+        SetExtra(791, "Osmanlı İmparatorluğu  •  Sayda Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 791));
+        SetExtra(792, "Osmanlı İmparatorluğu  •  Şehrizor Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 792));
+        SetExtra(793, "Osmanlı İmparatorluğu  •  Habeş ve Cidde Eyaleti", GetProvinceColor("Osmanlı İmparatorluğu", "#9e3430", 793));
+        SetExtra(794, "Ragusa Cumhuriyeti  •  Dubrovnik", GetProvinceColor("Ragusa Cumhuriyeti", "#8e7652", 794));
 
         // Patagonya 1792 devlet/bolge ayrimi
         SetExtra(758, "Mapuche Konfederasyonu  •  Araukanya", GetProvinceColor("Mapuche Konfederasyonu", "#b38b59", 758));
