@@ -935,9 +935,9 @@ public partial class Map3DPrototype : Node3D
                 Font = font,
                 FontSize = fontSize,
                 PixelSize = pxSize * fitScale,
-                OutlineSize = isSea ? 1 : 3,
+                OutlineSize = isSea ? 1 : 2,
                 Modulate = ink,
-                OutlineModulate = isSea ? new Color(0.92f, 0.95f, 0.96f, 0.16f) : new Color(0.95f, 0.91f, 0.82f, 0.85f),
+                OutlineModulate = isSea ? new Color(0.92f, 0.95f, 0.96f, 0.14f) : new Color(0.95f, 0.91f, 0.82f, 0.48f),
                 Position = new Vector3(pos.X * S, yNow, (pos.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, yawDeg, 0f),
                 DoubleSided = false,
@@ -1270,7 +1270,7 @@ public partial class Map3DPrototype : Node3D
             _riverMat.SetShaderParameter("width", w * 0.72f);
         }
 
-        float baseCAlpha = Mathf.SmoothStep(62f, 108f, Distance);
+        float baseCAlpha = Mathf.SmoothStep(74f, 128f, Distance);
         if (Mathf.Abs(baseCAlpha - _lastCountryAlpha) >= 0.005f || Mathf.Abs(Distance - _lastLabelDist) >= 1.5f)
         {
             _lastCountryAlpha = baseCAlpha;
@@ -1287,7 +1287,7 @@ public partial class Map3DPrototype : Node3D
                 if (vis)
                 {
                     l.Modulate = new Color(0.055f, 0.040f, 0.028f, 0.95f * a);
-                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.85f * a);
+                    l.OutlineModulate = new Color(0.95f, 0.91f, 0.82f, 0.48f * a);
                 }
             }
         }

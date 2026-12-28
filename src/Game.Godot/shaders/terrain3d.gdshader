@@ -369,11 +369,11 @@ void fragment() {
         float sea_tone = clamp(parch_luma / PARCH_MEAN, 0.84, 1.10);
         vec3 paper_sea = mix(srgb(vec3(0.49, 0.63, 0.66)), srgb(vec3(0.38, 0.54, 0.60)), smoothstep(0.35, 0.95, depth)) * sea_tone;
         float line_aa = max(fw_px, 0.35);
-        float l1 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 3.0));
-        float l2 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 7.5));
-        float l3 = 1.0 - smoothstep(0.30, 0.30 + line_aa, abs(sea_px - 13.5));
-        float line_fade = 1.0 - smoothstep(1.2, 3.0, fw_px);
-        paper_sea = mix(paper_sea, srgb(vec3(0.29, 0.36, 0.39)), (l1 * 0.60 + l2 * 0.36 + l3 * 0.20) * line_fade);
+        float l1 = 1.0 - smoothstep(0.28, 0.28 + line_aa, abs(sea_px - 3.5));
+        float l2 = 1.0 - smoothstep(0.28, 0.28 + line_aa, abs(sea_px - 8.5));
+        float l3 = 1.0 - smoothstep(0.28, 0.28 + line_aa, abs(sea_px - 15.5));
+        float line_fade = 1.0 - smoothstep(1.1, 2.8, fw_px);
+        paper_sea = mix(paper_sea, srgb(vec3(0.24, 0.36, 0.42)), (l1 * 0.38 + l2 * 0.22 + l3 * 0.11) * line_fade);
 
         vec3 ocean = paper_sea;
         vec3 wn = vec3(0.0, 1.0, 0.0);
@@ -692,7 +692,8 @@ void fragment() {
         float riv_bank = smoothstep(0.10, 0.38, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
         col = mix(col, col * vec3(0.70, 0.78, 0.62), riv_bank * 0.45);
         vec3 riv_col = mix(srgb(vec3(0.17, 0.37, 0.45)), riv.rgb, paper_mix);
-        col = mix(col, riv_col, riv_sharp * 0.90);
+        float riv_2d_keep = mix(1.0, 0.25, close_detail * (1.0 - paper_mix));
+        col = mix(col, riv_col, riv_sharp * 0.88 * riv_2d_keep);
         out_rough = mix(out_rough, 0.40, riv_sharp * (1.0 - paper_mix));
         out_spec = mix(out_spec, 0.35, riv_sharp * (1.0 - paper_mix));
     }
@@ -703,7 +704,7 @@ void fragment() {
     col *= 1.0 - cloud_sh * mix(0.08, 0.018, paper_mix);
 
     // Single-source 8K engraved border overlay (no double border!)
-    float bdr_mode_str = (map_mode == 1) ? 0.30 : (map_mode == 4 ? 0.36 : mix(mix(0.88, 0.70, close_detail), 0.98, paper_mix));
+    float bdr_mode_str = (map_mode == 1) ? 0.28 : (map_mode == 4 ? 0.34 : mix(mix(0.84, 0.66, close_detail), 0.86, paper_mix));
     float coast_ink_keep = mix(1.0, smoothstep(0.8, 2.4, rim_sample.b * COAST_RANGE_PX), close_detail * (1.0 - paper_mix));
     col = mix(col, bdr.rgb, bdr.a * bdr_mode_str * coast_ink_keep);
 
