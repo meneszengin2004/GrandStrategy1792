@@ -44,7 +44,18 @@ public partial class Map3DPrototype : Node3D
     private float _lastLabelDist = -1f;
     private readonly List<Label3D> _seaLabels = new();
     private readonly Dictionary<int, Vector2> _provCenters = new();
-    private readonly List<(Label3D Lbl, bool IsCapital, float FlatY, float TerrainY)> _cityLabels = new();
+    private static readonly HashSet<string> MajorCapitals = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "İstanbul", "Kostantiniyye", "Londra", "Paris", "Viyana", "Berlin",
+        "Sankt-Peterburg", "St. Petersburg", "Moskova", "Madrid", "Lizbon",
+        "Roma", "Napoli", "Kahire", "Tahran", "Pekin", "Kalküta", "Delhi",
+        "Tokyo", "Edo", "Philadelphia", "Washington", "Varşova", "Stockholm",
+        "Kopenhag", "Amsterdam", "Brüksel", "Atina", "Belgrad", "Bükreş",
+        "Sofya", "Cezayir", "Tunus", "Trablus", "Trablusgarp", "Fas",
+        "Bağdat", "Şam", "Kudüs", "Halep", "Mekke", "Kiev", "Venedik"
+    };
+    private readonly List<(Label3D Lbl, int Tier, float FlatY, float TerrainY, Vector2 MapPos, Vector2 HalfBox)> _cityLabels = new();
+    private float _lastCityOverlapDist = -1f;
 
     private Camera3D _cam = null!;
     private Label _statusLabel = null!;
@@ -1151,31 +1162,47 @@ public partial class Map3DPrototype : Node3D
             GenerateMipmaps = true
         };
 
+        var ordered = new List<(string City, Vector2 WorldPos, int Tier)>(cities.Count);
         foreach (var (city, _, wp, isCap, _) in cities)
         {
+            int tier = isCap ? (MajorCapitals.Contains(city) ? 0 : 1) : 2;
+            ordered.Add((city, wp, tier));
+        }
+        ordered.Sort((a, b) => a.Tier.CompareTo(b.Tier));
+
+        foreach (var (city, wp, tier) in ordered)
+        {
+            bool isCap = tier <= 1;
+            var font = isCap ? capFont : cityFont;
+            int fontSize = tier == 0 ? 38 : (tier == 1 ? 34 : 26);
+            float pxSize = tier == 0 ? 0.021f : (tier == 1 ? 0.0185f : 0.0165f);
+            string txt = tier == 0 ? $"★ {city}" : (tier == 1 ? $"◆ {city}" : $"• {city}");
+            Vector2 textSz = font.GetStringSize(txt, HorizontalAlignment.Left, -1, fontSize) * pxSize;
+            Vector2 halfBox = new(textSz.X * 0.54f + 0.55f, textSz.Y * 0.58f + 0.38f);
+
             var ink = new Color(0.12f, 0.09f, 0.06f, 0.95f);
             var halo = new Color(0.96f, 0.92f, 0.84f, 0.78f);
-            float flatY = FlatHeightAt(wp) + 0.30f;
-            float terrY = TerrainHeightAt(wp) + 0.34f;
+            float flatY = FlatHeightAt(wp) + (tier == 0 ? 0.34f : 0.30f);
+            float terrY = TerrainHeightAt(wp) + (tier == 0 ? 0.38f : 0.34f);
 
             var lbl3d = new Label3D
             {
-                Text = isCap ? $"★ {city}" : $"• {city}",
-                Font = isCap ? capFont : cityFont,
-                FontSize = isCap ? 36 : 28,
-                PixelSize = 0.019f,
-                OutlineSize = 2,
+                Text = txt,
+                Font = font,
+                FontSize = fontSize,
+                PixelSize = pxSize,
+                OutlineSize = tier == 0 ? 3 : 2,
                 Modulate = ink,
                 OutlineModulate = halo,
                 Position = new Vector3(wp.X * S, Mathf.Lerp(terrY, flatY, _atlasBlend), (wp.Y + Top) * S),
                 RotationDegrees = new Vector3(-90f, 0f, 0f),
                 DoubleSided = false,
                 NoDepthTest = true,
-                RenderPriority = 12,
-                Visible = isCap
+                RenderPriority = tier == 0 ? 14 : (tier == 1 ? 13 : 12),
+                Visible = tier == 0
             };
             AddChild(lbl3d);
-            _cityLabels.Add((lbl3d, isCap, flatY, terrY));
+            _cityLabels.Add((lbl3d, tier, flatY, terrY, new Vector2(wp.X * S, (wp.Y + Top) * S), halfBox));
         }
     }
 
@@ -1187,7 +1214,7 @@ public partial class Map3DPrototype : Node3D
             p.Y = Mathf.Lerp(terrY, flatY, _atlasBlend);
             lbl.Position = p;
         }
-        foreach (var (lbl, _, flatY, terrY) in _cityLabels)
+        foreach (var (lbl, _, flatY, terrY, _, _) in _cityLabels)
         {
             var p = lbl.Position;
             p.Y = Mathf.Lerp(terrY, flatY, _atlasBlend);
@@ -1267,22 +1294,46 @@ public partial class Map3DPrototype : Node3D
 
         UpdateSeaLabelColors();
 
-        float capAlpha = (1f - Mathf.SmoothStep(115f, 165f, Distance)) * (1f - _atlasBlend);
-        float cityAlpha = (1f - Mathf.SmoothStep(58f, 92f, Distance)) * (1f - _atlasBlend);
-        if (Mathf.Abs(capAlpha - _lastCapAlpha) >= 0.005f || Mathf.Abs(cityAlpha - _lastCityAlpha) >= 0.005f)
+        float majorAlpha = (1f - Mathf.SmoothStep(155f, 215f, Distance)) * (1f - _atlasBlend);
+        float capAlpha = (1f - Mathf.SmoothStep(102f, 145f, Distance)) * (1f - _atlasBlend);
+        float cityAlpha = (1f - Mathf.SmoothStep(54f, 88f, Distance)) * (1f - _atlasBlend);
+        if (Mathf.Abs(capAlpha - _lastCapAlpha) >= 0.005f || Mathf.Abs(cityAlpha - _lastCityAlpha) >= 0.005f || Mathf.Abs(Distance - _lastCityOverlapDist) >= 3.0f)
         {
             _lastCapAlpha = capAlpha;
             _lastCityAlpha = cityAlpha;
-            foreach (var (lbl, isCap, _, _) in _cityLabels)
+            _lastCityOverlapDist = Distance;
+            // Faz 2: Oncelik sirasina gore (Tier 0 -> 1 -> 2) uzaysal cakisma engelleme
+            float padScale = Mathf.Clamp(Distance / 68f, 0.82f, 1.45f);
+            var placed = new List<(Vector2 Pos, Vector2 Half)>(64);
+            foreach (var (lbl, tier, _, _, mapPos, halfBox) in _cityLabels)
             {
-                float a = isCap ? capAlpha : cityAlpha;
-                bool vis = a > 0.02f;
-                lbl.Visible = vis;
-                if (vis)
+                float a = tier == 0 ? majorAlpha : (tier == 1 ? capAlpha : cityAlpha);
+                if (a <= 0.02f)
                 {
-                    lbl.Modulate = new Color(0.08f, 0.06f, 0.04f, 0.97f * a);
-                    lbl.OutlineModulate = new Color(0.97f, 0.93f, 0.85f, 0.84f * a);
+                    lbl.Visible = false;
+                    continue;
                 }
+                Vector2 hb = halfBox * padScale;
+                bool overlaps = false;
+                for (int pi = 0; pi < placed.Count; pi++)
+                {
+                    var (pPos, pHalf) = placed[pi];
+                    if (Mathf.Abs(mapPos.X - pPos.X) < hb.X + pHalf.X &&
+                        Mathf.Abs(mapPos.Y - pPos.Y) < hb.Y + pHalf.Y)
+                    {
+                        overlaps = true;
+                        break;
+                    }
+                }
+                if (overlaps)
+                {
+                    lbl.Visible = false;
+                    continue;
+                }
+                placed.Add((mapPos, hb));
+                lbl.Visible = true;
+                lbl.Modulate = new Color(0.08f, 0.06f, 0.04f, 0.97f * a);
+                lbl.OutlineModulate = new Color(0.97f, 0.93f, 0.85f, 0.84f * a);
             }
         }
 

@@ -91,6 +91,47 @@ float fbm3(vec2 p) {
     return v;
 }
 
+// Faz 2: Keskin dag sirtlari icin 2 oktavli sirt (ridged) gurultusu
+float ridged2(vec2 p) {
+    float r1 = 1.0 - abs(vnoise(p) * 2.0 - 1.0);
+    r1 = r1 * r1;
+    vec2 p2 = mat2(vec2(0.80, -0.60), vec2(0.60, 0.80)) * p * 2.18 + vec2(11.3, 27.9);
+    float r2 = 1.0 - abs(vnoise(p2) * 2.0 - 1.0);
+    r2 = r2 * r2;
+    return clamp(r1 * 0.68 + r2 * 0.32, 0.0, 1.0);
+}
+
+// Faz 2: Victoria 3 tarzi organik tarla parselleri (dondurulmus ve hafif kivrilmis izgara)
+vec3 farm_parcel_layer(vec2 wp, out float hedge_mask) {
+    vec2 warp = vec2(vnoise(wp * 0.19), vnoise(wp * 0.19 + vec2(19.7, 8.3))) - 0.5;
+    mat2 rot = mat2(vec2(0.88, -0.47), vec2(0.47, 0.88));
+    vec2 p = rot * (wp * 0.92 + warp * 1.35);
+
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+
+    float h1 = hash21(cell);
+    float h2 = hash21(cell + vec2(37.2, 13.7));
+    // Buyuk parselleri 2 alt seride bol
+    float sub_split = step(0.48, h1);
+    float edge_sub = sub_split * (1.0 - smoothstep(0.025, 0.075, abs(f.y - 0.5)));
+
+    vec2 d_edge = min(f, 1.0 - f);
+    float border = 1.0 - smoothstep(0.028, 0.085, min(d_edge.x, d_edge.y));
+    hedge_mask = clamp(max(border, edge_sub * 0.72), 0.0, 1.0);
+
+    // Parsel ici hafif surulmus iz (furrow) doku cizgileri
+    float dir_sel = step(0.5, h2);
+    float furrow_coord = mix(f.x, f.y, dir_sel);
+    float furrow = 0.5 + 0.5 * sin(furrow_coord * 44.0 + h1 * 12.0);
+
+    // 4 dogal ekin tonu: hasat sarisi, zeytin yesili, nadas kahvesi, soluk cayir
+    vec3 crop_col = srgb(mix(vec3(0.40, 0.47, 0.24), vec3(0.58, 0.52, 0.29), h1));
+    crop_col = mix(crop_col, srgb(vec3(0.50, 0.44, 0.28)), step(0.72, h2) * 0.65);
+    crop_col *= 0.93 + 0.14 * furrow;
+    return crop_col;
+}
+
 vec3 lookup_pol(int pid) {
     int cp = clamp(pid, 0, 4095);
     return texelFetch(lut_tex, ivec2(cp % 256, cp / 256), 0).rgb;
@@ -455,6 +496,23 @@ void fragment() {
             // Sicak bozkir: kuraklik artarken cayir saman sarisina doner
             grass_base = mix(grass_base, srgb(vec3(0.64, 0.55, 0.33)), smoothstep(0.18, 0.55, terr.g) * 0.80);
 
+            // Faz 2: Tarla parselleri (duz, verimli iliman/Akdeniz ovalarinda yakin zoom)
+            float farm_vis = close_detail * (1.0 - paper_mix)
+                * (1.0 - smoothstep(0.14, 0.26, elev))
+                * (1.0 - smoothstep(0.032, 0.070, rel_slope))
+                * (1.0 - smoothstep(0.22, 0.42, terr.g))
+                * (1.0 - smoothstep(0.26, 0.46, terr.b))
+                * smoothstep(0.385, 0.415, coast_raw)
+                * smoothstep(18.0, 26.0, abs_lat) * (1.0 - smoothstep(54.0, 62.0, abs_lat));
+            if (farm_vis > 0.02) {
+                float hedge = 0.0;
+                vec3 farm_col = farm_parcel_layer(wp, hedge);
+                float farm_cluster = smoothstep(0.34, 0.72, fbm3(wp * 0.14 + vec2(9.1, 3.4)));
+                float f_amt = farm_vis * (0.28 + 0.52 * farm_cluster);
+                grass_base = mix(grass_base, farm_col, f_amt * 0.58);
+                grass_base = mix(grass_base, grass_base * vec3(0.72, 0.76, 0.62), hedge * f_amt * 0.42);
+            }
+
             vec3 grass_col = detail_modulate(grass_base, d_grass.rgb, pbr_vis * 0.80, 0.269);
             float cur_h = mix(0.48, d_grass.a, pbr_vis);
             vec3 cur_n = n_grass;
@@ -480,20 +538,28 @@ void fragment() {
             bio = mix(bio, detail_modulate(srgb(vec3(0.72, 0.65, 0.49)), d_sand.rgb, pbr_vis * 0.60, 0.422), flat_shore * 0.55);
             cur_n = normalize(mix(cur_n, n_sand, flat_shore * 0.42));
 
+            // Faz 2: Keskin dag sirtlari — yuksek ve egimli arazide sirt maskesi & yamaç kontrastı
+            float mtn_zone = clamp(smoothstep(0.16, 0.42, elev) * 0.80 + smoothstep(0.055, 0.18, rel_slope) * 0.90, 0.0, 1.0);
+            float ridge = (mtn_zone > 0.02) ? ridged2(wp * 0.22 + vec2(3.7, 8.1)) : 0.0;
+            float ridge_crest = smoothstep(0.54, 0.92, ridge) * mtn_zone;
+            float ridge_trough = (1.0 - smoothstep(0.18, 0.56, ridge)) * mtn_zone;
+
             float cliff_shore = shore_band * smoothstep(0.08, 0.22, rel_slope) * 0.75;
-            float r_mask = clamp(smoothstep(0.32, 0.64, elev) * 0.72 + smoothstep(0.09, 0.22, rel_slope) * 0.92 + cliff_shore, 0.0, 1.0);
-            float rw = height_weight(cur_h, d_rock.a, r_mask, 0.07);
-            vec3 rock_base = srgb(mix(vec3(0.43, 0.39, 0.34), vec3(0.58, 0.54, 0.49), smoothstep(0.28, 0.72, elev)));
-            bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, pbr_vis * 0.88, 0.208), rw);
-            cur_h = mix(cur_h, d_rock.a, rw);
+            float r_mask = clamp(smoothstep(0.30, 0.62, elev) * 0.74 + smoothstep(0.085, 0.21, rel_slope) * 0.94 + ridge_crest * 0.38 + cliff_shore, 0.0, 1.0);
+            float rw = height_weight(cur_h, d_rock.a, r_mask, 0.055);
+            vec3 rock_base = srgb(mix(vec3(0.41, 0.37, 0.33), vec3(0.61, 0.57, 0.52), smoothstep(0.26, 0.70, elev) * 0.75 + ridge_crest * 0.25));
+            bio = mix(bio, detail_modulate(rock_base, d_rock.rgb, pbr_vis * 0.90, 0.208), rw);
+            // Sirt zirvelerinde hafif aydinlanma, vadi/yarik diplerinde golge kontrastı
+            bio *= 1.0 + ridge_crest * 0.10 - ridge_trough * 0.14;
+            cur_h = mix(cur_h, clamp(d_rock.a + (ridge_crest - ridge_trough) * 0.14, 0.0, 1.0), rw);
             cur_n = normalize(mix(cur_n, n_rock, rw));
-            det_rough = mix(0.88, 0.74, rw);
+            det_rough = mix(0.88, 0.72, rw);
 
             float hemi_winter = cos(season_phase * 6.2831853) * (lat_deg >= 0.0 ? 1.0 : -1.0);
             float lat_snow = smoothstep(38.0, 68.0, abs_lat) * clamp(hemi_winter * 0.48 + 0.28, 0.0, 1.0);
             float cliff_shed = 1.0 - smoothstep(0.22, 0.46, rel_slope);
-            float snow_raw = terr.a + max(elev - (0.34 - hemi_winter * 0.12), 0.0) * 1.12 + lat_snow * 0.36;
-            float snow_mask = height_weight(cur_h, 1.0 - cur_h * 0.45, clamp(smoothstep(0.38, 0.72, snow_raw) * mix(0.20, 1.0, cliff_shed), 0.0, 1.0), 0.075);
+            float snow_raw = terr.a + max(elev - (0.34 - hemi_winter * 0.12), 0.0) * 1.12 + lat_snow * 0.36 + ridge_crest * 0.14 - ridge_trough * 0.08;
+            float snow_mask = height_weight(cur_h, 1.0 - cur_h * 0.45, clamp(smoothstep(0.36, 0.68, snow_raw) * mix(0.20, 1.0, cliff_shed), 0.0, 1.0), 0.065);
             vec3 snow_col = srgb(mix(vec3(0.83, 0.87, 0.93), vec3(0.95, 0.95, 0.96), clamp(dot(n_macro, s_dir) * 0.5 + 0.5, 0.0, 1.0)));
             bio = mix(bio, snow_col, snow_mask);
             cur_n = normalize(mix(cur_n, vec3(0.0, 0.0, 1.0), snow_mask * 0.65));
@@ -556,9 +622,11 @@ void fragment() {
                 float h_aa = 1.0 - smoothstep(0.00038, 0.00110, max_fuv);
                 float h_freq = sin(muv.x * 5200.0 - muv.y * 3600.0 + vnoise(muv * vec2(1100.0, 720.0)) * 2.1);
                 float hach = smoothstep(0.28, 0.85, h_freq) * smoothstep(0.036, 0.14, rel_slope) * mtn_mask * h_aa;
-                paper_col = mix(paper_col, paper_col * vec3(0.67, 0.60, 0.52), shade_neg * 0.58);
-                paper_col = mix(paper_col, srgb(vec3(0.97, 0.93, 0.83)), shade_pos * 0.25);
-                paper_col = mix(paper_col, paper_col * vec3(0.58, 0.50, 0.42), hach * 0.04);
+                float p_ridge = ridged2(wp * 0.22 + vec2(3.7, 8.1));
+                float p_crest = smoothstep(0.58, 0.94, p_ridge) * mtn_mask;
+                paper_col = mix(paper_col, paper_col * vec3(0.64, 0.57, 0.49), shade_neg * 0.62);
+                paper_col = mix(paper_col, srgb(vec3(0.98, 0.94, 0.85)), clamp(shade_pos * 0.26 + p_crest * 0.14, 0.0, 0.36));
+                paper_col = mix(paper_col, paper_col * vec3(0.58, 0.50, 0.42), hach * 0.045);
             }
 
             if (map_mode == 1) {
