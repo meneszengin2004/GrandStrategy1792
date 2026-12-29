@@ -373,9 +373,9 @@ void fragment() {
         float sea_tone = clamp(mix(1.0, sea_fine_luma / PARCH_MEAN, 0.34), 0.93, 1.05);
 
         vec3 paper_sea = mix(
-            srgb(vec3(0.60, 0.69, 0.70)),
-            srgb(vec3(0.46, 0.57, 0.60)),
-            smoothstep(0.16, 0.92, depth)
+            srgb(vec3(0.62, 0.71, 0.71)),
+            srgb(vec3(0.43, 0.54, 0.58)),
+            smoothstep(0.14, 0.92, depth)
         ) * sea_tone;
 
         float coast_halo = exp(-sea_px / 4.2);
@@ -461,8 +461,8 @@ void fragment() {
 
         vec2 g_f = abs(fract(g_uv - 0.5) - 0.5) / g_fw;
         float grid_line = 1.0 - min(min(g_f.x, g_f.y), 1.0);
-        float grid_alpha = mix(0.020, 0.14, paper_mix) * (1.0 - smoothstep(0.015, 0.055, max(g_fw.x, g_fw.y)));
-        vec3 grid_col = srgb(mix(vec3(0.76, 0.68, 0.50), vec3(0.32, 0.34, 0.34), paper_mix));
+        float grid_alpha = mix(0.020, 0.17, paper_mix) * (1.0 - smoothstep(0.015, 0.055, max(g_fw.x, g_fw.y)));
+        vec3 grid_col = srgb(mix(vec3(0.76, 0.68, 0.50), vec3(0.28, 0.31, 0.32), paper_mix));
         ocean = mix(ocean, grid_col, grid_line * grid_alpha * (1.0 - shallow * 0.88));
 
         if (coast_raw < 0.42) {
@@ -649,19 +649,19 @@ void fragment() {
                 nat_ribbon = sample_national_ribbon_fast(wuv, id_step, id, pol);
             }
 
-            vec3 fine_parch = mix(parch_b, parch_c, 0.52);
+            vec3 fine_parch = mix(mix(parch_a, parch_b, 0.58), parch_c, 0.44);
             float fine_luma = dot(fine_parch, vec3(0.299, 0.587, 0.114));
-            float parch_tone = clamp(mix(1.0, fine_luma / PARCH_MEAN, 0.32), 0.92, 1.05);
-            float cotton_micro = (vnoise(wp * 2.6) - 0.5) * 0.020;
+            float parch_tone = clamp(mix(1.0, fine_luma / PARCH_MEAN, 0.38), 0.90, 1.06);
+            float cotton_micro = (vnoise(wp * 2.6) - 0.5) * 0.026;
 
-            // Victoria 3 tatli noktasi: ne neon ne sut gibi soluk, zengin tasbaski pigment
-            vec3 pol_litho = clamp(mix(vec3(pol_luma), pol, 0.98), vec3(0.0), vec3(1.0));
-            vec3 pastel = mix(pol_litho, srgb(vec3(0.90, 0.86, 0.78)), 0.12);
+            // Zengin 18. yuzyil tasbaski pigmenti: okunakli, canli ama kagida islenmis
+            vec3 pol_litho = clamp(mix(vec3(pol_luma), pol, 1.08), vec3(0.0), vec3(1.0));
+            vec3 pastel = mix(pol_litho, srgb(vec3(0.91, 0.87, 0.78)), 0.11);
             vec3 paper_col = pastel * (parch_tone + cotton_micro);
 
-            // Belirgin ama zarif renkli ic ulke seridi
-            float atlas_ribbon = nat_ribbon * 0.62;
-            vec3 ribbon_ink = mix(pol_litho * 0.58, srgb(vec3(0.26, 0.21, 0.17)), 0.24);
+            // Suluboya kenar derinligi olan ic ulke seridi
+            float atlas_ribbon = nat_ribbon * 0.68;
+            vec3 ribbon_ink = mix(pol_litho * 0.52, srgb(vec3(0.23, 0.18, 0.14)), 0.26);
             paper_col = mix(paper_col, ribbon_ink * parch_tone, atlas_ribbon);
 
             // Okunakli ama sakin bakir baski dag kabartmasi ve tarama (hachure)
@@ -671,12 +671,15 @@ void fragment() {
                 float shade_neg = clamp(-hill * 1.55, 0.0, 1.0) * mtn_mask;
                 float shade_pos = clamp(hill * 0.95, 0.0, 1.0) * mtn_mask;
                 float h_aa = 1.0 - smoothstep(0.00075, 0.0019, max_fuv);
-                float h_freq = sin(muv.x * 5800.0 - muv.y * 4100.0 + vnoise(muv * vec2(1200.0, 780.0)) * 1.8);
-                float hach = smoothstep(0.36, 0.86, h_freq) * smoothstep(0.036, 0.14, rel_slope) * mtn_mask * h_aa;
-                float ridge_grav = (1.0 - smoothstep(0.16, 0.58, abs(dot(n_rel, vec3(0.0, 1.0, 0.0)) - 0.86))) * smoothstep(0.05, 0.20, rel_slope) * mtn_mask;
-                paper_col = mix(paper_col, paper_col * vec3(0.58, 0.52, 0.46), shade_neg * 0.62);
-                paper_col = mix(paper_col, srgb(vec3(0.95, 0.92, 0.85)), shade_pos * 0.15);
-                paper_col = mix(paper_col, paper_col * vec3(0.50, 0.44, 0.37), (hach * 0.19 + ridge_grav * 0.10));
+                float h_noise = vnoise(muv * vec2(1200.0, 780.0)) * 1.8;
+                float h_freq = sin(muv.x * 5800.0 - muv.y * 4100.0 + h_noise);
+                float h_cross_freq = sin(muv.x * 4600.0 + muv.y * 5400.0 - h_noise * 0.7);
+                float hach = smoothstep(0.34, 0.84, h_freq) * smoothstep(0.032, 0.13, rel_slope) * mtn_mask * h_aa;
+                float hach_cross = smoothstep(0.42, 0.90, h_cross_freq) * smoothstep(0.075, 0.19, rel_slope) * shade_neg * h_aa;
+                float ridge_grav = (1.0 - smoothstep(0.15, 0.56, abs(dot(n_rel, vec3(0.0, 1.0, 0.0)) - 0.86))) * smoothstep(0.045, 0.19, rel_slope) * mtn_mask;
+                paper_col = mix(paper_col, paper_col * vec3(0.54, 0.47, 0.40), shade_neg * 0.68);
+                paper_col = mix(paper_col, srgb(vec3(0.96, 0.93, 0.86)), shade_pos * 0.19);
+                paper_col = mix(paper_col, paper_col * vec3(0.46, 0.39, 0.32), clamp(hach * 0.22 + hach_cross * 0.16 + ridge_grav * 0.12, 0.0, 0.46));
             }
 
             if (map_mode == 1) {
@@ -775,8 +778,8 @@ void fragment() {
     float atlas_bdr_w = max(mix(0.58, 0.92, is_outer_nat), is_coast * 0.50);
     float bdr_mode_str = (map_mode == 1) ? 0.32 : (map_mode == 4 ? 0.38 : mix(mix(0.84, 0.72, close_detail), atlas_bdr_w, paper_mix));
     float coast_ink_keep = mix(1.0, smoothstep(0.6, 2.0, rim_sample.b * COAST_RANGE_PX), close_detail * (1.0 - paper_mix));
-    vec3 sepia_ink = srgb(vec3(0.24, 0.19, 0.15));
-    vec3 bdr_col = mix(bdr.rgb, sepia_ink, paper_mix * 0.78);
+    vec3 sepia_ink = srgb(vec3(0.21, 0.16, 0.12));
+    vec3 bdr_col = mix(bdr.rgb, sepia_ink, paper_mix * 0.85);
     col = mix(col, bdr_col, bdr_aa * bdr_mode_str * coast_ink_keep);
 
     if (paper_mix < 0.98) {
