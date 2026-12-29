@@ -5,8 +5,8 @@ namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
 /// Bağımsız Zümrüt & Bordo — Hükümet Unsurları:
-/// Solda ince pirinç çerçeveli Padişah ve Sadrazam portre sütunları,
-/// sağda üstten hizalı sade Dîvân-ı Hümâyûn başlık şeridi.
+/// Solda serif başlıklı çift pirinç çerçeveli Padişah ve Sadrazam portre sütunları,
+/// sağda üst çizgiye yapışık DÎVÂN-I HÜMÂYÛN şeridi ve sakin alan.
 /// </summary>
 public static class OverviewModule
 {
@@ -33,14 +33,17 @@ public static class OverviewModule
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
-        layout.AddThemeConstantOverride("separation", 34);
+        layout.AddThemeConstantOverride("separation", 30);
 
-        // --- Sol Bölüm: Padişah ve Sadrazam Yan Yana ---
-        var leftRow = new HBoxContainer
+        // --- Sol Bölüm: Padişah ve Sadrazam Yan Yana (üstten ferah nefes boşluklu) ---
+        var leftPad = new MarginContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
             SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
         };
+        leftPad.AddThemeConstantOverride("margin_top", 44);
+
+        var leftRow = new HBoxContainer();
         leftRow.AddThemeConstantOverride("separation", 26);
 
         leftRow.AddChild(BuildLeaderColumn(
@@ -61,31 +64,34 @@ public static class OverviewModule
             metaLeft: hogAge,
             metaRight: isOtt ? "Sadaret: 1791" : ""));
 
-        layout.AddChild(leftRow);
+        leftPad.AddChild(leftRow);
+        layout.AddChild(leftPad);
 
-        // --- İnce Dikey Pirinç Ayırıcı ---
-        layout.AddChild(new ColorRect
+        // --- İnce Dikey Pirinç Ayırıcı (üstten hafif aşağıda başlar) ---
+        var divPad = new MarginContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        divPad.AddThemeConstantOverride("margin_top", 44);
+        divPad.AddChild(new ColorRect
         {
             Color = PoliticsWindow.BrassFaint,
             CustomMinimumSize = new Vector2(1f, 0f),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Ignore
         });
+        layout.AddChild(divPad);
 
-        // --- Sağ Bölüm: Üstten Hizalı Sakin Dîvân-ı Hümâyûn Alanı ---
+        // --- Sağ Bölüm: Başlık Çizgisine Doğrudan Yapışık DÎVÂN-I HÜMÂYÛN Şeridi ---
         var rightCol = new VBoxContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
-        rightCol.AddThemeConstantOverride("separation", 16);
+        rightCol.AddThemeConstantOverride("separation", 18);
 
         var divanHeader = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var divanStyle = new StyleBoxFlat
         {
             BgColor = PoliticsWindow.EmeraldBand,
             BorderColor = PoliticsWindow.BrassHair,
-            BorderWidthTop = 1,
             BorderWidthBottom = 1,
             ContentMarginLeft = 16f,
             ContentMarginRight = 16f,
@@ -114,27 +120,27 @@ public static class OverviewModule
     {
         var col = new VBoxContainer
         {
-            CustomMinimumSize = new Vector2(284f, 0f),
+            CustomMinimumSize = new Vector2(296f, 0f),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
             SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
         };
         col.AddThemeConstantOverride("separation", 0);
 
-        // --- Çerçeve Üstü Temiz Başlık ---
+        // --- Çerçeve Üstü Temiz Serif Başlık ---
         var titleWrap = new MarginContainer();
-        titleWrap.AddThemeConstantOverride("margin_bottom", 10);
+        titleWrap.AddThemeConstantOverride("margin_bottom", 12);
 
         var titleStack = new VBoxContainer();
         titleStack.AddThemeConstantOverride("separation", 2);
         titleStack.AddChild(PoliticsUi.Text(roleTitle.ToUpperInvariant(), 11, PoliticsWindow.MutedBrass));
-        titleStack.AddChild(PoliticsUi.Text(name, 22, PoliticsWindow.IvoryText));
+        titleStack.AddChild(PoliticsWindow.SerifLabel(name, 24, PoliticsWindow.IvoryText));
         titleWrap.AddChild(titleStack);
         col.AddChild(titleWrap);
 
-        // --- Çift İnce Saten Pirinç Portre Çerçevesi (3:4) ---
+        // --- Çift İnce Saten Pirinç Portre Çerçevesi (3:4, biraz daha büyük ve heybetli) ---
         var outerFrame = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(284f, 378f),
+            CustomMinimumSize = new Vector2(296f, 394f),
             TooltipText = $"{name} (portre: assets/portraits/{portraitSlug}.png)"
         };
         var outerStyle = new StyleBoxFlat
