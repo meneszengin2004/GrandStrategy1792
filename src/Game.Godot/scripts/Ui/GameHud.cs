@@ -35,6 +35,7 @@ public partial class GameHud : CanvasLayer
     private Action _onChanged = () => { };
 
     private TextureButton _flagButton = null!;
+    private ShaderMaterial? _flagMat;
     private Label _date = null!, _speed = null!;
     private Button _pauseButton = null!;
     private PanelContainer _panel = null!;
@@ -143,27 +144,56 @@ public partial class GameHud : CanvasLayer
 
     private void BuildCornerHud()
     {
-        // Sol üst: Sadece çerçeveli ülke bayrağı (istatistik barı kaldırıldı; UI adım adım eklenecek)
-        var flagFrame = new PanelContainer
+        // Sol üst: Victoria 3 tarzı pirinç direkte dalgalanan 4K ülke bayrağı (kutu/çerçeve ve istatistik yok)
+        var flagRoot = new Control
         {
             AnchorLeft = 0f,
             AnchorTop = 0f,
-            OffsetLeft = 10f,
-            OffsetTop = 10f
+            OffsetLeft = 8f,
+            OffsetTop = 6f,
+            CustomMinimumSize = new Vector2(158f, 128f),
+            MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        flagFrame.AddThemeStyleboxOverride("panel", Box(new Color(0.14f, 0.11f, 0.07f, 0.95f), 2, 2f));
+
+        var waveShader = ResourceLoader.Exists("res://shaders/flag_wave.gdshader")
+            ? GD.Load<Shader>("res://shaders/flag_wave.gdshader")
+            : null;
+        if (waveShader != null)
+            _flagMat = new ShaderMaterial { Shader = waveShader };
+
         _flagButton = new TextureButton
         {
-            CustomMinimumSize = new Vector2(90f, 60f),
+            Position = new Vector2(15f, 8f),
+            Size = new Vector2(138f, 112f),
             IgnoreTextureSize = true,
-            StretchMode = TextureButton.StretchModeEnum.KeepAspectCovered,
+            StretchMode = TextureButton.StretchModeEnum.Scale,
+            TextureFilter = Control.TextureFilterEnum.Linear,
             FocusMode = Control.FocusModeEnum.None,
             TooltipText = "Devlet panelini aç",
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            Material = _flagMat
         };
         _flagButton.Pressed += ShowOwnCountry;
-        flagFrame.AddChild(_flagButton);
-        AddChild(flagFrame);
+        _flagButton.MouseEntered += () => _flagMat?.SetShaderParameter("hover_boost", 0.14f);
+        _flagButton.MouseExited += () => _flagMat?.SetShaderParameter("hover_boost", 0.0f);
+        flagRoot.AddChild(_flagButton);
+
+        if (ResourceLoader.Exists("res://assets/ui/flagpole_brass.png"))
+        {
+            var pole = new TextureRect
+            {
+                Position = new Vector2(0f, 0f),
+                Size = new Vector2(28f, 134f),
+                Texture = GD.Load<Texture2D>("res://assets/ui/flagpole_brass.png"),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TextureFilter = Control.TextureFilterEnum.Linear,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            flagRoot.AddChild(pole);
+        }
+
+        AddChild(flagRoot);
 
         // Sağ üst: Kompakt tarih ve hız kontrolleri
         var rightCard = new PanelContainer
