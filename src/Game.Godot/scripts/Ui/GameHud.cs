@@ -450,8 +450,8 @@ public partial class GameHud : CanvasLayer
         leadCol.AddChild(Text("DEVLET YÖNETİMİ", 11, Gold));
         var leadGrid = Grid();
         Row(leadGrid, "Rejim", RegimeNameTr(c.Regime));
-        Row(leadGrid, c.HeadOfState.Title, c.HeadOfState.Name);
-        Row(leadGrid, c.HeadOfGovernment.Title, c.HeadOfGovernment.Name);
+        Row(leadGrid, c.HeadOfState.Title, c.HeadOfState.DisplayName);
+        Row(leadGrid, c.HeadOfGovernment.Title, c.HeadOfGovernment.DisplayName);
         leadCol.AddChild(leadGrid);
         var (_, note) = _info.CountryLore(c.DisplayName);
         if (!string.IsNullOrWhiteSpace(note))
