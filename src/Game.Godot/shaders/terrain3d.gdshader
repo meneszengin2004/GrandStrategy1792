@@ -378,14 +378,15 @@ void fragment() {
             smoothstep(0.16, 0.92, depth)
         ) * sea_tone;
 
-        float coast_halo = exp(-sea_px / 3.8);
-        paper_sea = mix(paper_sea, srgb(vec3(0.80, 0.82, 0.78)) * sea_tone, coast_halo * 0.24);
+        float coast_halo = exp(-sea_px / 4.2);
+        paper_sea = mix(paper_sea, srgb(vec3(0.82, 0.83, 0.78)) * sea_tone, coast_halo * 0.28);
 
-        float line_aa = max(fw_px, 0.32);
-        float line_fade = 1.0 - smoothstep(1.5, 3.8, fw_px);
-        float ripple1 = 1.0 - smoothstep(0.18, 0.18 + line_aa * 0.85, abs(sea_px - 2.6));
-        float ripple2 = 1.0 - smoothstep(0.16, 0.16 + line_aa * 0.95, abs(sea_px - 5.4));
-        paper_sea = mix(paper_sea, srgb(vec3(0.36, 0.44, 0.46)), (ripple1 * 0.11 + ripple2 * 0.06) * line_fade);
+        float line_aa = max(fw_px, 0.30);
+        float line_fade = 1.0 - smoothstep(1.6, 4.2, fw_px);
+        float ripple1 = 1.0 - smoothstep(0.18, 0.18 + line_aa * 0.82, abs(sea_px - 2.5));
+        float ripple2 = 1.0 - smoothstep(0.16, 0.16 + line_aa * 0.92, abs(sea_px - 5.3));
+        float ripple3 = 1.0 - smoothstep(0.15, 0.15 + line_aa * 1.05, abs(sea_px - 8.6));
+        paper_sea = mix(paper_sea, srgb(vec3(0.33, 0.41, 0.44)), (ripple1 * 0.14 + ripple2 * 0.08 + ripple3 * 0.045) * line_fade);
 
         float shore_hair = 1.0 - smoothstep(0.22, 0.22 + line_aa * 0.82, abs(sea_px - 0.85));
         paper_sea = mix(paper_sea, srgb(vec3(0.26, 0.31, 0.32)), shore_hair * 0.26 * line_fade);
@@ -497,8 +498,8 @@ void fragment() {
         float field_var = fbm3(wp * 0.30 + vec2(4.2, 1.9));
         float det_blend_w = smoothstep(0.32, 0.68, fbm3(wp * 0.055));
 
-        float close_boost = mix(1.90, 1.05, smoothstep(55.0, 340.0, cam_dist));
-        float n_str = mix(close_boost * 0.85, 0.32, paper_mix);
+        float close_boost = mix(2.25, 1.05, smoothstep(32.0, 340.0, cam_dist));
+        float n_str = mix(close_boost * 0.88, 0.34, paper_mix);
         vec3 n_macro = normalize(vec3(n_baked.x * n_str, ny_safe, n_baked.z * n_str));
 
         vec3 det_nrm = vec3(0.0, 0.0, 1.0);
@@ -599,10 +600,11 @@ void fragment() {
             float cliff_shed = 1.0 - smoothstep(0.22, 0.46, rel_slope);
             float snow_raw = terr.a + max(elev - (0.34 - hemi_winter * 0.12), 0.0) * 1.12 + lat_snow * 0.36 + ridge_crest * 0.14 - ridge_trough * 0.08;
             float snow_mask = height_weight(cur_h, 1.0 - cur_h * 0.45, clamp(smoothstep(0.36, 0.68, snow_raw) * mix(0.20, 1.0, cliff_shed), 0.0, 1.0), 0.065);
-            vec3 snow_col = srgb(mix(vec3(0.83, 0.87, 0.93), vec3(0.95, 0.95, 0.96), clamp(dot(n_macro, s_dir) * 0.5 + 0.5, 0.0, 1.0)));
+            float snow_sun = clamp(dot(n_macro, s_dir) * 0.5 + 0.5, 0.0, 1.0);
+            vec3 snow_col = srgb(mix(vec3(0.80, 0.85, 0.93), vec3(0.97, 0.96, 0.95), snow_sun));
             bio = mix(bio, snow_col, snow_mask);
-            cur_n = normalize(mix(cur_n, vec3(0.0, 0.0, 1.0), snow_mask * 0.65));
-            det_rough = mix(det_rough, 0.58, snow_mask);
+            cur_n = normalize(mix(cur_n, vec3(0.0, 0.0, 1.0), snow_mask * 0.60));
+            det_rough = mix(det_rough, 0.50, snow_mask);
 
             float wet_line = 1.0 - smoothstep(0.366, 0.388, coast_raw);
             bio *= (1.0 - wet_line * 0.20);
@@ -612,10 +614,11 @@ void fragment() {
             det_ao = mix(1.0, 0.94 + cur_h * 0.08, pbr_vis * 0.35);
         }
 
-        float valley_ao = clamp(1.0 - rel_slope * 0.28 * (1.0 - smoothstep(0.40, 0.85, elev)), 0.78, 1.0) * det_ao;
-        bio *= valley_ao;
+        float valley_ao = clamp(1.0 - rel_slope * 0.30 * (1.0 - smoothstep(0.40, 0.85, elev)), 0.76, 1.0) * det_ao;
+        float relief_sun = (dot(n_rel, s_dir) - dot(vec3(0.0, 1.0, 0.0), s_dir)) * smoothstep(0.04, 0.16, rel_slope);
+        bio *= valley_ao * (1.0 + clamp(relief_sun * 0.22, -0.10, 0.16) * (1.0 - paper_mix));
 
-        float rnm_str = has_detail_tex * mix(0.28, 0.72, close_detail) * (1.0 - paper_mix);
+        float rnm_str = has_detail_tex * mix(0.30, 0.82, close_detail) * (1.0 - paper_mix);
         vec3 n = (rnm_str > 0.01) ? rnm_blend_yup(n_macro, det_nrm, rnm_str) : n_macro;
 
         if (id <= 1) {
@@ -743,17 +746,19 @@ void fragment() {
     NORMAL = normalize((VIEW_MATRIX * vec4(n_final, 0.0)).xyz);
 
     if (riv.a > 0.04 && land_aa > 0.15) {
-        float riv_edge = smoothstep(0.36 - fw_riv, 0.70 + fw_riv, riv.a);
+        float riv_edge = smoothstep(0.34 - fw_riv, 0.68 + fw_riv, riv.a);
         float riv_sharp = mix(smoothstep(0.28, 0.78, riv.a), riv_edge, close_detail * (1.0 - paper_mix));
-        float riv_bank = smoothstep(0.10, 0.38, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
-        col = mix(col, col * vec3(0.70, 0.78, 0.62), riv_bank * 0.45);
-        vec3 atlas_riv_col = mix(srgb(vec3(0.25, 0.40, 0.46)), riv.rgb * 0.72, 0.15);
-        vec3 riv_col = mix(srgb(vec3(0.18, 0.45, 0.55)), atlas_riv_col, paper_mix);
-        float riv_2d_keep = mix(0.78, 0.04, close_detail * (1.0 - paper_mix));
-        float riv_atlas_clean = mix(riv_sharp * 0.88 * riv_2d_keep, smoothstep(0.28 - fw_riv * 0.5, 0.62 + fw_riv * 0.5, riv.a) * 0.80, paper_mix);
+        float riv_bank = smoothstep(0.08, 0.36, riv.a) * (1.0 - riv_sharp) * close_detail * (1.0 - paper_mix);
+        col = mix(col, col * vec3(0.68, 0.79, 0.60), riv_bank * 0.52);
+        vec3 atlas_riv_col = mix(srgb(vec3(0.24, 0.39, 0.45)), riv.rgb * 0.72, 0.15);
+        float riv_shimmer = 0.5 + 0.5 * sin(wp.x * 2.1 + wp.y * 1.7 + TIME * 1.35);
+        vec3 phys_riv_col = mix(srgb(vec3(0.15, 0.40, 0.52)), srgb(vec3(0.26, 0.54, 0.62)), riv_shimmer * 0.32 * close_detail);
+        vec3 riv_col = mix(phys_riv_col, atlas_riv_col, paper_mix);
+        float riv_2d_keep = mix(0.82, 0.10, close_detail * (1.0 - paper_mix));
+        float riv_atlas_clean = mix(riv_sharp * 0.90 * riv_2d_keep, smoothstep(0.28 - fw_riv * 0.5, 0.62 + fw_riv * 0.5, riv.a) * 0.82, paper_mix);
         col = mix(col, riv_col, riv_atlas_clean);
-        out_rough = mix(out_rough, 0.40, riv_sharp * (1.0 - paper_mix));
-        out_spec = mix(out_spec, 0.35, riv_sharp * (1.0 - paper_mix));
+        out_rough = mix(out_rough, 0.28, riv_sharp * (1.0 - paper_mix));
+        out_spec = mix(out_spec, 0.46, riv_sharp * (1.0 - paper_mix));
     }
 
     float cld_a = vnoise(muv * vec2(9.5, 6.4) + vec2(TIME * 0.0042, TIME * 0.0019));
@@ -767,7 +772,7 @@ void fragment() {
     float bdr_aa = mix(bdr.a, clamp(bdr.a * 1.08, 0.0, 1.0), paper_mix);
     float is_outer_nat = 1.0 - smoothstep(0.8, 2.4, nat_sdf * NATION_RANGE_PX);
     float is_coast = 1.0 - smoothstep(0.5, 1.9, rim_sample.b * COAST_RANGE_PX);
-    float atlas_bdr_w = max(mix(0.60, 0.86, is_outer_nat), is_coast * 0.46);
+    float atlas_bdr_w = max(mix(0.58, 0.92, is_outer_nat), is_coast * 0.50);
     float bdr_mode_str = (map_mode == 1) ? 0.32 : (map_mode == 4 ? 0.38 : mix(mix(0.84, 0.72, close_detail), atlas_bdr_w, paper_mix));
     float coast_ink_keep = mix(1.0, smoothstep(0.6, 2.0, rim_sample.b * COAST_RANGE_PX), close_detail * (1.0 - paper_mix));
     vec3 sepia_ink = srgb(vec3(0.24, 0.19, 0.15));

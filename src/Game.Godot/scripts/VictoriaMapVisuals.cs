@@ -134,16 +134,16 @@ public partial class VictoriaMapVisuals : Node
 
         _sun.ShadowEnabled = true;
         _sun.ShadowOpacity = 0.44f;
-        _sun.ShadowBias = 0.035f;
-        _sun.ShadowNormalBias = 0.45f;
-        _sun.ShadowBlur = 1.45f;
+        _sun.ShadowBias = 0.028f;
+        _sun.ShadowNormalBias = 0.38f;
+        _sun.ShadowBlur = 1.25f;
         _sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits;
-        // Faz 7: Yakin zoom golge kaskat dikisini azalt, yumusak gecis sagla
-        _sun.DirectionalShadowMaxDistance = 240f;
-        _sun.DirectionalShadowFadeStart = 0.78f;
-        _sun.DirectionalShadowSplit1 = 0.12f;
-        _sun.DirectionalShadowSplit2 = 0.30f;
-        _sun.DirectionalShadowSplit3 = 0.58f;
+        // Faz 54: Yakin zoom (10f+) icin daha keskin sehir/agac/dag golge kaskatlari
+        _sun.DirectionalShadowMaxDistance = 220f;
+        _sun.DirectionalShadowFadeStart = 0.80f;
+        _sun.DirectionalShadowSplit1 = 0.06f;
+        _sun.DirectionalShadowSplit2 = 0.18f;
+        _sun.DirectionalShadowSplit3 = 0.44f;
 
         if (_skyFill == null)
         {
@@ -256,12 +256,12 @@ public partial class VictoriaMapVisuals : Node
         {
             moodName = "Victoria Altin Saat";
             _moodSunAngles = new Vector2(-38f, -136f);
-            _sun.LightColor = new Color(1.0f, 0.95f, 0.85f);
-            _sun.LightEnergy = 1.48f;
-            _sun.LightSpecular = 0.80f;
+            _sun.LightColor = new Color(1.0f, 0.94f, 0.83f);
+            _sun.LightEnergy = 1.52f;
+            _sun.LightSpecular = 0.84f;
             _skyFill.RotationDegrees = new Vector3(-52f, 44f, 0f);
-            _skyFill.LightColor = new Color(0.64f, 0.79f, 0.96f);
-            _skyFill.LightEnergy = 0.26f;
+            _skyFill.LightColor = new Color(0.62f, 0.78f, 0.97f);
+            _skyFill.LightEnergy = 0.28f;
             if (_skyMat != null)
             {
                 _skyMat.SkyTopColor = new Color(0.24f, 0.48f, 0.78f);
