@@ -277,7 +277,7 @@ public partial class VictoriaMapProps : Node3D
         var placedCapitals = new List<Vector2>(32);
         var majorCaps = new (string Name, float Wx, float Wy, float ScaleMult)[]
         {
-            ("İstanbul",       4643.8f, 1748.0f, 1.48f),
+            ("İstanbul",       4643.8f, 1748.0f, 1.68f),
             ("Londra",         3997.3f, 1345.1f, 1.42f),
             ("Paris",          4052.2f, 1451.2f, 1.44f),
             ("Viyana",         4363.8f, 1476.7f, 1.38f),
@@ -319,6 +319,59 @@ public partial class VictoriaMapProps : Node3D
         var placedCities = new List<Vector2>(256);
         const float MinCitySpacingSq = 7.2f * 7.2f;
         const float MinCapClearSq = 10.5f * 10.5f;
+
+        // Faz 56: 1792 Osmanli cografyasindaki tarihi eyalet ve sancak merkezleri (tam Miller koordinati)
+        var ottomanCities = new (string Name, float Wx, float Wy, float ScaleMult, Color Tint)[]
+        {
+            ("Edirne",       4590.1f, 1723.6f, 1.24f, new Color(1.00f, 0.96f, 0.89f)),
+            ("Bursa",        4645.8f, 1777.8f, 1.18f, new Color(0.99f, 0.95f, 0.88f)),
+            ("Selanik",      4509.9f, 1761.4f, 1.26f, new Color(1.00f, 0.97f, 0.91f)),
+            ("Belgrad",      4454.4f, 1608.0f, 1.18f, new Color(0.97f, 0.94f, 0.89f)),
+            ("Saraybosna",   4409.2f, 1642.9f, 1.06f, new Color(0.96f, 0.93f, 0.88f)),
+            ("Sofya",        4518.3f, 1686.0f, 1.08f, new Color(0.97f, 0.94f, 0.89f)),
+            ("Bükreş",       4580.1f, 1621.5f, 1.12f, new Color(0.98f, 0.95f, 0.90f)),
+            ("Atina",        4527.3f, 1856.8f, 1.06f, new Color(1.00f, 0.98f, 0.93f)),
+            ("Kandiye",      4558.8f, 1949.7f, 1.04f, new Color(0.99f, 0.96f, 0.90f)),
+            ("Ankara",       4730.2f, 1787.0f, 1.14f, new Color(0.99f, 0.94f, 0.86f)),
+            ("Konya",        4721.9f, 1860.6f, 1.16f, new Color(0.99f, 0.93f, 0.85f)),
+            ("Kayseri",      4788.4f, 1830.2f, 1.08f, new Color(0.98f, 0.93f, 0.85f)),
+            ("Trabzon",      4882.6f, 1748.2f, 1.14f, new Color(0.98f, 0.96f, 0.91f)),
+            ("Sinop",        4781.2f, 1710.9f, 1.00f, new Color(0.97f, 0.95f, 0.90f)),
+            ("Samsun",       4807.5f, 1737.9f, 1.02f, new Color(0.98f, 0.95f, 0.90f)),
+            ("Erzurum",      4917.3f, 1788.1f, 1.16f, new Color(0.96f, 0.93f, 0.87f)),
+            ("Diyarbakır",   4894.0f, 1859.2f, 1.14f, new Color(0.98f, 0.92f, 0.84f)),
+            ("Antalya",      4682.5f, 1895.2f, 1.06f, new Color(1.00f, 0.96f, 0.89f)),
+            ("Halep",        4825.2f, 1919.5f, 1.28f, new Color(1.00f, 0.95f, 0.86f)),
+            ("Şam",          4806.1f, 2012.7f, 1.26f, new Color(1.00f, 0.94f, 0.85f)),
+            ("Kudüs",        4782.5f, 2072.2f, 1.18f, new Color(1.00f, 0.95f, 0.86f)),
+            ("Beyrut",       4788.9f, 1999.6f, 1.06f, new Color(0.99f, 0.96f, 0.89f)),
+            ("Musul",        4958.4f, 1914.4f, 1.14f, new Color(0.98f, 0.92f, 0.83f)),
+            ("Basra",        5061.8f, 2114.7f, 1.14f, new Color(0.98f, 0.91f, 0.82f)),
+            ("Medine",       4879.3f, 2314.2f, 1.18f, new Color(1.00f, 0.94f, 0.82f)),
+            ("Mekke",        4885.7f, 2413.5f, 1.28f, new Color(1.00f, 0.93f, 0.80f)),
+            ("Tunus",        4226.3f, 1898.3f, 1.16f, new Color(0.99f, 0.94f, 0.85f)),
+            ("Cezayir",      4068.0f, 1900.2f, 1.18f, new Color(0.99f, 0.94f, 0.85f)),
+            ("Trablusgarp",  4293.1f, 2034.1f, 1.12f, new Color(0.98f, 0.92f, 0.83f)),
+        };
+        for (int i = 0; i < ottomanCities.Length; i++)
+        {
+            var (_, ox, oy, scMult, tint) = ottomanCities[i];
+            float wx = ox * WorldScale;
+            float wz = (oy + WorldTop) * WorldScale;
+            float u = Mathf.Clamp(wx / mapSize.X, 0f, 0.9999f);
+            float v = Mathf.Clamp(wz / mapSize.Y, 0f, 0.9999f);
+            float cRaw = SampleBilinearR(coastImg, u, v);
+            if (cRaw < 0.38f) continue;
+
+            float eRaw = SampleBilinearR(terrImg, u, v);
+            float wy = SampleLandY(Mathf.Max(cRaw, 0.50f), eRaw, heightScale) - 0.01f;
+            float sc = 0.25f * scMult;
+            float rotY = (i * 1.37f) % (Mathf.Pi * 2f);
+            var basis = Basis.FromEuler(new Vector3(0f, rotY, 0f)).Scaled(new Vector3(sc, sc, sc));
+            cityXforms.Add(new Transform3D(basis, new Vector3(wx, wy, wz)));
+            cityColors.Add(tint);
+            placedCities.Add(new Vector2(wx, wz));
+        }
 
         foreach (var (pid, count) in provList)
         {
@@ -372,9 +425,10 @@ public partial class VictoriaMapProps : Node3D
         // 1792 acik deniz gemi rotalari (0px kiyi tasmasi nedeniyle coastCand bos kaldiginda garantili yelkenli yerlesimi)
         var openSeaShips = new (float Wx, float Wy)[]
         {
-            (4720f, 1685f), (4810f, 1700f), // Karadeniz
-            (4552f, 1825f),                 // Ege
-            (4510f, 1985f), (4310f, 1965f), (4110f, 1915f), // Akdeniz
+            (4720f, 1685f), (4810f, 1700f), (4865f, 1720f), // Karadeniz (Sinop-Trabzon hatti)
+            (4552f, 1825f), (4572f, 1898f),                 // Ege & Girit aciklari
+            (4510f, 1985f), (4705f, 2008f), (4645f, 2052f), // Dogu Akdeniz & Levant
+            (4310f, 1965f), (4110f, 1915f),                 // Orta & Bati Akdeniz
             (3890f, 1380f), (4090f, 1185f), (4390f, 1105f), // Mans, Kuzey, Baltik
             (3660f, 1795f), (3360f, 1885f), (2690f, 2320f), // Atlantik & Karayipler
             (2040f, 2265f), (2550f, 1765f),                 // Meksika Korfezi & ABD dogusu
@@ -515,6 +569,17 @@ public partial class VictoriaMapProps : Node3D
             ("İstanbul",       4643.8f, 1748.0f),
             ("İzmir",          4602.0f, 1848.0f),
             ("İskenderiye",    4666.0f, 2096.0f),
+            ("Selanik",        4509.9f, 1761.4f),
+            ("Trabzon",        4882.6f, 1748.2f),
+            ("Sinop",          4781.2f, 1710.9f),
+            ("Samsun",         4807.5f, 1737.9f),
+            ("Antalya",        4682.5f, 1895.2f),
+            ("Beyrut",         4788.9f, 1999.6f),
+            ("Basra",          5061.8f, 2114.7f),
+            ("Kandiye",        4558.8f, 1949.7f),
+            ("Tunus",          4226.3f, 1898.3f),
+            ("Cezayir",        4068.0f, 1900.2f),
+            ("Trablusgarp",    4293.1f, 2034.1f),
             ("Venedik",        4276.0f, 1570.0f),
             ("Napoli",         4318.0f, 1762.0f),
             ("Ceneviz",        4198.0f, 1612.0f),
