@@ -103,7 +103,7 @@ public sealed class PoliticsWindow
         var frameStyle = new StyleBoxFlat
         {
             BgColor = new Color(0f, 0f, 0f, 0f),
-            BorderColor = SatinBrass,
+            BorderColor = new Color(SatinBrass.R, SatinBrass.G, SatinBrass.B, 0.72f),
             BorderWidthTop = 1,
             BorderWidthRight = 1,
             BorderWidthBottom = 1,
@@ -111,6 +111,20 @@ public sealed class PoliticsWindow
         };
         frameLine.AddThemeStyleboxOverride("panel", frameStyle);
         mainWrap.AddChild(frameLine);
+        var rightEdge = new ColorRect
+        {
+            Color = new Color(SatinBrass.R, SatinBrass.G, SatinBrass.B, 0.72f),
+            AnchorLeft = 1f,
+            AnchorRight = 1f,
+            AnchorTop = 0f,
+            AnchorBottom = 1f,
+            OffsetLeft = -17f,
+            OffsetRight = -16f,
+            OffsetTop = 14f,
+            OffsetBottom = -14f,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        mainWrap.AddChild(rightEdge);
 
         var pad = new MarginContainer();
         pad.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);

@@ -69,11 +69,14 @@ public static class OverviewModule
 
         // --- İnce Dikey Pirinç Ayırıcı (üstten hafif aşağıda başlar) ---
         var divPad = new MarginContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        divPad.AddThemeConstantOverride("margin_top", 44);
+        divPad.AddThemeConstantOverride("margin_top", 18);
+        divPad.AddThemeConstantOverride("margin_bottom", 8);
         divPad.AddChild(new ColorRect
         {
-            Color = PoliticsWindow.BrassFaint,
+            Color = PoliticsWindow.SatinBrass,
+            Modulate = new Color(1f, 1f, 1f, 0.55f),
             CustomMinimumSize = new Vector2(1f, 0f),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Ignore
         });
