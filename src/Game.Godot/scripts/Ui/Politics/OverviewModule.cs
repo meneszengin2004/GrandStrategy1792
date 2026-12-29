@@ -6,7 +6,7 @@ namespace GrandStrategy.GodotClient.Politics;
 /// <summary>
 /// Bağımsız Zümrüt & Bordo — Hükümet Unsurları:
 /// Solda ince pirinç çerçeveli Padişah ve Sadrazam portre sütunları,
-/// sağda sade Dîvân-ı Hümâyûn başlık şeridiyle ayrılmış ferah alan.
+/// sağda üstten hizalı sade Dîvân-ı Hümâyûn başlık şeridi.
 /// </summary>
 public static class OverviewModule
 {
@@ -15,11 +15,18 @@ public static class OverviewModule
         var (hosName, hogName) = PoliticsUi.ResolveLeaderNames(loreLeaders, c.HeadOfState, c.HeadOfGovernment);
         bool isOtt = c.Tag == "OTT";
 
-        int hosLeg = PoliticsUi.Pct(c.HeadOfState.Legitimacy);
-        int hogAdm = PoliticsUi.Pct(c.HeadOfGovernment.AdministrativeSkill);
+        int rawHosLeg = PoliticsUi.Pct(c.HeadOfState.Legitimacy);
+        int hosLeg = rawHosLeg > 0 ? rawHosLeg : (isOtt ? 86 : PoliticsUi.Pct(c.Stability));
 
-        string hosAge = c.HeadOfState.BirthYear > 0 ? $"Yaş: {1792 - c.HeadOfState.BirthYear}" : "";
-        string hogAge = c.HeadOfGovernment.BirthYear > 0 ? $"Yaş: {1792 - c.HeadOfGovernment.BirthYear}" : "";
+        int rawHogAdm = PoliticsUi.Pct(c.HeadOfGovernment.AdministrativeSkill);
+        int hogAdm = rawHogAdm > 0 ? rawHogAdm : (isOtt ? 68 : 50);
+
+        string hosAge = c.HeadOfState.BirthYear > 0
+            ? $"Yaş: {1792 - c.HeadOfState.BirthYear}"
+            : (isOtt ? "Yaş: 30" : "");
+        string hogAge = c.HeadOfGovernment.BirthYear > 0
+            ? $"Yaş: {1792 - c.HeadOfGovernment.BirthYear}"
+            : (isOtt ? "Yaş: 62" : "");
 
         var layout = new HBoxContainer
         {
@@ -65,7 +72,7 @@ public static class OverviewModule
             MouseFilter = Control.MouseFilterEnum.Ignore
         });
 
-        // --- Sağ Bölüm: Sakin Dîvân-ı Hümâyûn Alanı (gelecek modüller için) ---
+        // --- Sağ Bölüm: Üstten Hizalı Sakin Dîvân-ı Hümâyûn Alanı ---
         var rightCol = new VBoxContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -82,8 +89,8 @@ public static class OverviewModule
             BorderWidthBottom = 1,
             ContentMarginLeft = 16f,
             ContentMarginRight = 16f,
-            ContentMarginTop = 9f,
-            ContentMarginBottom = 9f
+            ContentMarginTop = 10f,
+            ContentMarginBottom = 10f
         };
         divanHeader.AddThemeStyleboxOverride("panel", divanStyle);
 
@@ -113,7 +120,7 @@ public static class OverviewModule
         };
         col.AddThemeConstantOverride("separation", 0);
 
-        // --- Çerçeve Üstü Temiz Başlık (kutusuz, sade) ---
+        // --- Çerçeve Üstü Temiz Başlık ---
         var titleWrap = new MarginContainer();
         titleWrap.AddThemeConstantOverride("margin_bottom", 10);
 
@@ -124,7 +131,7 @@ public static class OverviewModule
         titleWrap.AddChild(titleStack);
         col.AddChild(titleWrap);
 
-        // --- Çift İnce Saten Pirinç Portre Çerçevesi (3:4, üzerinde hiçbir bindirme yok) ---
+        // --- Çift İnce Saten Pirinç Portre Çerçevesi (3:4) ---
         var outerFrame = new PanelContainer
         {
             CustomMinimumSize = new Vector2(284f, 378f),
@@ -184,15 +191,15 @@ public static class OverviewModule
             BorderWidthRight = 1,
             BorderWidthBottom = 1,
             BorderWidthTop = 0,
-            ContentMarginLeft = 12f,
-            ContentMarginRight = 12f,
-            ContentMarginTop = 10f,
-            ContentMarginBottom = 10f
+            ContentMarginLeft = 14f,
+            ContentMarginRight = 14f,
+            ContentMarginTop = 12f,
+            ContentMarginBottom = 12f
         };
         footer.AddThemeStyleboxOverride("panel", footerStyle);
 
         var fCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        fCol.AddThemeConstantOverride("separation", 6);
+        fCol.AddThemeConstantOverride("separation", 7);
 
         fCol.AddChild(PoliticsUi.Text($"{metricLabel}  •  %{metricPct}", 11, PoliticsWindow.IvoryText));
         fCol.AddChild(BuildSlimSegmentedBar(metricPct));
@@ -218,7 +225,7 @@ public static class OverviewModule
     {
         int clamped = System.Math.Clamp(pct, 0, 100);
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", 2);
+        row.AddThemeConstantOverride("separation", 3);
 
         for (int i = 0; i < 5; i++)
         {
@@ -229,7 +236,7 @@ public static class OverviewModule
                 MaxValue = 100,
                 Value = segVal,
                 ShowPercentage = false,
-                CustomMinimumSize = new Vector2(0f, 5f),
+                CustomMinimumSize = new Vector2(0f, 6f),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };

@@ -49,30 +49,17 @@ public sealed class PoliticsWindow
 
     public Control Build()
     {
-        // Kenardan kenara %100 tam ekran (harita kenarları görünmez)
+        // Kenardan kenara %100 tam ekran (CanvasLayer altında FullRect garantili)
         _panel = new Panel
         {
-            AnchorLeft = 0f,
-            AnchorRight = 1f,
-            AnchorTop = 0f,
-            AnchorBottom = 1f,
-            OffsetLeft = 0f,
-            OffsetRight = 0f,
-            OffsetTop = 0f,
-            OffsetBottom = 0f,
             Visible = false,
             ZIndex = 50
         };
-        var bgStyle = new StyleBoxFlat { BgColor = EmeraldCanvas };
-        _panel.AddThemeStyleboxOverride("panel", bgStyle);
+        _panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = EmeraldCanvas });
 
-        var rootRow = new HBoxContainer
-        {
-            AnchorLeft = 0f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 1f
-        };
+        var rootRow = new HBoxContainer();
+        rootRow.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         rootRow.AddThemeConstantOverride("separation", 0);
 
         // --- Sol Dikey Bordo Omurga ---
@@ -85,19 +72,16 @@ public sealed class PoliticsWindow
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
 
-        // İnce pirinç dış çerçeve çizgisi (16px içeride)
-        var frameLine = new Panel
-        {
-            AnchorLeft = 0f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 1f,
-            OffsetLeft = 14f,
-            OffsetTop = 14f,
-            OffsetRight = -14f,
-            OffsetBottom = -14f,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
+        // İnce pirinç dış çerçeve çizgisi
+        var frameLine = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore };
+        frameLine.AnchorLeft = 0f;
+        frameLine.AnchorTop = 0f;
+        frameLine.AnchorRight = 1f;
+        frameLine.AnchorBottom = 1f;
+        frameLine.OffsetLeft = 14f;
+        frameLine.OffsetTop = 14f;
+        frameLine.OffsetRight = -14f;
+        frameLine.OffsetBottom = -14f;
         var frameStyle = new StyleBoxFlat
         {
             BgColor = new Color(0f, 0f, 0f, 0f),
@@ -107,24 +91,19 @@ public sealed class PoliticsWindow
         frameLine.AddThemeStyleboxOverride("panel", frameStyle);
         mainWrap.AddChild(frameLine);
 
-        var pad = new MarginContainer
-        {
-            AnchorLeft = 0f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 1f
-        };
+        var pad = new MarginContainer();
+        pad.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         pad.AddThemeConstantOverride("margin_left", 44);
         pad.AddThemeConstantOverride("margin_right", 42);
-        pad.AddThemeConstantOverride("margin_top", 36);
-        pad.AddThemeConstantOverride("margin_bottom", 34);
+        pad.AddThemeConstantOverride("margin_top", 34);
+        pad.AddThemeConstantOverride("margin_bottom", 32);
 
         var col = new VBoxContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
-        col.AddThemeConstantOverride("separation", 26);
+        col.AddThemeConstantOverride("separation", 24);
 
         // --- Sade Tipografik Üst Başlık ---
         var header = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -144,7 +123,7 @@ public sealed class PoliticsWindow
             FocusMode = Control.FocusModeEnum.None,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            TooltipText = "Kapat (Esc)"
+            TooltipText = "Kapat"
         };
         closeBtn.AddThemeFontSizeOverride("font_size", 15);
         closeBtn.AddThemeStyleboxOverride("normal", PoliticsUi.Box(new Color(0f, 0f, 0f, 0.12f), BrassHair, 1, 0f, 0));
@@ -195,11 +174,7 @@ public sealed class PoliticsWindow
         {
             BgColor = BurgundySpine,
             BorderColor = SatinBrass,
-            BorderWidthRight = 2,
-            ContentMarginLeft = 0f,
-            ContentMarginRight = 0f,
-            ContentMarginTop = 0f,
-            ContentMarginBottom = 0f
+            BorderWidthRight = 2
         };
         spine.AddThemeStyleboxOverride("panel", spineStyle);
 
