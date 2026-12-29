@@ -4,7 +4,7 @@ using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
-/// <summary>Modül 1: Siyasi Genel Bakış (KPI şeridi, liderlik özeti, iktidar dengesi ve hızlı geçişler).</summary>
+/// <summary>Modül 1: Siyasi Genel Bakış (KPI şeridi, liderlik özeti, karar süreci, lâyiha akımları ve kriz mekanizmaları).</summary>
 public static class OverviewModule
 {
     public static void Build(
@@ -20,6 +20,7 @@ public static class OverviewModule
         int stab = PoliticsUi.Pct(c.Stability);
         int legit = PoliticsUi.Pct(c.HeadOfState.Legitimacy);
         if (legit <= 0) legit = System.Math.Clamp(stab + 12, 20, 95);
+        bool isOtt = c.Tag == "OTT";
 
         // --- Üst KPI Şeridi ---
         var kpis = PoliticsUi.Columns(12);
@@ -78,6 +79,21 @@ public static class OverviewModule
         nb.AddChild(navRow);
         left.AddChild(navCard);
 
+        // Sol (Osmanlı): Karar Süreci
+        if (isOtt)
+        {
+            var flowCard = PoliticsUi.Card("KARAR SÜRECİ (1792)", out var fb, PoliticsUi.BgCardAlt, 12f);
+            var flowRow = new HBoxContainer();
+            flowRow.AddThemeConstantOverride("separation", 6);
+            flowRow.AddChild(PoliticsUi.Badge("Telhis / Takrir (Bâb-ı Âli)", PoliticsUi.Gold));
+            flowRow.AddChild(PoliticsUi.Text("→", 13, PoliticsUi.Muted));
+            flowRow.AddChild(PoliticsUi.Badge("Hatt-ı Hümâyûn (III. Selim)", PoliticsUi.Green));
+            flowRow.AddChild(PoliticsUi.Text("→", 13, PoliticsUi.Muted));
+            flowRow.AddChild(PoliticsUi.Badge("Ferman / Berât (Dîvân)", PoliticsUi.Amber));
+            fb.AddChild(flowRow);
+            left.AddChild(flowCard);
+        }
+
         // Sağ: Rejim Özeti
         var sysCard = PoliticsUi.Card("YÖNETİM SİSTEMİ ÖZETİ", out var sb);
         sb.AddChild(PoliticsUi.Text(PoliticsUi.RegimeNameTr(c.Regime), 16, PoliticsUi.Ink));
@@ -86,6 +102,27 @@ public static class OverviewModule
         PoliticsUi.AddMeter(sb, "İktidar Koalisyonu (Saray / Bürokrasi)", System.Math.Clamp(legit - 4, 30, 88), 11f, PoliticsUi.FillGood);
         PoliticsUi.AddMeter(sb, "Gelenekçi / Muhalefet Baskısı", System.Math.Clamp(100 - stab + 6, 12, 75), 11f, PoliticsUi.FillBad);
         right.AddChild(sysCard);
+
+        // Sağ (Osmanlı): 1792 Lâyiha Akımları & Kriz Mekanizmaları
+        if (isOtt)
+        {
+            var layihaCard = PoliticsUi.Card("1792 LÂYİHA REFORM AKIMLARI", out var lcb, PoliticsUi.BgCardAlt, 12f);
+            var lg2 = PoliticsUi.Grid(12, 5);
+            PoliticsUi.Row(lg2, "Gelenekçi Islahatçılar", "Klasik Kanun-ı Kadîm düzenine dönüş (Koca Yusuf Paşa çevresi).");
+            PoliticsUi.Row(lg2, "Kısmi / Sentezci", "Yeniçeri Ocağı'nı kaldırmadan Avrupa talim ve silahları (Abdullah Birrî, Mehmed Şerif).");
+            PoliticsUi.Row(lg2, "Radikal Modernistler", "Ayrı finansmanlı Nizâm-ı Cedîd ordusu ve modern bürokrasi (Tatarcık Abdullah, Ebûbekir Râtıb, Mehmed Râşid).");
+            lcb.AddChild(lg2);
+            right.AddChild(layihaCard);
+
+            var crisisCard = PoliticsUi.Card("KRİZ MEKANİZMALARI", out var crb, PoliticsUi.BgCardAlt, 12f);
+            var crRow = new HBoxContainer();
+            crRow.AddThemeConstantOverride("separation", 6);
+            crRow.AddChild(PoliticsUi.Badge("Ulema Fetvası (Hal')", PoliticsUi.Bad));
+            crRow.AddChild(PoliticsUi.Badge("Kazan Kaldırma", PoliticsUi.Bad));
+            crRow.AddChild(PoliticsUi.Badge("Âyân İtaatsizliği", PoliticsUi.Amber));
+            crb.AddChild(crRow);
+            right.AddChild(crisisCard);
+        }
 
         cols.AddChild(left);
         cols.AddChild(right);

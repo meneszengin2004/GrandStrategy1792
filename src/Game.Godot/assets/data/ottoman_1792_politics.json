@@ -1,0 +1,159 @@
+{
+  "year": 1792,
+  "snapshot": "Ocak 1792 (Yaş Antlaşması sonrası, Nizâm-ı Cedîd eşiği)",
+  "decisionFlow": [
+    "Telhis / Takrir (Bâb-ı Âli)",
+    "Hatt-ı Hümâyûn (III. Selim)",
+    "Ferman / Berât (Dîvân Kalemleri)"
+  ],
+  "layihaCurrents": [
+    {
+      "name": "Gelenekçi Islahatçılar",
+      "summary": "Klasik Kanun-ı Kadîm düzenine dönüş (Koca Yusuf Paşa çevresi)."
+    },
+    {
+      "name": "Kısmi / Sentezci Reformcular",
+      "summary": "Yeniçeri Ocağı'nı kaldırmadan Avrupa talim ve silahlarını entegre etme (Abdullah Birrî, Mehmed Şerif)."
+    },
+    {
+      "name": "Radikal / Kurumsal Modernistler",
+      "summary": "Ayrı finansmanlı yeni ordu (Nizâm-ı Cedîd) ve modern bürokrasi (Tatarcık Abdullah, Ebûbekir Râtıb, Mehmed Râşid)."
+    }
+  ],
+  "divanOffices": [
+    {
+      "office": "Sadrazam (Vezîr-i A'zam)",
+      "name1792": "Koca Yusuf Paşa",
+      "successor": "Mayıs 1792: Damat Melek Mehmed Paşa (İstanbul vekili: İznikli Ali Paşa)",
+      "duty": "Padişahın mutlak vekili, yürütme ve Serdâr-ı Ekrem.",
+      "stance": "Temkinli / Gelenekçi"
+    },
+    {
+      "office": "Şeyhülislam",
+      "name1792": "Mekkî Mehmed Efendi",
+      "successor": "Temmuz 1792: Dürrizâde Mehmed Arif Efendi",
+      "duty": "İlmiye başı, şer'i fetva ve kadı atama otoritesi.",
+      "stance": "Ilımlı Destekçi"
+    },
+    {
+      "office": "Reîsülküttâb",
+      "name1792": "Seyyid Abdullah Birrî Efendi",
+      "successor": "Eylül 1792: Mehmed Râşid Efendi",
+      "duty": "Dîvân kalemleri şefi, diplomasi ve dış ilişkiler.",
+      "stance": "Kısmi / Sentezci Reformcu"
+    },
+    {
+      "office": "Kaptân-ı Deryâ",
+      "name1792": "Giritli Hüseyin Paşa",
+      "successor": "Mart 1792: Küçük Hüseyin Paşa",
+      "duty": "Donanma komutanlığı, Tersane-i Âmire ve Ege adaları.",
+      "stance": "Ilımlı Destekçi"
+    },
+    {
+      "office": "Yeniçeri Ağası",
+      "name1792": "Arapzâde Ahmed Ağa",
+      "successor": "Haziran 1792: Sekbanbaşı Mehmed Said Ağa",
+      "duty": "Yeniçeri Ocağı komutanlığı ve başkent asayişi.",
+      "stance": "Muhalif / Muhafazakâr"
+    },
+    {
+      "office": "Başdefterdar",
+      "name1792": "Mehmed Şerif Efendi (Ordu/Rikâb ikiliği)",
+      "successor": "Öncesi: Hacı İbrahim / Seyyid Feyzullah Efendi",
+      "duty": "Hazine-i Âmire, gelir-gider ve mali bürokrasi.",
+      "stance": "Kısmi Destekçi"
+    },
+    {
+      "office": "Sadaret Kethüdası",
+      "name1792": "Mustafa Reşid Efendi",
+      "successor": "Eylül 1792: Ebûbekir Râtıb Efendi",
+      "duty": "Sadrazam yardımcılığı, içişleri ve Bâb-ı Âli koordinasyonu.",
+      "stance": "Güçlü Reformcu"
+    },
+    {
+      "office": "Nişancı (Tevkîî)",
+      "name1792": "Törensel pâye (belirsiz)",
+      "successor": "",
+      "duty": "Tuğra çekimi (fiilî kanun yetkisi kalmamıştır).",
+      "stance": "Etkisiz / Nötr"
+    }
+  ],
+  "interestGroups": [
+    {
+      "id": "palace",
+      "name": "Saray ve Hânedan",
+      "clout": 20,
+      "stance": "Destekçi",
+      "inGov": true,
+      "approval": 80,
+      "color": "#d6aa49",
+      "core": "Hanedan bekası, merkezi otoritenin ihyası, askerî ıslahat.",
+      "redLine": "Hanedan meşruiyeti ve atama yetkisinin sarsılması."
+    },
+    {
+      "id": "bureau",
+      "name": "Bâb-ı Âli (Kalemiye)",
+      "clout": 20,
+      "stance": "Destekçi",
+      "inGov": true,
+      "approval": 68,
+      "color": "#5a9478",
+      "core": "İdari ve diplomatik rasyonelleşme, bürokratik üstünlük.",
+      "redLine": "Seyfiyenin (askerlerin) kalemiye üzerindeki vesayeti."
+    },
+    {
+      "id": "ayan",
+      "name": "Âyânlar ve Taşra Eşrafı",
+      "clout": 20,
+      "stance": "Kararsız / Pragmatik",
+      "inGov": false,
+      "approval": 48,
+      "color": "#9c6c9c",
+      "core": "Malikâne/iltizam gelirleri, bölgesel özerklik ve sekban/levend.",
+      "redLine": "Merkezin taşrada doğrudan vergi ve askerî denetim kurması."
+    },
+    {
+      "id": "army",
+      "name": "Yeniçeri Ocağı ve Seyfiye",
+      "clout": 18,
+      "stance": "Muhalif",
+      "inGov": false,
+      "approval": 36,
+      "color": "#b55248",
+      "core": "Ulufe/esâme imtiyazları, vergi muafiyeti ve askerî tekel.",
+      "redLine": "Alternatif yeni ordu kurulması ve esâme denetimi."
+    },
+    {
+      "id": "ulema",
+      "name": "Ulema (İlmiye)",
+      "clout": 15,
+      "stance": "Kararsız (Bölünmüş)",
+      "inGov": true,
+      "approval": 54,
+      "color": "#4e7aa8",
+      "core": "Şer'i otorite, vakıf dokunulmazlığı, yargı ve eğitim tekeli.",
+      "redLine": "Reformların bid'at sayılması ve vakıflara müdahale."
+    },
+    {
+      "id": "trade",
+      "name": "Loncalar ve Şehir Esnafı",
+      "clout": 7,
+      "stance": "Kararsız / Muhalif",
+      "inGov": false,
+      "approval": 44,
+      "color": "#6c9c56",
+      "core": "Gedik tekeli, narh fiyat istikrarı, düşük vergi.",
+      "redLine": "Enflasyon, sikke tağşişi ve yeni tüketim vergileri."
+    }
+  ],
+  "alliances": {
+    "reformCoalition": "Saray (III. Selim ve Mâbeyn) + Bâb-ı Âli modernleşmeci kalemiyesi + üst düzey devletçi ulema",
+    "oppositionBloc": "Yeniçeri Ocağı + alt düzey ulema/suhteler + yeniçerilerle kaynaşmış şehir esnafı",
+    "balancer": "Taşra Âyânları (Anadolu'da uzlaşmacı, Rumeli'de direnişçi)"
+  },
+  "crisisMechanisms": [
+    "Ulema Fetvası (Hal' Mekanizması)",
+    "Yeniçeri Ayaklanması (Kazan Kaldırma)",
+    "Âyân İtaatsizliği (Vergi / Asker Reddi)"
+  ]
+}
