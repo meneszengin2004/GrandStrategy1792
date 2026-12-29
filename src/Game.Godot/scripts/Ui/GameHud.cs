@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Godot;
 using GrandStrategy.GodotBridge;
+using GrandStrategy.GodotClient.Politics;
 using GrandStrategy.Sim.Core.Commands;
 using GrandStrategy.Sim.Core.Diplomacy;
 using GrandStrategy.Sim.Core.Economy;
