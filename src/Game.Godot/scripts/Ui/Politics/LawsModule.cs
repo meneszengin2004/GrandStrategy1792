@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
-/// <summary>Modül 3: Yasalar ve Reformlar (etkileşimli 1792 yasa yuvaları ve gündem seçimi).</summary>
+/// <summary>Modül 3: Yasalar ve Reformlar — 3 gruplu imparatorluk kanunname düzeni ve etkileşimli gündem.</summary>
 public sealed class LawsModule
 {
     private readonly Dictionary<string, string> _selectedLaws = new();
@@ -61,16 +62,26 @@ public sealed class LawsModule
     {
         var slots = SlotsFor(c);
 
-        // Aktif gündem banner'ı
-        var banner = PoliticsUi.Card("AKTİF YASA GÜNDEMİ", out var bb, PoliticsUi.BgCardAlt, 12f);
+        // --- Aktif Reform Gündemi Banner'ı ---
+        var banner = PoliticsUi.Card(
+            "AKTİF YASA GÜNDEMİ",
+            out var bb,
+            PoliticsUi.BgCardAlt,
+            14f,
+            string.IsNullOrEmpty(ActiveAgenda) ? PoliticsUi.BorderSoft : PoliticsUi.Gold);
+
         if (string.IsNullOrEmpty(ActiveAgenda))
         {
-            bb.AddChild(PoliticsUi.Text("Herhangi bir yasa kartındaki seçeneklerden birine tıklayarak onu reform gündemine alabilirsin.", 12, PoliticsUi.Muted, wrap: true));
+            bb.AddChild(PoliticsUi.Text(
+                "Aşağıdaki kanunname kartlarından herhangi bir seçeneğe tıklayarak o yasayı devlet gündemine alabilirsin.",
+                12, PoliticsUi.Muted, wrap: true));
         }
         else
         {
-            var row = new HBoxContainer();
-            var lbl = PoliticsUi.Text($"Gündemdeki Reform:  {ActiveAgenda}", 13, PoliticsUi.Gold, wrap: true);
+            var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            row.AddThemeConstantOverride("separation", 10);
+            row.AddChild(PoliticsUi.Icon("tab_laws.png", 26f));
+            var lbl = PoliticsUi.Text($"Gündemdeki Reform:  {ActiveAgenda}", 14, PoliticsUi.Gold, wrap: true, shadow: true);
             lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             row.AddChild(lbl);
             row.AddChild(PoliticsUi.Btn("Gündemden Kaldır", () =>
@@ -82,47 +93,60 @@ public sealed class LawsModule
         }
         host.AddChild(banner);
 
-        var cols = PoliticsUi.Columns(14);
-        var left = PoliticsUi.Col(10);
-        var right = PoliticsUi.Col(10);
-
-        for (int i = 0; i < slots.Length; i++)
+        // --- 3 Gruplu Kanunname Bölümü ---
+        string[] categories = { "ANAYASA VE İKTİDAR", "TOPLUM VE HUKUK", "İDARE VE REFORM" };
+        foreach (var cat in categories)
         {
-            var s = slots[i];
-            string current = _selectedLaws.TryGetValue(s.Title, out var saved) ? saved : s.DefaultOpt;
+            var group = slots.Where(s => s.Category == cat).ToArray();
+            if (group.Length == 0) continue;
 
-            var card = PoliticsUi.Card(s.Category, out var cb);
-            var hRow = new HBoxContainer();
-            var title = PoliticsUi.Text(s.Title, 15, PoliticsUi.Ink);
-            title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            hRow.AddChild(title);
-            hRow.AddChild(PoliticsUi.Badge(current, PoliticsUi.Gold));
-            cb.AddChild(hRow);
-            cb.AddChild(PoliticsUi.Text(s.Impact, 11, PoliticsUi.Muted, wrap: true));
+            host.AddChild(PoliticsUi.OrnamentDivider());
+            host.AddChild(PoliticsUi.SectionTitle(cat, $"{group.Length} Kanun"));
 
-            var optRow = new HBoxContainer();
-            optRow.AddThemeConstantOverride("separation", 5);
-            foreach (var opt in s.Options)
+            for (int i = 0; i < group.Length; i += 2)
             {
-                var capturedOpt = opt;
-                bool isSel = capturedOpt == current;
-                var btn = PoliticsUi.Btn(capturedOpt, () =>
-                {
-                    _selectedLaws[s.Title] = capturedOpt;
-                    ActiveAgenda = $"{s.Title} → {capturedOpt}";
-                    onChanged();
-                }, 11, active: isSel);
-                btn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                optRow.AddChild(btn);
+                var pair = PoliticsUi.Columns(14);
+                pair.AddChild(BuildLawCard(group[i], onChanged));
+                if (i + 1 < group.Length)
+                    pair.AddChild(BuildLawCard(group[i + 1], onChanged));
+                else
+                    pair.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+                host.AddChild(pair);
             }
-            cb.AddChild(optRow);
-
-            if (i % 2 == 0) left.AddChild(card);
-            else right.AddChild(card);
         }
+    }
 
-        cols.AddChild(left);
-        cols.AddChild(right);
-        host.AddChild(cols);
+    private PanelContainer BuildLawCard(LawSlot s, Action onChanged)
+    {
+        string current = _selectedLaws.TryGetValue(s.Title, out var saved) ? saved : s.DefaultOpt;
+        var card = PoliticsUi.SoftCard(out var cb, PoliticsUi.BgCard, PoliticsUi.BorderBrass, 14f, 11f);
+        card.SizeFlagsStretchRatio = 1f;
+
+        var hRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        hRow.AddThemeConstantOverride("separation", 8);
+        var title = PoliticsUi.Text(s.Title, 15, PoliticsUi.Ink, shadow: true);
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        hRow.AddChild(title);
+        hRow.AddChild(PoliticsUi.Badge(current, PoliticsUi.Gold));
+        cb.AddChild(hRow);
+
+        cb.AddChild(PoliticsUi.Text(s.Impact, 11, PoliticsUi.Muted, wrap: true));
+
+        var optRow = PoliticsUi.Columns(6);
+        foreach (var opt in s.Options)
+        {
+            var capturedOpt = opt;
+            bool isSel = capturedOpt == current;
+            var btn = PoliticsUi.Btn(capturedOpt, () =>
+            {
+                _selectedLaws[s.Title] = capturedOpt;
+                ActiveAgenda = $"{s.Title} → {capturedOpt}";
+                onChanged();
+            }, 11, active: isSel);
+            btn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            optRow.AddChild(btn);
+        }
+        cb.AddChild(optRow);
+        return card;
     }
 }

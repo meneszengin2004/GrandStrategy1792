@@ -3,7 +3,7 @@ using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
-/// <summary>Modül 2: Kabine, Liderlik ve 1792 Devlet Kurulu (Dîvân-ı Hümâyûn).</summary>
+/// <summary>Modül 2: Kabine, Liderlik ve 1792 Devlet Kurulu (Dîvân-ı Hümâyûn) — tam genişlikte portre kartları ve simetrik 2x4 sicil ızgarası.</summary>
 public static class InstitutionsModule
 {
     private readonly record struct OfficeEntry(
@@ -17,14 +17,24 @@ public static class InstitutionsModule
     {
         var (hosName, hogName) = PoliticsUi.ResolveLeaderNames(loreLeaders, c.HeadOfState, c.HeadOfGovernment);
 
+        // --- Üst 2 Eşit Genişlikte (50% / 50%) Lider Portre Kartı ---
         var top = PoliticsUi.Columns(14);
-        top.AddChild(BuildLeaderCard("DEVLET BAŞKANI", c.HeadOfState, hosName, c.Stability, true));
-        top.AddChild(BuildLeaderCard("YÜRÜTME BAŞI", c.HeadOfGovernment, hogName, c.Stability, false));
+        var hosCard = BuildLeaderCard("DEVLET BAŞKANI", c.HeadOfState, hosName, c.Stability, true);
+        var hogCard = BuildLeaderCard("YÜRÜTME BAŞI", c.HeadOfGovernment, hogName, c.Stability, false);
+        hosCard.SizeFlagsStretchRatio = 1f;
+        hogCard.SizeFlagsStretchRatio = 1f;
+        top.AddChild(hosCard);
+        top.AddChild(hogCard);
         host.AddChild(top);
 
-        // 1792 Divan / Kabine Üyeleri
+        host.AddChild(PoliticsUi.OrnamentDivider());
+
+        // --- 1792 Divan / Kabine Üyeleri ---
         bool isOtt = c.Tag == "OTT";
-        string councilHeading = isOtt ? "DÎVÂN-I HÜMÂYÛN — OCAK 1792" : "KRALİYET / DEVLET KABİNESİ (1792)";
+        host.AddChild(PoliticsUi.SectionTitle(
+            isOtt ? "DÎVÂN-I HÜMÂYÛN — OCAK 1792" : "KRALİYET / DEVLET KABİNESİ (1792)",
+            isOtt ? "8 Üst Makam • Yaş Antlaşması Sonrası" : "6 Kabine Makamı"));
+
         OfficeEntry[] roles = isOtt
             ? new[]
             {
@@ -87,73 +97,74 @@ public static class InstitutionsModule
                 new OfficeEntry("Hazine Nazırı", "", "Bütçe disiplini ve saray harcamaları", "Tedbirli", "")
             };
 
-        var card = PoliticsUi.Card(councilHeading, out var cb);
-        var cols = PoliticsUi.Columns(12);
-        var left = PoliticsUi.Col(8);
-        var right = PoliticsUi.Col(8);
-
-        for (int i = 0; i < roles.Length; i++)
+        // 2 sütunlu simetrik sicil satırları
+        for (int i = 0; i < roles.Length; i += 2)
         {
-            var r = roles[i];
-            var rCard = PoliticsUi.Card("", out var rb, PoliticsUi.BgCardAlt, 9f);
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 6);
-            var title = PoliticsUi.Text(r.Office, 13, PoliticsUi.Ink);
-            title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            row.AddChild(title);
-            row.AddChild(PoliticsUi.Badge(r.Lean, StanceColor(r.Lean)));
-            rb.AddChild(row);
+            var pair = PoliticsUi.Columns(14);
+            pair.AddChild(BuildOfficeCard(roles[i]));
+            if (i + 1 < roles.Length)
+                pair.AddChild(BuildOfficeCard(roles[i + 1]));
+            else
+                pair.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+            host.AddChild(pair);
+        }
+    }
 
-            if (!string.IsNullOrEmpty(r.Name1792))
-                rb.AddChild(PoliticsUi.Text(r.Name1792, 12, PoliticsUi.Gold, wrap: true));
+    private static PanelContainer BuildOfficeCard(OfficeEntry r)
+    {
+        Color accent = StanceColor(r.Lean);
+        var card = PoliticsUi.SoftCard(out var rb, PoliticsUi.BgCard, accent, 14f, 11f);
+        card.SizeFlagsStretchRatio = 1f;
 
-            rb.AddChild(PoliticsUi.Text(r.Duty, 11, PoliticsUi.Muted, wrap: true));
+        var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 8);
+        var title = PoliticsUi.Text(r.Office, 13, PoliticsUi.Ink, wrap: true);
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(title);
+        row.AddChild(PoliticsUi.Badge(r.Lean, accent));
+        rb.AddChild(row);
 
-            if (!string.IsNullOrEmpty(r.Successor))
-                rb.AddChild(PoliticsUi.Text(r.Successor, 10, new Color(0.66f, 0.72f, 0.68f, 0.90f), wrap: true));
+        if (!string.IsNullOrEmpty(r.Name1792))
+            rb.AddChild(PoliticsUi.Text(r.Name1792, 15, PoliticsUi.Gold, wrap: true, shadow: true));
 
-            if (i % 2 == 0) left.AddChild(rCard);
-            else right.AddChild(rCard);
+        rb.AddChild(PoliticsUi.Text(r.Duty, 11, PoliticsUi.Muted, wrap: true));
+
+        if (!string.IsNullOrEmpty(r.Successor))
+        {
+            rb.AddChild(PoliticsUi.Divider());
+            rb.AddChild(PoliticsUi.Text(r.Successor, 10, PoliticsUi.MutedSoft, wrap: true));
         }
 
-        cols.AddChild(left);
-        cols.AddChild(right);
-        cb.AddChild(cols);
-        host.AddChild(card);
+        return card;
     }
 
     private static Color StanceColor(string lean) => lean switch
     {
         "Güçlü Reformcu" or "Ilımlı Destekçi" or "Kısmi / Sentezci Reformcu" or "Reformcu" or "Yenilikçi" => PoliticsUi.Green,
         "Muhalif / Muhafazakâr" => PoliticsUi.Bad,
-        "Etkisiz / Nötr" => PoliticsUi.Muted,
+        "Etkisiz / Nötr" => PoliticsUi.MutedSoft,
         _ => PoliticsUi.Amber
     };
 
     private static PanelContainer BuildLeaderCard(string heading, LeaderState l, string resolvedName,
         Sim.Core.Math.Fixed64 stability, bool isHead)
     {
-        var card = PoliticsUi.Card(heading, out var box, PoliticsUi.BgCardAlt, 14f);
-        var topRow = new HBoxContainer();
-        topRow.AddThemeConstantOverride("separation", 10);
+        Color coreTint = isHead ? new Color(0.32f, 0.10f, 0.10f, 1f) : new Color(0.09f, 0.24f, 0.19f, 1f);
+        var card = PoliticsUi.Card(heading, out var box, PoliticsUi.BgCardAlt, 15f, isHead ? PoliticsUi.BorderGold : PoliticsUi.FillGood);
 
-        // Başharf madalyonu (ileride gerçek portre gelene kadar temiz Victoria 3 yer tutucu)
-        var monogram = new PanelContainer { CustomMinimumSize = new Vector2(46f, 46f) };
-        monogram.AddThemeStyleboxOverride("panel", PoliticsUi.Box(
-            new Color(0.14f, 0.22f, 0.19f, 1f), PoliticsUi.Gold, 2, 0f, 23));
+        var topRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        topRow.AddThemeConstantOverride("separation", 14);
+
         string initial = resolvedName.Length > 0 ? resolvedName[0].ToString().ToUpperInvariant() : "?";
-        var ml = PoliticsUi.Text(initial, 20, PoliticsUi.Gold);
-        ml.HorizontalAlignment = HorizontalAlignment.Center;
-        ml.VerticalAlignment = VerticalAlignment.Center;
-        monogram.AddChild(ml);
+        topRow.AddChild(PoliticsUi.MedallionCircle(initial, 62f, coreTint));
 
-        var tCol = PoliticsUi.Col(2);
-        tCol.AddChild(PoliticsUi.Text(resolvedName, 18, PoliticsUi.Ink, wrap: true));
+        var tCol = PoliticsUi.Col(3);
+        tCol.Alignment = BoxContainer.AlignmentMode.Center;
+        tCol.AddChild(PoliticsUi.Text(resolvedName, 21, PoliticsUi.Gold, wrap: true, shadow: true));
         tCol.AddChild(PoliticsUi.Text(l.Title, 12, PoliticsUi.Muted));
-
-        topRow.AddChild(monogram);
         topRow.AddChild(tCol);
         box.AddChild(topRow);
+
         box.AddChild(PoliticsUi.Divider());
 
         int admin = PoliticsUi.Pct(l.AdministrativeSkill);
@@ -163,9 +174,18 @@ public static class InstitutionsModule
         int legit = PoliticsUi.Pct(l.Legitimacy);
         if (legit <= 0) legit = System.Math.Clamp(PoliticsUi.Pct(stability) + (isHead ? 10 : 4), 25, 95);
 
-        PoliticsUi.AddMeter(box, "İdari Yetkinlik", admin, 11f);
-        PoliticsUi.AddMeter(box, "Reform Eğilimi", reform, 11f, PoliticsUi.FillMid);
-        PoliticsUi.AddMeter(box, "Meşruiyet", legit, 11f);
+        var statsRow = PoliticsUi.Columns(12);
+        var s1 = PoliticsUi.Col(4);
+        PoliticsUi.AddMeter(s1, "İdari Yetkinlik", admin, 10f);
+        var s2 = PoliticsUi.Col(4);
+        PoliticsUi.AddMeter(s2, "Reform Eğilimi", reform, 10f, PoliticsUi.FillMid);
+        var s3 = PoliticsUi.Col(4);
+        PoliticsUi.AddMeter(s3, "Meşruiyet", legit, 10f);
+        statsRow.AddChild(s1);
+        statsRow.AddChild(s2);
+        statsRow.AddChild(s3);
+        box.AddChild(statsRow);
+
         return card;
     }
 }
