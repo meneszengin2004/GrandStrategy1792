@@ -6,7 +6,7 @@ using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
-/// <summary>Modül 3: Yasalar ve Reformlar — 3 gruplu imparatorluk kanunname düzeni ve etkileşimli gündem.</summary>
+/// <summary>Modül 3: Yasalar ve Reformlar — Victoria 3 parşömen kanunname satırları.</summary>
 public sealed class LawsModule
 {
     private readonly Dictionary<string, string> _selectedLaws = new();
@@ -62,26 +62,25 @@ public sealed class LawsModule
     {
         var slots = SlotsFor(c);
 
-        // --- Aktif Reform Gündemi Banner'ı ---
         var banner = PoliticsUi.Card(
             "AKTİF YASA GÜNDEMİ",
             out var bb,
-            PoliticsUi.BgCardAlt,
-            14f,
-            string.IsNullOrEmpty(ActiveAgenda) ? PoliticsUi.BorderSoft : PoliticsUi.Gold);
+            PoliticsUi.ParchmentCardAlt,
+            12f,
+            string.IsNullOrEmpty(ActiveAgenda) ? PoliticsUi.ParchmentBorder : PoliticsUi.FillMid);
 
         if (string.IsNullOrEmpty(ActiveAgenda))
         {
             bb.AddChild(PoliticsUi.Text(
-                "Aşağıdaki kanunname kartlarından herhangi bir seçeneğe tıklayarak o yasayı devlet gündemine alabilirsin.",
+                "Aşağıdaki yasa kartlarından herhangi bir seçeneğe tıklayarak o yasayı reform gündemine alabilirsin.",
                 12, PoliticsUi.Muted, wrap: true));
         }
         else
         {
             var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             row.AddThemeConstantOverride("separation", 10);
-            row.AddChild(PoliticsUi.Icon("tab_laws.png", 26f));
-            var lbl = PoliticsUi.Text($"Gündemdeki Reform:  {ActiveAgenda}", 14, PoliticsUi.Gold, wrap: true, shadow: true);
+            row.AddChild(PoliticsUi.Icon("tab_laws.png", 24f));
+            var lbl = PoliticsUi.Text($"Gündemdeki Reform:  {ActiveAgenda}", 13, PoliticsUi.Ink, wrap: true);
             lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             row.AddChild(lbl);
             row.AddChild(PoliticsUi.Btn("Gündemden Kaldır", () =>
@@ -93,19 +92,17 @@ public sealed class LawsModule
         }
         host.AddChild(banner);
 
-        // --- 3 Gruplu Kanunname Bölümü ---
         string[] categories = { "ANAYASA VE İKTİDAR", "TOPLUM VE HUKUK", "İDARE VE REFORM" };
         foreach (var cat in categories)
         {
             var group = slots.Where(s => s.Category == cat).ToArray();
             if (group.Length == 0) continue;
 
-            host.AddChild(PoliticsUi.OrnamentDivider());
             host.AddChild(PoliticsUi.SectionTitle(cat, $"{group.Length} Kanun"));
 
             for (int i = 0; i < group.Length; i += 2)
             {
-                var pair = PoliticsUi.Columns(14);
+                var pair = PoliticsUi.Columns(12);
                 pair.AddChild(BuildLawCard(group[i], onChanged));
                 if (i + 1 < group.Length)
                     pair.AddChild(BuildLawCard(group[i + 1], onChanged));
@@ -119,15 +116,14 @@ public sealed class LawsModule
     private PanelContainer BuildLawCard(LawSlot s, Action onChanged)
     {
         string current = _selectedLaws.TryGetValue(s.Title, out var saved) ? saved : s.DefaultOpt;
-        var card = PoliticsUi.SoftCard(out var cb, PoliticsUi.BgCard, PoliticsUi.BorderBrass, 14f, 11f);
-        card.SizeFlagsStretchRatio = 1f;
+        var card = PoliticsUi.SoftCard(out var cb, PoliticsUi.ParchmentCardAlt, PoliticsUi.ChromeBorder, 13f, 10f);
 
         var hRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         hRow.AddThemeConstantOverride("separation", 8);
-        var title = PoliticsUi.Text(s.Title, 15, PoliticsUi.Ink, shadow: true);
+        var title = PoliticsUi.Text(s.Title, 14, PoliticsUi.Ink);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         hRow.AddChild(title);
-        hRow.AddChild(PoliticsUi.Badge(current, PoliticsUi.Gold));
+        hRow.AddChild(PoliticsUi.Badge(current, PoliticsUi.Green));
         cb.AddChild(hRow);
 
         cb.AddChild(PoliticsUi.Text(s.Impact, 11, PoliticsUi.Muted, wrap: true));

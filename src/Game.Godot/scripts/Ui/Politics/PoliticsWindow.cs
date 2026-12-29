@@ -6,8 +6,8 @@ using GrandStrategy.Sim.Core.State;
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Victoria 3 / 1792 İmparatorluk Sicili tarzı büyük, tamamen modüler Hükümet ve Siyaset penceresi.
-/// Brokar kadife arka plan, antik pirinç çerçeve ve ikonlu sekme şeridi içerir.
+/// Victoria 3 birebir Siyaset Penceresi:
+/// Koyu çam yeşili dış çerçeve + bitişik dosya-sekme çubuğu + sıcak krem parşömen içerik sayfası.
 /// </summary>
 public sealed class PoliticsWindow
 {
@@ -59,60 +59,49 @@ public sealed class PoliticsWindow
             AnchorTop = 0f,
             AnchorBottom = 1f,
             OffsetLeft = 58f,
-            OffsetRight = -30f,
+            OffsetRight = -32f,
             OffsetTop = 58f,
             OffsetBottom = -38f,
             Visible = false,
             ClipChildren = CanvasItem.ClipChildrenMode.AndDraw
         };
-        _panel.AddThemeStyleboxOverride("panel", PoliticsUi.Box(PoliticsUi.BgWindow, PoliticsUi.BorderGold, 2, 0f, 8, shadow: 10));
+        _panel.AddThemeStyleboxOverride("panel", PoliticsUi.Box(PoliticsUi.ChromeDark, PoliticsUi.ChromeBorder, 2, 0f, 6, shadow: 10));
 
-        // Tiled zümrüt brokar arka plan dokusu (kenardan kenara)
-        var bgTile = new TextureRect
-        {
-            Texture = PoliticsUi.LoadTex("panel_bg_velvet.png"),
-            StretchMode = TextureRect.StretchModeEnum.Tile,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            AnchorLeft = 0f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 1f,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _panel.AddChild(bgTile);
-
-        var pad = new MarginContainer
+        var root = new VBoxContainer
         {
             AnchorLeft = 0f,
             AnchorTop = 0f,
             AnchorRight = 1f,
             AnchorBottom = 1f
         };
-        pad.AddThemeConstantOverride("margin_left", 20);
-        pad.AddThemeConstantOverride("margin_right", 20);
-        pad.AddThemeConstantOverride("margin_top", 16);
-        pad.AddThemeConstantOverride("margin_bottom", 14);
+        root.AddThemeConstantOverride("separation", 0);
 
-        var root = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        root.AddThemeConstantOverride("separation", 10);
-
-        // --- Üst İmparatorluk Başlık Şeridi ---
-        var headerBand = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        headerBand.AddThemeStyleboxOverride("panel", PoliticsUi.CardBox(PoliticsUi.BgHeaderBand, null, 14f, 10f));
+        // --- Victoria 3 Koyu Çam Yeşili Üst Başlık ---
+        var hdrPanel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var hdrBox = new StyleBoxFlat
+        {
+            BgColor = PoliticsUi.ChromeDark,
+            BorderColor = new Color(0.66f, 0.55f, 0.33f, 0.35f),
+            BorderWidthBottom = 1,
+            ContentMarginLeft = 18f,
+            ContentMarginRight = 18f,
+            ContentMarginTop = 12f,
+            ContentMarginBottom = 10f
+        };
+        hdrPanel.AddThemeStyleboxOverride("panel", hdrBox);
 
         var header = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         header.AddThemeConstantOverride("separation", 14);
 
-        // Pirinç çerçeveli bayrak
         var flagFrame = new PanelContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
-        flagFrame.AddThemeStyleboxOverride("panel", PoliticsUi.Box(new Color(0.02f, 0.04f, 0.03f, 0.9f), PoliticsUi.BorderGold, 2, 2f, 3, shadow: 4));
+        flagFrame.AddThemeStyleboxOverride("panel", PoliticsUi.Box(new Color(0.06f, 0.10f, 0.09f, 1f), PoliticsUi.ChromeBorder, 1, 2f, 2, shadow: 3));
         _flag = new TextureRect
         {
-            CustomMinimumSize = new Vector2(78f, 52f),
+            CustomMinimumSize = new Vector2(68f, 46f),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             TextureFilter = Control.TextureFilterEnum.Linear,
@@ -125,45 +114,78 @@ public sealed class PoliticsWindow
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             Alignment = BoxContainer.AlignmentMode.Center
         };
-        titles.AddThemeConstantOverride("separation", 2);
-        _title = PoliticsUi.Text("", 25, PoliticsUi.Gold, wrap: true, shadow: true);
-        _subtitle = PoliticsUi.Text("Hükümet ve Siyaset", 12, PoliticsUi.Muted);
+        titles.AddThemeConstantOverride("separation", 1);
+        _title = PoliticsUi.Text("", 24, PoliticsUi.ChromeText, wrap: true, shadow: true);
+        _subtitle = PoliticsUi.Text("Hükümet ve Siyaset", 12, PoliticsUi.ChromeMuted);
         titles.AddChild(_title);
         titles.AddChild(_subtitle);
 
-        var yearBadge = PoliticsUi.Badge("OCAK 1792", PoliticsUi.Gold);
+        var closeBtn = PoliticsUi.ChromeBtn("✕  Kapat", () => _panel.Visible = false, 12);
+        closeBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
 
         header.AddChild(flagFrame);
         header.AddChild(titles);
-        header.AddChild(yearBadge);
-        var closeBtn = PoliticsUi.Btn("✕  Kapat", () => _panel.Visible = false, 12);
-        closeBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        header.AddChild(PoliticsUi.Badge("OCAK 1792", PoliticsUi.Gold));
         header.AddChild(closeBtn);
-        headerBand.AddChild(header);
-        root.AddChild(headerBand);
+        hdrPanel.AddChild(header);
+        root.AddChild(hdrPanel);
 
-        // --- Victoria 3 Tarzı Çökük İkonlu Sekme Çubuğu ---
-        var tabTrough = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        tabTrough.AddThemeStyleboxOverride("panel", PoliticsUi.Box(PoliticsUi.BgRecessed, PoliticsUi.BorderSoft, 1, 4f, 5));
+        // --- Victoria 3 Bitişik Dosya Sekme Şeridi (Aktif Sekme Parşömene Birleşir) ---
+        var tabWrap = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var twBox = new StyleBoxFlat
+        {
+            BgColor = PoliticsUi.ChromeDark,
+            ContentMarginLeft = 18f,
+            ContentMarginRight = 18f,
+            ContentMarginTop = 8f,
+            ContentMarginBottom = 0f
+        };
+        tabWrap.AddThemeStyleboxOverride("panel", twBox);
         var tabBar = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        tabBar.AddThemeConstantOverride("separation", 5);
+        tabBar.AddThemeConstantOverride("separation", 4);
         for (int i = 0; i < Tabs.Length; i++)
         {
             var tab = (ModuleTab)i;
-            var btn = PoliticsUi.Btn(Tabs[i].Label, () =>
+            var btn = new Button
+            {
+                Text = Tabs[i].Label,
+                FocusMode = Control.FocusModeEnum.None,
+                MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(0f, 36f)
+            };
+            var icon = PoliticsUi.LoadTex(Tabs[i].IconFile);
+            if (icon != null) btn.Icon = icon;
+            btn.AddThemeFontSizeOverride("font_size", 13);
+            btn.Pressed += () =>
             {
                 _activeTab = tab;
                 Refresh();
-            }, 13, iconFile: Tabs[i].IconFile);
-            btn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            btn.CustomMinimumSize = new Vector2(0f, 38f);
+            };
             _tabButtons[i] = btn;
             tabBar.AddChild(btn);
         }
-        tabTrough.AddChild(tabBar);
-        root.AddChild(tabTrough);
+        tabWrap.AddChild(tabBar);
+        root.AddChild(tabWrap);
 
-        // --- Kaydırılabilir Modül Alanı ---
+        // --- Sıcak Krem Parşömen İçerik Sayfası ---
+        var sheet = new PanelContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        var sheetBox = new StyleBoxFlat
+        {
+            BgColor = PoliticsUi.Parchment,
+            BorderColor = PoliticsUi.ChromeBorder,
+            BorderWidthTop = 2,
+            ContentMarginLeft = 18f,
+            ContentMarginRight = 18f,
+            ContentMarginTop = 14f,
+            ContentMarginBottom = 14f
+        };
+        sheet.AddThemeStyleboxOverride("panel", sheetBox);
+
         var scroll = new ScrollContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -173,10 +195,10 @@ public sealed class PoliticsWindow
         _body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _body.AddThemeConstantOverride("separation", 12);
         scroll.AddChild(_body);
-        root.AddChild(scroll);
+        sheet.AddChild(scroll);
+        root.AddChild(sheet);
 
-        pad.AddChild(root);
-        _panel.AddChild(pad);
+        _panel.AddChild(root);
         return _panel;
     }
 
@@ -207,25 +229,32 @@ public sealed class PoliticsWindow
         _title.Text = c.DisplayName;
         _subtitle.Text = $"Hükümet ve Siyaset  •  {PoliticsUi.RegimeNameTr(c.Regime)}  •  {(c.IsSubject ? $"Bağlı Devlet ({st.Countries[c.OverlordId].DisplayName})" : "Bağımsız Egemen Devlet")}";
 
+        // Dosya-sekme stili: aktif sekme parşömen rengiyle içeriğe birleşir
         for (int i = 0; i < _tabButtons.Length; i++)
         {
             bool active = i == (int)_activeTab;
-            var style = new StyleBoxFlat
+            var s = new StyleBoxFlat
             {
-                BgColor = active ? new Color(0.28f, 0.22f, 0.10f, 0.98f) : new Color(0.06f, 0.115f, 0.102f, 0.85f),
-                BorderColor = active ? PoliticsUi.Gold : new Color(0.42f, 0.34f, 0.19f, 0.35f),
+                BgColor = active ? PoliticsUi.Parchment : PoliticsUi.ChromeMid,
+                BorderColor = active ? PoliticsUi.ChromeBorder : new Color(0.66f, 0.55f, 0.33f, 0.35f),
                 BorderWidthLeft = 1,
                 BorderWidthRight = 1,
                 BorderWidthTop = active ? 2 : 1,
-                BorderWidthBottom = active ? 3 : 1,
-                ContentMarginLeft = 10f,
-                ContentMarginRight = 10f,
+                BorderWidthBottom = 0,
+                CornerRadiusTopLeft = 4,
+                CornerRadiusTopRight = 4,
+                ContentMarginLeft = 12f,
+                ContentMarginRight = 12f,
                 ContentMarginTop = 7f,
                 ContentMarginBottom = 7f
             };
-            style.SetCornerRadiusAll(4);
-            _tabButtons[i].AddThemeStyleboxOverride("normal", style);
-            _tabButtons[i].AddThemeColorOverride("font_color", active ? PoliticsUi.Gold : PoliticsUi.Muted);
+            var hov = (StyleBoxFlat)s.Duplicate();
+            if (!active) hov.BgColor = new Color(0.20f, 0.30f, 0.28f, 1f);
+            _tabButtons[i].AddThemeStyleboxOverride("normal", s);
+            _tabButtons[i].AddThemeStyleboxOverride("hover", hov);
+            _tabButtons[i].AddThemeStyleboxOverride("pressed", s);
+            _tabButtons[i].AddThemeColorOverride("font_color", active ? PoliticsUi.Ink : PoliticsUi.ChromeText);
+            _tabButtons[i].AddThemeColorOverride("font_hover_color", active ? PoliticsUi.Ink : PoliticsUi.Gold);
         }
 
         foreach (var child in _body.GetChildren())
