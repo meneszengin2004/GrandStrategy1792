@@ -7,13 +7,13 @@ using GrandStrategy.Sim.Core.State;
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Victoria 3 birebir tasarım sistemi:
-/// Koyu Viktorya çam yeşili dış gövde (#1d2f2c) + sıcak fildişi/parşömen iç sayfa (#ece2cc)
-/// + koyu mürekkep metin (#241f1a) + mat pirinç/bronz çerçeveler (#a98c54).
+/// Victoria 3 birebir tasarım sistemi + Osmanlı 8 köşeli yıldız ikonları ve kemerli portre çerçeveleri.
+/// Koyu çam yeşili dış gövde (#1d2f2c) + sıcak fildişi parşömen iç sayfa (#ece2cc).
 /// </summary>
 public static class PoliticsUi
 {
     private const string AssetRoot = "res://assets/ui/politics/";
+    private const string PortraitRoot = "res://assets/portraits/";
     private static readonly Dictionary<string, Texture2D?> TexCache = new();
 
     // --- Victoria 3 Dış Gövde (Dark Victorian Slate-Emerald Chrome) ---
@@ -32,7 +32,7 @@ public static class PoliticsUi
     public static readonly Color ParchmentBorder = new(0.710f, 0.624f, 0.467f, 0.90f);// #b59f77
     public static readonly Color ParchmentRule = new(0.710f, 0.624f, 0.467f, 0.55f);
 
-    // --- Parşömen Üzeri Mürekkep Renkleri (Yüksek Kontrast, Borsa Değil) ---
+    // --- Parşömen Üzeri Mürekkep Renkleri ---
     public static readonly Color Ink = new("241f1a");
     public static readonly Color InkSoft = new("4b4338");
     public static readonly Color Muted = new("665c4d");
@@ -45,15 +45,19 @@ public static class PoliticsUi
     public static readonly Color FillGood = new("3b7a48");
     public static readonly Color FillMid = new("b8832a");
     public static readonly Color FillBad = new("9e3a32");
-    public static readonly Color TrackBg = new(0.765f, 0.706f, 0.588f, 1f);           // #c3b496
+    public static readonly Color TrackBg = new(0.765f, 0.706f, 0.588f, 1f);
 
-    public static Texture2D? LoadTex(string filename)
+    public static Texture2D? LoadTex(string filename) => LoadPath(AssetRoot + filename);
+
+    public static Texture2D? LoadPortrait(string slug) =>
+        LoadPath($"{PortraitRoot}{slug}.png") ?? LoadPath(AssetRoot + "portrait_placeholder.png");
+
+    private static Texture2D? LoadPath(string path)
     {
-        if (TexCache.TryGetValue(filename, out var cached))
+        if (TexCache.TryGetValue(path, out var cached))
             return cached;
-        string path = AssetRoot + filename;
         Texture2D? tex = ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
-        TexCache[filename] = tex;
+        TexCache[path] = tex;
         return tex;
     }
 
@@ -128,7 +132,34 @@ public static class PoliticsUi
         };
     }
 
-    /// <summary>Parşömen üzeri Victoria 3 tarzı düğme (aktifse koyu çam yeşili + altın metin).</summary>
+    /// <summary>
+    /// Gelecekteki gerçek karakter fotoğrafları için hazır Osmanlı kemerli portre çerçevesi.
+    /// Dosya: res://assets/portraits/&lt;slug&gt;.png — yoksa şık Osmanlı kemerli yer tutucuyu gösterir.
+    /// </summary>
+    public static PanelContainer PortraitFrame(string slug, string displayName, float width, float height)
+    {
+        var frame = new PanelContainer
+        {
+            CustomMinimumSize = new Vector2(width, height),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            TooltipText = $"{displayName} (portre: assets/portraits/{slug}.png)"
+        };
+        frame.AddThemeStyleboxOverride("panel", Box(ChromeDark, ChromeBorder, 1, 2f, 4, shadow: 3));
+
+        var tex = new TextureRect
+        {
+            Texture = LoadPortrait(slug),
+            CustomMinimumSize = new Vector2(width - 6f, height - 6f),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = Control.TextureFilterEnum.Linear,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        frame.AddChild(tex);
+        return frame;
+    }
+
     public static Button Btn(string text, Action onPressed, int size = 12, bool active = false, string? iconFile = null)
     {
         var btn = new Button
@@ -170,7 +201,6 @@ public static class PoliticsUi
         return btn;
     }
 
-    /// <summary>Üst çam yeşili şerit üzerindeki Kapat/vb. düğme.</summary>
     public static Button ChromeBtn(string text, Action onPressed, int size = 12)
     {
         var btn = new Button
@@ -189,7 +219,6 @@ public static class PoliticsUi
         return btn;
     }
 
-    /// <summary>Victoria 3 tarzı başlık şeritli parşömen bölüm kartı (daima ExpandFill).</summary>
     public static PanelContainer Card(string heading, out VBoxContainer body, Color? bg = null, float margin = 12f, Color? accentLeft = null)
     {
         var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -231,7 +260,6 @@ public static class PoliticsUi
         return card;
     }
 
-    /// <summary>Parşömen üzerinde okunaklı Victoria 3 durum etiketi (dolgulu yumuşak rozet).</summary>
     public static PanelContainer Badge(string text, Color accent)
     {
         var p = new PanelContainer
@@ -253,26 +281,6 @@ public static class PoliticsUi
         b.SetCornerRadiusAll(3);
         p.AddThemeStyleboxOverride("panel", b);
         p.AddChild(Text(text, 10, accent));
-        return p;
-    }
-
-    /// <summary>Kusursuz daire şeklinde kalan pirinç çerçeveli lider madalyonu.</summary>
-    public static PanelContainer MedallionCircle(string initial, float size, Color coreTint)
-    {
-        int r = (int)System.Math.Round(size * 0.5f);
-        var p = new PanelContainer
-        {
-            CustomMinimumSize = new Vector2(size, size),
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
-        };
-        p.AddThemeStyleboxOverride("panel", Box(coreTint, ChromeBorder, 2, 0f, r, shadow: 3));
-        var lbl = Text(initial, size >= 56f ? 26 : 18, ChromeText, shadow: true);
-        lbl.HorizontalAlignment = HorizontalAlignment.Center;
-        lbl.VerticalAlignment = VerticalAlignment.Center;
-        lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        lbl.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        p.AddChild(lbl);
         return p;
     }
 
@@ -328,8 +336,6 @@ public static class PoliticsUi
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
     }
-
-    public static Control OrnamentDivider() => Divider();
 
     public static Control SectionTitle(string title, string? subtitle = null)
     {

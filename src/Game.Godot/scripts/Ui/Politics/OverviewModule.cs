@@ -4,7 +4,7 @@ using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
-/// <summary>Modül 1: Siyasi Genel Bakış — Victoria 3 parşömen görünümünde tüm 1792 verileri korunarak.</summary>
+/// <summary>Modül 1: Siyasi Genel Bakış — Victoria 3 parşömen + Osmanlı yıldızlı ikonlar ve kemerli portre çerçeveleri.</summary>
 public static class OverviewModule
 {
     public static void Build(
@@ -28,7 +28,7 @@ public static class OverviewModule
         var k1 = PoliticsUi.Card("YÖNETİM BİÇİMİ", out var k1b, PoliticsUi.ParchmentCardAlt, 12f, PoliticsUi.ChromeBorder);
         var k1Row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         k1Row.AddThemeConstantOverride("separation", 10);
-        k1Row.AddChild(PoliticsUi.Icon("ig_palace.png", 40f));
+        k1Row.AddChild(PoliticsUi.Icon("ig_palace.png", 44f));
         var k1Txt = PoliticsUi.Col(2);
         k1Txt.AddChild(PoliticsUi.Text(PoliticsUi.RegimeNameTr(c.Regime), 18, PoliticsUi.Ink, wrap: true));
         k1Txt.AddChild(PoliticsUi.Text(
@@ -67,11 +67,11 @@ public static class OverviewModule
         var left = PoliticsUi.Col(11);
         var right = PoliticsUi.Col(11);
 
-        // Sol: Saray ve Yürütme
+        // Sol: Saray ve Yürütme (Portre Çerçeveli)
         var leadCard = PoliticsUi.Card("SARAY VE YÜRÜTME", out var lb);
         var lPair = PoliticsUi.Columns(10);
-        lPair.AddChild(MiniLeader(c.HeadOfState.Title, hosName, new Color(0.36f, 0.14f, 0.14f, 1f)));
-        lPair.AddChild(MiniLeader(c.HeadOfGovernment.Title, hogName, new Color(0.14f, 0.28f, 0.23f, 1f)));
+        lPair.AddChild(MiniLeader(c.HeadOfState.Title, hosName, isOtt ? "selim_iii" : "hos_default"));
+        lPair.AddChild(MiniLeader(c.HeadOfGovernment.Title, hogName, isOtt ? "koca_yusuf_pasa" : "hog_default"));
         lb.AddChild(lPair);
 
         if (!string.IsNullOrWhiteSpace(note))
@@ -162,14 +162,13 @@ public static class OverviewModule
         host.AddChild(cols);
     }
 
-    private static PanelContainer MiniLeader(string title, string name, Color coreTint)
+    private static PanelContainer MiniLeader(string title, string name, string portraitSlug)
     {
-        var card = PoliticsUi.SoftCard(out var box, PoliticsUi.ParchmentCard, null, 10f, 8f);
+        var card = PoliticsUi.SoftCard(out var box, PoliticsUi.ParchmentCard, null, 9f, 8f);
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         row.AddThemeConstantOverride("separation", 10);
-        string initial = name.Length > 0 ? name[0].ToString().ToUpperInvariant() : "?";
-        row.AddChild(PoliticsUi.MedallionCircle(initial, 40f, coreTint));
-        var col = PoliticsUi.Col(1);
+        row.AddChild(PoliticsUi.PortraitFrame(portraitSlug, name, 46f, 60f));
+        var col = PoliticsUi.Col(2);
         col.Alignment = BoxContainer.AlignmentMode.Center;
         col.AddChild(PoliticsUi.Text(title.ToUpperInvariant(), 9, PoliticsUi.Muted));
         col.AddChild(PoliticsUi.Text(name, 14, PoliticsUi.Ink, wrap: true));
