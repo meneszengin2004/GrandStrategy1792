@@ -4,7 +4,7 @@ using GrandStrategy.Sim.Core.State;
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Hükümet Unsurları: Sol çekmece için hiyerarşik Padişah ve Sadrazam portre kartları.
+/// Hükümet Unsurları: Tam ekran pencerenin sol sütununda hiyerarşik Padişah ve Sadrazam portre kartları.
 /// </summary>
 public static class OverviewModule
 {
@@ -13,7 +13,23 @@ public static class OverviewModule
         var (hosName, hogName) = PoliticsUi.ResolveLeaderNames(loreLeaders, c.HeadOfState, c.HeadOfGovernment);
         bool isOtt = c.Tag == "OTT";
 
-        host.AddChild(BuildFeatureCard(
+        // Tam ekran gövde içinde sola yaslı ana düzen
+        var layout = new HBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        layout.AddThemeConstantOverride("separation", 24);
+
+        var leftCol = new VBoxContainer
+        {
+            CustomMinimumSize = new Vector2(430f, 0f),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        leftCol.AddThemeConstantOverride("separation", 14);
+
+        leftCol.AddChild(BuildFeatureCard(
             roleBadge: c.HeadOfState.Title.ToUpperInvariant(),
             name: hosName,
             officeLine: "Devlet Başkanı",
@@ -24,9 +40,9 @@ public static class OverviewModule
             accent: PoliticsUi.ImperialCrimson,
             imperial: true));
 
-        host.AddChild(PoliticsUi.BrassDivider(18f));
+        leftCol.AddChild(PoliticsUi.BrassDivider(18f));
 
-        host.AddChild(BuildFeatureCard(
+        leftCol.AddChild(BuildFeatureCard(
             roleBadge: c.HeadOfGovernment.Title.ToUpperInvariant(),
             name: hogName,
             officeLine: "Yürütme Başı",
@@ -36,6 +52,18 @@ public static class OverviewModule
             portraitH: 192f,
             accent: PoliticsUi.Brass,
             imperial: false));
+
+        layout.AddChild(leftCol);
+
+        // Sağ alan şimdilik boş bırakılır (ileride diğer hükümet unsurları buraya eklenecek)
+        layout.AddChild(new Control
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
+
+        host.AddChild(layout);
     }
 
     private static PanelContainer BuildFeatureCard(
@@ -49,22 +77,22 @@ public static class OverviewModule
         Color accent,
         bool imperial)
     {
+        // Not: ClipChildren kesinlikle kapalı olmalı; aksi halde Godot 4 StyleBoxFlat arka planı altındaki portre ve metinleri karartır.
         var card = new PanelContainer
         {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            ClipChildren = CanvasItem.ClipChildrenMode.AndDraw
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
 
         var cardBg = imperial
-            ? new Color(0.088f, 0.136f, 0.125f, 0.96f)
-            : new Color(0.074f, 0.118f, 0.109f, 0.95f);
+            ? new Color(0.090f, 0.140f, 0.128f, 0.96f)
+            : new Color(0.076f, 0.120f, 0.110f, 0.95f);
 
         var style = new StyleBoxFlat
         {
             BgColor = cardBg,
             BorderColor = imperial ? PoliticsUi.Brass : PoliticsUi.BrassSoft,
             ContentMarginLeft = 0f,
-            ContentMarginRight = 14f,
+            ContentMarginRight = 16f,
             ContentMarginTop = 0f,
             ContentMarginBottom = 0f,
             ShadowColor = new Color(0f, 0f, 0f, 0.42f),
