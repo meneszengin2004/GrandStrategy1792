@@ -18,7 +18,7 @@ public sealed record HudInfo(
     Func<string, (string Leaders, string Note)> CountryLore,
     Func<int, Color> ProvinceColor);
 
-/// <summary>Üst bar, eyalet/devlet/diplomasi paneli ve haber akışı.</summary>
+/// <summary>Sol üst ülke bayrağı, sağ üst tarih/hız rozeti, eyalet/devlet/diplomasi paneli ve haber akışı.</summary>
 public partial class GameHud : CanvasLayer
 {
     private enum Tab { Province, Country, Diplomacy }
@@ -34,11 +34,14 @@ public partial class GameHud : CanvasLayer
     private HudInfo _info = null!;
     private Action _onChanged = () => { };
 
-    private Button _countryButton = null!, _pauseButton = null!;
-    private Label _stats = null!, _date = null!, _speed = null!;
+    private TextureButton _flagButton = null!;
+    private Label _countryName = null!, _stats = null!, _date = null!, _speed = null!;
+    private Button _pauseButton = null!;
     private PanelContainer _panel = null!;
     private Label _title = null!, _subtitle = null!;
+    private TextureRect _panelFlag = null!;
     private ColorRect _chip = null!;
+    private readonly Dictionary<string, Texture2D> _flagCache = new();
     private VBoxContainer _body = null!;
     private Label _news = null!;
     private PanelContainer _newsPanel = null!;
@@ -63,7 +66,7 @@ public partial class GameHud : CanvasLayer
         _info = info;
         _onChanged = onChanged;
         Layer = 3;
-        BuildTopBar();
+        BuildCornerHud();
         BuildPanel();
         BuildNews();
         Refresh();
@@ -138,30 +141,104 @@ public partial class GameHud : CanvasLayer
         return button;
     }
 
-    private void BuildTopBar()
+    private void BuildCornerHud()
     {
-        var bar = new PanelContainer();
-        bar.AddThemeStyleboxOverride("panel", Box(new Color(0.09f, 0.075f, 0.058f, 0.93f), 1, 6f));
-        bar.SetAnchorsPreset(Control.LayoutPreset.TopWide);
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 14);
-        _countryButton = Btn("", ShowOwnCountry, 15);
-        _stats = Text("", 14, Ink);
-        _stats.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _stats.ClipText = true;
-        _date = Text("", 15, Gold);
-        _pauseButton = Btn("", TogglePause);
-        _pauseButton.CustomMinimumSize = new Vector2(112f, 0f);
-        _speed = Text("", 14, Muted);
-        row.AddChild(_countryButton);
-        row.AddChild(_stats);
-        row.AddChild(_date);
-        row.AddChild(_pauseButton);
-        row.AddChild(Btn(" − ", () => ChangeSpeed(-1)));
-        row.AddChild(_speed);
-        row.AddChild(Btn(" + ", () => ChangeSpeed(1)));
-        bar.AddChild(row);
-        AddChild(bar);
+        // Sol üst: Ülke bayrağı + kompakt durum rozeti (tam genişlikli üst bar kaldırıldı)
+        var leftCard = new PanelContainer
+        {
+            AnchorLeft = 0f,
+            AnchorTop = 0f,
+            OffsetLeft = 12f,
+            OffsetTop = 10f
+        };
+        leftCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.068f, 0.052f, 0.90f), 1, 6f));
+
+        var leftRow = new HBoxContainer();
+        leftRow.AddThemeConstantOverride("separation", 10);
+
+        var flagFrame = new PanelContainer();
+        flagFrame.AddThemeStyleboxOverride("panel", Box(new Color(0.14f, 0.11f, 0.07f, 0.95f), 2, 2f));
+        _flagButton = new TextureButton
+        {
+            CustomMinimumSize = new Vector2(84f, 56f),
+            IgnoreTextureSize = true,
+            StretchMode = TextureButton.StretchModeEnum.KeepAspectCovered,
+            FocusMode = Control.FocusModeEnum.None,
+            TooltipText = "Kendi devlet panelini aç",
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand
+        };
+        _flagButton.Pressed += ShowOwnCountry;
+        flagFrame.AddChild(_flagButton);
+
+        var infoCol = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        infoCol.AddThemeConstantOverride("separation", 2);
+        _countryName = Text("", 15, Gold);
+        _stats = Text("", 12, Ink);
+        infoCol.AddChild(_countryName);
+        infoCol.AddChild(_stats);
+
+        leftRow.AddChild(flagFrame);
+        leftRow.AddChild(infoCol);
+        leftCard.AddChild(leftRow);
+        AddChild(leftCard);
+
+        // Sağ üst: Kompakt tarih ve hız kontrolleri
+        var rightCard = new PanelContainer
+        {
+            AnchorLeft = 1f,
+            AnchorRight = 1f,
+            AnchorTop = 0f,
+            OffsetLeft = -332f,
+            OffsetRight = -12f,
+            OffsetTop = 10f
+        };
+        rightCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.068f, 0.052f, 0.90f), 1, 6f));
+
+        var rightRow = new HBoxContainer();
+        rightRow.AddThemeConstantOverride("separation", 6);
+        _date = Text("", 14, Gold);
+        _date.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _pauseButton = Btn("", TogglePause, 12);
+        _pauseButton.CustomMinimumSize = new Vector2(86f, 0f);
+        _speed = Text("", 13, Muted);
+        rightRow.AddChild(_date);
+        rightRow.AddChild(_pauseButton);
+        rightRow.AddChild(Btn(" − ", () => ChangeSpeed(-1), 12));
+        rightRow.AddChild(_speed);
+        rightRow.AddChild(Btn(" + ", () => ChangeSpeed(1), 12));
+        rightCard.AddChild(rightRow);
+        AddChild(rightCard);
+    }
+
+    private Texture2D GetFlagTexture(string tag, Color fallbackColor)
+    {
+        if (_flagCache.TryGetValue(tag, out var cached))
+            return cached;
+
+        string path = $"res://assets/flags/{tag}.png";
+        Texture2D tex;
+        if (!string.IsNullOrWhiteSpace(tag) && ResourceLoader.Exists(path))
+        {
+            tex = GD.Load<Texture2D>(path);
+        }
+        else
+        {
+            var img = Image.CreateEmpty(96, 64, false, Image.Format.Rgba8);
+            var dark = fallbackColor.Darkened(0.28f);
+            var light = fallbackColor.Lightened(0.22f);
+            for (int y = 0; y < 64; y++)
+            {
+                Color c = y < 21 ? light : (y < 43 ? fallbackColor : dark);
+                for (int x = 0; x < 96; x++)
+                {
+                    bool border = x < 2 || x >= 94 || y < 2 || y >= 62;
+                    img.SetPixel(x, y, border ? new Color(0.14f, 0.11f, 0.08f, 1f) : c);
+                }
+            }
+            tex = ImageTexture.CreateFromImage(img);
+        }
+        _flagCache[tag] = tex;
+        return tex;
     }
 
     private void BuildPanel()
@@ -173,7 +250,7 @@ public partial class GameHud : CanvasLayer
             AnchorBottom = 1f,
             OffsetLeft = -424f,
             OffsetRight = -12f,
-            OffsetTop = 56f,
+            OffsetTop = 64f,
             OffsetBottom = -50f,
             Visible = false
         };
@@ -183,13 +260,21 @@ public partial class GameHud : CanvasLayer
         column.AddThemeConstantOverride("separation", 6);
 
         var header = new HBoxContainer();
-        _chip = new ColorRect { CustomMinimumSize = new Vector2(10f, 36f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _chip = new ColorRect { CustomMinimumSize = new Vector2(6f, 36f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _panelFlag = new TextureRect
+        {
+            CustomMinimumSize = new Vector2(45f, 30f),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         var titles = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _title = Text("", 17, Gold, wrap: true);
         _subtitle = Text("", 12, Muted, wrap: true);
         titles.AddChild(_title);
         titles.AddChild(_subtitle);
         header.AddChild(_chip);
+        header.AddChild(_panelFlag);
         header.AddChild(titles);
         header.AddChild(Btn(" ✕ ", () => { _panel.Visible = false; _pid = -1; SelectionChanged?.Invoke(-1); }));
         column.AddChild(header);
@@ -272,6 +357,7 @@ public partial class GameHud : CanvasLayer
         _title.Text = _tab == Tab.Province ? province.Name : country.DisplayName;
         _subtitle.Text = _tab == Tab.Province ? country.DisplayName : StatusLine(country);
         _chip.Color = _info.ProvinceColor(_pid);
+        _panelFlag.Texture = GetFlagTexture(country.Tag, _info.ProvinceColor(_pid));
         for (int i = 0; i < 3; i++)
             _tabs[i].SetPressedNoSignal(i == (int)_tab);
 
@@ -295,13 +381,16 @@ public partial class GameHud : CanvasLayer
     private void RefreshTopBar()
     {
         var c = State.Countries[PlayerId];
-        _countryButton.Text = c.DisplayName;
+        var homePid = State.ProvincesOf(PlayerId).FirstOrDefault()?.Pid ?? -1;
+        var fallback = homePid >= 0 ? _info.ProvinceColor(homePid) : new Color("9e3430");
+        _flagButton.TextureNormal = GetFlagTexture(c.Tag, fallback);
+        _countryName.Text = c.DisplayName;
         var balance = c.Budget.Balance;
-        string war = State.Diplomacy.IsAtWar(PlayerId) ? "   ⚔ SAVAŞ" : "";
-        _stats.Text = $"Hazine {Num(c.Treasury)}  ({Signed(balance)}/ay)   Nüfus {Millions(c.Population)}   " +
-                      $"İstikrar %{Pct(c.Stability)}   Ordu {c.Soldiers.ToString("N0", Turkish)}{war}";
+        string war = State.Diplomacy.IsAtWar(PlayerId) ? "  •  ⚔ SAVAŞ" : "";
+        _stats.Text = $"Hazine {Num(c.Treasury)} ({Signed(balance)}/ay)  •  Nüfus {Millions(c.Population)}\n" +
+                      $"İstikrar %{Pct(c.Stability)}  •  Ordu {c.Soldiers.ToString("N0", Turkish)}{war}";
         var date = State.CurrentDate.ToCalendarDate();
-        _date.Text = date.ToString("d MMMM yyyy", Turkish);
+        _date.Text = date.ToString("d MMM yyyy", Turkish);
         _pauseButton.Text = _sim.IsPaused ? "▶ Başlat" : "❚❚ Duraklat";
         _speed.Text = $"{_sim.SpeedLevel}x";
     }
