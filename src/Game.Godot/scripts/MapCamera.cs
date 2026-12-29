@@ -13,7 +13,7 @@ public partial class MapCamera : Camera2D
     [Export] public float PanSpeed = 950f;
     [Export] public float ZoomStep = 1.16f;
     [Export] public float MinZoomLimit = 0.24f;
-    [Export] public float MaxZoomLimit = 10.0f;
+    [Export] public float MaxZoomLimit = 22.0f;
 
     private float _worldW = 8000f;
     private float _worldH = 5000f;

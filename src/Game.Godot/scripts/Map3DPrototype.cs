@@ -1289,11 +1289,11 @@ public partial class Map3DPrototype : Node3D
 
     public void UpdateCamera()
     {
-        Distance = Mathf.Clamp(Distance, 32f, 670f);
+        Distance = Mathf.Clamp(Distance, 10f, 670f);
         Focus.X = Mathf.Clamp(Focus.X, 15f, WorldW * S - 15f);
         Focus.Y = Mathf.Clamp(Focus.Y, 15f, (WorldH + Top) * S - 15f);
 
-        float pitch = Mathf.DegToRad(Mathf.Lerp(46f, 82f, Mathf.SmoothStep(30f, 580f, Distance)));
+        float pitch = Mathf.DegToRad(Mathf.Lerp(34f, 82f, Mathf.SmoothStep(10f, 580f, Distance)));
         var target = new Vector3(Focus.X, 1.8f, Focus.Y);
         _cam.Position = target + new Vector3(0, Mathf.Sin(pitch), Mathf.Cos(pitch)) * Distance;
         _cam.Rotation = new Vector3(-pitch, 0, 0);
@@ -1492,7 +1492,7 @@ public partial class Map3DPrototype : Node3D
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) dir.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) dir.X += 1;
         if (dir != Vector2.Zero) _targetFocus += dir.Normalized() * speed;
-        _targetDistance = Mathf.Clamp(_targetDistance, 32f, 670f);
+        _targetDistance = Mathf.Clamp(_targetDistance, 10f, 670f);
         float _wrapW = WorldW * S;
         if (_targetFocus.X < 0f) { _targetFocus.X += _wrapW; Focus = new Vector2(Focus.X + _wrapW, Focus.Y); }
         else if (_targetFocus.X >= _wrapW) { _targetFocus.X -= _wrapW; Focus = new Vector2(Focus.X - _wrapW, Focus.Y); }
@@ -1631,8 +1631,8 @@ public partial class Map3DPrototype : Node3D
         }
         else if (e is InputEventMouseButton { Pressed: true } b)
         {
-            if (b.ButtonIndex == MouseButton.WheelUp) { _targetDistance = Mathf.Clamp(_targetDistance * 0.86f, 32f, 670f); }
-            else if (b.ButtonIndex == MouseButton.WheelDown) { _targetDistance = Mathf.Clamp(_targetDistance * 1.16f, 32f, 670f); }
+            if (b.ButtonIndex == MouseButton.WheelUp) { _targetDistance = Mathf.Clamp(_targetDistance * 0.84f, 10f, 670f); }
+            else if (b.ButtonIndex == MouseButton.WheelDown) { _targetDistance = Mathf.Clamp(_targetDistance * 1.18f, 10f, 670f); }
             else if (b.ButtonIndex == MouseButton.Left)
             {
                 int freshId = PickProvinceIdAtScreen(b.Position);
