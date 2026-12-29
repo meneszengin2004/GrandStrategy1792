@@ -3,7 +3,7 @@ using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
-/// <summary>Modül 2: Kabine, Liderlik ve 1792 Dîvân-ı Hümâyûn — tüm karakterler için hazır portre çerçeveleri.</summary>
+/// <summary>Modül 4: Kurumlar (Dîvân-ı Hümâyûn — Ocak 1792) — 2 bordo başlıklı sütunda 8 makam satırı.</summary>
 public static class InstitutionsModule
 {
     private readonly record struct OfficeEntry(
@@ -16,19 +16,7 @@ public static class InstitutionsModule
 
     public static void Build(VBoxContainer host, CountryState c, string loreLeaders)
     {
-        var (hosName, hogName) = PoliticsUi.ResolveLeaderNames(loreLeaders, c.HeadOfState, c.HeadOfGovernment);
         bool isOtt = c.Tag == "OTT";
-
-        // --- Üst 2 Eşit Genişlikte (50% / 50%) Lider Portre Kartı ---
-        var top = PoliticsUi.Columns(14);
-        top.AddChild(BuildLeaderCard("DEVLET BAŞKANI", c.HeadOfState, hosName, isOtt ? "selim_iii" : "hos_default", c.Stability, true));
-        top.AddChild(BuildLeaderCard("YÜRÜTME BAŞI", c.HeadOfGovernment, hogName, isOtt ? "koca_yusuf_pasa" : "hog_default", c.Stability, false));
-        host.AddChild(top);
-
-        // --- 1792 Dîvân-ı Hümâyûn Üyeleri ---
-        host.AddChild(PoliticsUi.SectionTitle(
-            isOtt ? "DÎVÂN-I HÜMÂYÛN — OCAK 1792" : "KRALİYET / DEVLET KABİNESİ (1792)",
-            isOtt ? "8 Üst Makam" : "6 Kabine Makamı"));
 
         OfficeEntry[] roles = isOtt
             ? new[]
@@ -100,49 +88,58 @@ public static class InstitutionsModule
                 new OfficeEntry("Hazine Nazırı", "", "default_6", "Bütçe disiplini ve saray harcamaları", "Tedbirli", "")
             };
 
-        for (int i = 0; i < roles.Length; i += 2)
-        {
-            var pair = PoliticsUi.Columns(12);
-            pair.AddChild(BuildOfficeCard(roles[i]));
-            if (i + 1 < roles.Length)
-                pair.AddChild(BuildOfficeCard(roles[i + 1]));
-            else
-                pair.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-            host.AddChild(pair);
-        }
+        int mid = (roles.Length + 1) / 2;
+        var cols = PoliticsUi.Columns(12);
+
+        var leftSec = PoliticsUi.ColumnSection(
+            isOtt ? "Dîvân-ı Hümâyûn — Yüksek Makamlar" : "Devlet Kurumları I",
+            out var leftBody,
+            $"{mid} Makam");
+        leftSec.SizeFlagsStretchRatio = 1f;
+        for (int i = 0; i < mid; i++)
+            leftBody.AddChild(BuildOfficeRow(roles[i]));
+
+        var rightSec = PoliticsUi.ColumnSection(
+            isOtt ? "Dîvân-ı Hümâyûn — İcra ve Kalemler" : "Devlet Kurumları II",
+            out var rightBody,
+            $"{roles.Length - mid} Makam");
+        rightSec.SizeFlagsStretchRatio = 1f;
+        for (int i = mid; i < roles.Length; i++)
+            rightBody.AddChild(BuildOfficeRow(roles[i]));
+
+        cols.AddChild(leftSec);
+        cols.AddChild(rightSec);
+        host.AddChild(cols);
     }
 
-    private static PanelContainer BuildOfficeCard(OfficeEntry r)
+    private static PanelContainer BuildOfficeRow(OfficeEntry r)
     {
         Color accent = StanceColor(r.Lean);
-        var card = PoliticsUi.SoftCard(out var rb, PoliticsUi.ParchmentCardAlt, accent, 12f, 10f);
+        var card = PoliticsUi.RowCard(out var body, accent, PoliticsUi.BgRow, 10f, 8f);
 
-        var bodyRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        bodyRow.AddThemeConstantOverride("separation", 12);
-        bodyRow.AddChild(PoliticsUi.PortraitFrame(r.PortraitSlug, r.Name1792.Length > 0 ? r.Name1792 : r.Office, 52f, 68f));
-
-        var info = PoliticsUi.Col(4);
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", 8);
+        row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(PoliticsUi.PortraitFrame(r.PortraitSlug, r.Name1792.Length > 0 ? r.Name1792 : r.Office, 48f, 64f));
+
+        var info = PoliticsUi.Col(3);
+        var topLine = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        topLine.AddThemeConstantOverride("separation", 8);
         var title = PoliticsUi.Text(r.Office, 13, PoliticsUi.Ink, wrap: true);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        row.AddChild(title);
-        row.AddChild(PoliticsUi.Badge(r.Lean, accent));
-        info.AddChild(row);
+        topLine.AddChild(title);
+        topLine.AddChild(PoliticsUi.Badge(r.Lean, accent));
+        info.AddChild(topLine);
 
         if (!string.IsNullOrEmpty(r.Name1792))
-            info.AddChild(PoliticsUi.Text(r.Name1792, 14, PoliticsUi.InkSoft, wrap: true));
+            info.AddChild(PoliticsUi.Text(r.Name1792, 14, PoliticsUi.Gold, wrap: true));
 
         info.AddChild(PoliticsUi.Text(r.Duty, 11, PoliticsUi.Muted, wrap: true));
 
         if (!string.IsNullOrEmpty(r.Successor))
-        {
-            info.AddChild(PoliticsUi.Divider());
-            info.AddChild(PoliticsUi.Text(r.Successor, 10, PoliticsUi.Muted, wrap: true));
-        }
+            info.AddChild(PoliticsUi.Text(r.Successor, 10, PoliticsUi.MutedDim, wrap: true));
 
-        bodyRow.AddChild(info);
-        rb.AddChild(bodyRow);
+        row.AddChild(info);
+        body.AddChild(row);
         return card;
     }
 
@@ -153,33 +150,4 @@ public static class InstitutionsModule
         "Etkisiz / Nötr" => PoliticsUi.Slate,
         _ => PoliticsUi.Amber
     };
-
-    private static PanelContainer BuildLeaderCard(string heading, LeaderState l, string resolvedName,
-        string portraitSlug, Sim.Core.Math.Fixed64 stability, bool isHead)
-    {
-        var card = PoliticsUi.Card(heading, out var box, PoliticsUi.ParchmentCardAlt, 14f, isHead ? PoliticsUi.ChromeBorder : PoliticsUi.FillGood);
-
-        var topRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        topRow.AddThemeConstantOverride("separation", 14);
-        topRow.AddChild(PoliticsUi.PortraitFrame(portraitSlug, resolvedName, 74f, 96f));
-
-        var rightCol = PoliticsUi.Col(6);
-        rightCol.AddChild(PoliticsUi.Text(resolvedName, 20, PoliticsUi.Ink, wrap: true));
-        rightCol.AddChild(PoliticsUi.Text(l.Title, 12, PoliticsUi.Muted));
-
-        int admin = PoliticsUi.Pct(l.AdministrativeSkill);
-        if (admin <= 0) admin = isHead ? 62 : 58;
-        int reform = PoliticsUi.Pct(l.ReformInclination);
-        if (reform <= 0) reform = isHead ? 54 : 46;
-        int legit = PoliticsUi.Pct(l.Legitimacy);
-        if (legit <= 0) legit = System.Math.Clamp(PoliticsUi.Pct(stability) + (isHead ? 10 : 4), 25, 95);
-
-        PoliticsUi.AddMeter(rightCol, "İdari Yetkinlik", admin, 8f);
-        PoliticsUi.AddMeter(rightCol, "Reform Eğilimi", reform, 8f, PoliticsUi.FillMid);
-        PoliticsUi.AddMeter(rightCol, "Meşruiyet", legit, 8f);
-        topRow.AddChild(rightCol);
-
-        box.AddChild(topRow);
-        return card;
-    }
 }

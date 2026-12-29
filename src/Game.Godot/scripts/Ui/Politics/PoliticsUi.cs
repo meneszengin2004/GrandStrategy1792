@@ -7,8 +7,9 @@ using GrandStrategy.Sim.Core.State;
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Victoria 3 birebir tasarım sistemi + Osmanlı 8 köşeli yıldız ikonları ve kemerli portre çerçeveleri.
-/// Koyu çam yeşili dış gövde (#1d2f2c) + sıcak fildişi parşömen iç sayfa (#ece2cc).
+/// Gerçek Victoria 3 SİYASET ekranı tasarım sistemi (Ekran Görüntüsü 113–115 bazlı):
+/// Bordo kadife başlık şeridi (#491d27) + koyu dumanlı arduvaz-yeşil gövde (#1d2b29)
+/// + saten pirinç/altın ince çizgiler (#a58852) + zarif yatay satır kartları.
 /// </summary>
 public static class PoliticsUi
 {
@@ -16,36 +17,40 @@ public static class PoliticsUi
     private const string PortraitRoot = "res://assets/portraits/";
     private static readonly Dictionary<string, Texture2D?> TexCache = new();
 
-    // --- Victoria 3 Dış Gövde (Dark Victorian Slate-Emerald Chrome) ---
-    public static readonly Color ChromeDark = new(0.114f, 0.184f, 0.173f, 0.99f);     // #1d2f2c
-    public static readonly Color ChromeMid = new(0.149f, 0.235f, 0.220f, 0.99f);      // #263c38
-    public static readonly Color ChromeBorder = new(0.663f, 0.549f, 0.329f, 0.92f);   // #a98c54
-    public static readonly Color ChromeText = new("f1e6cd");
-    public static readonly Color ChromeMuted = new("bdc7c0");
-    public static readonly Color Gold = new("e8c87a");
+    // --- Bordo Başlık & Sütun Şeritleri (Victoria 3 Signature Burgundy) ---
+    public static readonly Color Burgundy = new(0.286f, 0.114f, 0.153f, 0.98f);       // #491d27
+    public static readonly Color BurgundyDark = new(0.220f, 0.086f, 0.118f, 0.98f);   // #38161e
+    public static readonly Color BurgundyEdge = new(0.600f, 0.440f, 0.270f, 0.85f);
 
-    // --- Victoria 3 İç Parşömen Sayfası (Warm Cream Parchment) ---
-    public static readonly Color Parchment = new(0.925f, 0.886f, 0.800f, 1f);         // #ece2cc
-    public static readonly Color ParchmentCard = new(0.894f, 0.843f, 0.737f, 1f);     // #e4d7bc
-    public static readonly Color ParchmentCardAlt = new(0.953f, 0.925f, 0.859f, 1f);  // #f3ecdb
-    public static readonly Color ParchmentDeep = new(0.835f, 0.776f, 0.659f, 1f);     // #d5c6a8
-    public static readonly Color ParchmentBorder = new(0.710f, 0.624f, 0.467f, 0.90f);// #b59f77
-    public static readonly Color ParchmentRule = new(0.710f, 0.624f, 0.467f, 0.55f);
+    // --- Ana Gövde & Satır Yüzeyleri (Smoky Dark Slate-Emerald) ---
+    public static readonly Color BgWindow = new(0.114f, 0.169f, 0.161f, 0.98f);       // #1d2b29
+    public static readonly Color BgPanel = new(0.094f, 0.145f, 0.137f, 0.94f);        // #182523
+    public static readonly Color BgRow = new(0.125f, 0.192f, 0.180f, 0.95f);          // #20312e
+    public static readonly Color BgRowAlt = new(0.145f, 0.216f, 0.204f, 0.95f);       // #253734
+    public static readonly Color BgTabIdle = new(0.110f, 0.165f, 0.157f, 0.98f);
+    public static readonly Color BgTabActive = new(0.153f, 0.224f, 0.212f, 0.99f);
+    public static readonly Color BgTrack = new(0.067f, 0.102f, 0.098f, 0.98f);
 
-    // --- Parşömen Üzeri Mürekkep Renkleri ---
-    public static readonly Color Ink = new("241f1a");
-    public static readonly Color InkSoft = new("4b4338");
-    public static readonly Color Muted = new("665c4d");
-    public static readonly Color Green = new("2d663b");
-    public static readonly Color Amber = new("8f5f16");
-    public static readonly Color Bad = new("8b2d26");
-    public static readonly Color Slate = new("4d5652");
+    // --- Kenarlık ve Mürekkep ---
+    public static readonly Color Brass = new(0.647f, 0.533f, 0.322f, 0.90f);          // #a58852
+    public static readonly Color BrassSoft = new(0.560f, 0.460f, 0.285f, 0.45f);
+    public static readonly Color LineSoft = new(0.280f, 0.350f, 0.335f, 0.55f);
 
-    // --- İlerleme Çubuğu Dolguları ---
-    public static readonly Color FillGood = new("3b7a48");
-    public static readonly Color FillMid = new("b8832a");
-    public static readonly Color FillBad = new("9e3a32");
-    public static readonly Color TrackBg = new(0.765f, 0.706f, 0.588f, 1f);
+    public static readonly Color Ink = new("f0e8d7");
+    public static readonly Color Gold = new("ebd091");
+    public static readonly Color Muted = new("aab4ae");
+    public static readonly Color MutedDim = new("87938d");
+
+    // --- Durum Renkleri (Yumuşak Tarihsel Tonlar) ---
+    public static readonly Color Green = new("7ec47a");
+    public static readonly Color Amber = new("deb45a");
+    public static readonly Color Bad = new("d97668");
+    public static readonly Color Slate = new("99a39f");
+
+    public static readonly Color FillGood = new("4f9458");
+    public static readonly Color FillMid = new("c2943a");
+    public static readonly Color FillBad = new("a8433c");
+    public static readonly Color FillBlue = new("4e7396");
 
     public static Texture2D? LoadTex(string filename) => LoadPath(AssetRoot + filename);
 
@@ -61,7 +66,7 @@ public static class PoliticsUi
         return tex;
     }
 
-    public static StyleBoxFlat Box(Color bg, Color border, int borderW = 1, float margin = 10f, int radius = 3, int shadow = 0)
+    public static StyleBoxFlat Box(Color bg, Color border, int borderW = 1, float margin = 10f, int radius = 2, int shadow = 0)
     {
         var box = new StyleBoxFlat { BgColor = bg, BorderColor = border };
         box.SetBorderWidthAll(borderW);
@@ -69,33 +74,101 @@ public static class PoliticsUi
         box.SetContentMarginAll(margin);
         if (shadow > 0)
         {
-            box.ShadowColor = new Color(0f, 0f, 0f, 0.28f);
+            box.ShadowColor = new Color(0f, 0f, 0f, 0.40f);
             box.ShadowSize = shadow;
             box.ShadowOffset = new Vector2(0f, 2f);
         }
         return box;
     }
 
-    public static StyleBoxFlat PaperBox(Color bg, Color? accentLeft = null, float padH = 13f, float padV = 10f)
+    /// <summary>Victoria 3'ün imzası olan bordo üst başlıklı sütun çerçevesi.</summary>
+    public static PanelContainer ColumnSection(string title, out VBoxContainer body, string? rightMeta = null)
     {
-        var box = new StyleBoxFlat
+        var outer = new PanelContainer
         {
-            BgColor = bg,
-            BorderColor = accentLeft ?? ParchmentBorder,
-            BorderWidthLeft = accentLeft.HasValue ? 4 : 1,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        var oBox = new StyleBoxFlat
+        {
+            BgColor = BgPanel,
+            BorderColor = BrassSoft,
+            ContentMarginLeft = 0f,
+            ContentMarginRight = 0f,
+            ContentMarginTop = 0f,
+            ContentMarginBottom = 6f
+        };
+        oBox.SetBorderWidthAll(1);
+        oBox.SetCornerRadiusAll(2);
+        outer.AddThemeStyleboxOverride("panel", oBox);
+
+        var wrap = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        wrap.AddThemeConstantOverride("separation", 0);
+
+        // Bordo başlık bandı
+        var hdr = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var hBox = new StyleBoxFlat
+        {
+            BgColor = Burgundy,
+            BorderColor = BurgundyEdge,
+            BorderWidthBottom = 1,
+            ContentMarginLeft = 12f,
+            ContentMarginRight = 12f,
+            ContentMarginTop = 6f,
+            ContentMarginBottom = 6f
+        };
+        hdr.AddThemeStyleboxOverride("panel", hBox);
+
+        var hRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var titleLbl = Text(title, 13, Ink, shadow: true);
+        titleLbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        if (string.IsNullOrEmpty(rightMeta))
+            titleLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        hRow.AddChild(titleLbl);
+        if (!string.IsNullOrEmpty(rightMeta))
+            hRow.AddChild(Text(rightMeta, 11, Gold));
+        hdr.AddChild(hRow);
+        wrap.AddChild(hdr);
+
+        // İçerik boşluğu
+        var pad = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        pad.AddThemeConstantOverride("margin_left", 8);
+        pad.AddThemeConstantOverride("margin_right", 8);
+        pad.AddThemeConstantOverride("margin_top", 8);
+        pad.AddThemeConstantOverride("margin_bottom", 4);
+
+        body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 6);
+        pad.AddChild(body);
+        wrap.AddChild(pad);
+
+        outer.AddChild(wrap);
+        return outer;
+    }
+
+    /// <summary>Victoria 3 tarzı sade yatay satır kutusu (kanun / çıkar grubu / kurum satırı).</summary>
+    public static PanelContainer RowCard(out VBoxContainer body, Color? accentLeft = null, Color? bg = null, float padH = 10f, float padV = 8f)
+    {
+        var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var b = new StyleBoxFlat
+        {
+            BgColor = bg ?? BgRow,
+            BorderColor = accentLeft ?? LineSoft,
+            BorderWidthLeft = accentLeft.HasValue ? 3 : 1,
             BorderWidthTop = 1,
             BorderWidthRight = 1,
             BorderWidthBottom = 1,
             ContentMarginLeft = padH,
             ContentMarginRight = padH,
             ContentMarginTop = padV,
-            ContentMarginBottom = padV,
-            ShadowColor = new Color(0.18f, 0.14f, 0.08f, 0.10f),
-            ShadowSize = 2,
-            ShadowOffset = new Vector2(0f, 1f)
+            ContentMarginBottom = padV
         };
-        box.SetCornerRadiusAll(3);
-        return box;
+        b.SetCornerRadiusAll(2);
+        card.AddThemeStyleboxOverride("panel", b);
+
+        body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 5);
+        card.AddChild(body);
+        return card;
     }
 
     public static Label Text(string text, int size, Color color, bool wrap = false, bool shadow = false)
@@ -105,7 +178,7 @@ public static class PoliticsUi
         lbl.AddThemeColorOverride("font_color", color);
         if (shadow)
         {
-            lbl.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.55f));
+            lbl.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.65f));
             lbl.AddThemeConstantOverride("shadow_offset_x", 0);
             lbl.AddThemeConstantOverride("shadow_offset_y", 1);
         }
@@ -132,10 +205,7 @@ public static class PoliticsUi
         };
     }
 
-    /// <summary>
-    /// Gelecekteki gerçek karakter fotoğrafları için hazır Osmanlı kemerli portre çerçevesi.
-    /// Dosya: res://assets/portraits/&lt;slug&gt;.png — yoksa şık Osmanlı kemerli yer tutucuyu gösterir.
-    /// </summary>
+    /// <summary>Gelecekteki gerçek fotoğraflar için hazır Osmanlı kemerli portre çerçevesi.</summary>
     public static PanelContainer PortraitFrame(string slug, string displayName, float width, float height)
     {
         var frame = new PanelContainer
@@ -145,7 +215,7 @@ public static class PoliticsUi
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             TooltipText = $"{displayName} (portre: assets/portraits/{slug}.png)"
         };
-        frame.AddThemeStyleboxOverride("panel", Box(ChromeDark, ChromeBorder, 1, 2f, 4, shadow: 3));
+        frame.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.12f, 0.11f, 1f), Brass, 1, 2f, 3, shadow: 3));
 
         var tex = new TextureRect
         {
@@ -160,7 +230,7 @@ public static class PoliticsUi
         return frame;
     }
 
-    public static Button Btn(string text, Action onPressed, int size = 12, bool active = false, string? iconFile = null)
+    public static Button Btn(string text, Action onPressed, int size = 11, bool active = false)
     {
         var btn = new Button
         {
@@ -168,96 +238,31 @@ public static class PoliticsUi
             FocusMode = Control.FocusModeEnum.None,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand
         };
-        if (iconFile != null)
-        {
-            var t = LoadTex(iconFile);
-            if (t != null) btn.Icon = t;
-        }
         btn.AddThemeFontSizeOverride("font_size", size);
 
         var norm = new StyleBoxFlat
         {
-            BgColor = active ? ChromeMid : ParchmentCardAlt,
-            BorderColor = active ? ChromeBorder : ParchmentBorder,
-            ContentMarginLeft = 10f,
-            ContentMarginRight = 10f,
-            ContentMarginTop = 6f,
-            ContentMarginBottom = 6f
+            BgColor = active ? new Color(0.32f, 0.24f, 0.12f, 0.98f) : new Color(0.11f, 0.17f, 0.16f, 0.96f),
+            BorderColor = active ? Gold : BrassSoft,
+            ContentMarginLeft = 8f,
+            ContentMarginRight = 8f,
+            ContentMarginTop = 5f,
+            ContentMarginBottom = 5f
         };
         norm.SetBorderWidthAll(1);
-        norm.SetCornerRadiusAll(3);
+        norm.SetCornerRadiusAll(2);
 
         var hov = (StyleBoxFlat)norm.Duplicate();
-        hov.BgColor = active ? ChromeDark : ParchmentDeep;
-        hov.BorderColor = active ? Gold : InkSoft;
+        hov.BgColor = active ? new Color(0.38f, 0.29f, 0.14f, 1f) : new Color(0.17f, 0.25f, 0.23f, 1f);
+        hov.BorderColor = Gold;
 
         btn.AddThemeStyleboxOverride("normal", norm);
         btn.AddThemeStyleboxOverride("hover", hov);
         btn.AddThemeStyleboxOverride("pressed", hov);
-        btn.AddThemeColorOverride("font_color", active ? ChromeText : Ink);
-        btn.AddThemeColorOverride("font_hover_color", active ? Gold : Ink);
-        btn.AddThemeColorOverride("font_pressed_color", active ? Gold : Ink);
-        btn.Pressed += onPressed;
-        return btn;
-    }
-
-    public static Button ChromeBtn(string text, Action onPressed, int size = 12)
-    {
-        var btn = new Button
-        {
-            Text = text,
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand
-        };
-        btn.AddThemeFontSizeOverride("font_size", size);
-        btn.AddThemeStyleboxOverride("normal", Box(ChromeMid, ChromeBorder, 1, 7f, 3));
-        btn.AddThemeStyleboxOverride("hover", Box(new Color(0.20f, 0.30f, 0.28f, 1f), Gold, 1, 7f, 3));
-        btn.AddThemeStyleboxOverride("pressed", Box(ChromeDark, Gold, 1, 7f, 3));
-        btn.AddThemeColorOverride("font_color", ChromeText);
+        btn.AddThemeColorOverride("font_color", active ? Gold : Ink);
         btn.AddThemeColorOverride("font_hover_color", Gold);
         btn.Pressed += onPressed;
         return btn;
-    }
-
-    public static PanelContainer Card(string heading, out VBoxContainer body, Color? bg = null, float margin = 12f, Color? accentLeft = null)
-    {
-        var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        card.AddThemeStyleboxOverride("panel", PaperBox(bg ?? ParchmentCardAlt, accentLeft, margin, margin - 1f));
-
-        body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 7);
-
-        if (!string.IsNullOrEmpty(heading))
-        {
-            var hdr = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            var hb = new StyleBoxFlat
-            {
-                BgColor = ParchmentDeep,
-                BorderColor = ParchmentBorder,
-                BorderWidthBottom = 1,
-                ContentMarginLeft = 9f,
-                ContentMarginRight = 9f,
-                ContentMarginTop = 4f,
-                ContentMarginBottom = 4f
-            };
-            hb.SetCornerRadiusAll(2);
-            hdr.AddThemeStyleboxOverride("panel", hb);
-            hdr.AddChild(Text(heading, 11, InkSoft));
-            body.AddChild(hdr);
-        }
-
-        card.AddChild(body);
-        return card;
-    }
-
-    public static PanelContainer SoftCard(out VBoxContainer body, Color? bg = null, Color? accentLeft = null, float padH = 12f, float padV = 9f)
-    {
-        var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        card.AddThemeStyleboxOverride("panel", PaperBox(bg ?? ParchmentCard, accentLeft, padH, padV));
-        body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 5);
-        card.AddChild(body);
-        return card;
     }
 
     public static PanelContainer Badge(string text, Color accent)
@@ -267,49 +272,47 @@ public static class PoliticsUi
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
-        var bg = new Color(accent.R, accent.G, accent.B, 0.14f);
         var b = new StyleBoxFlat
         {
-            BgColor = bg,
+            BgColor = new Color(accent.R * 0.18f, accent.G * 0.18f, accent.B * 0.18f, 0.92f),
             BorderColor = new Color(accent.R, accent.G, accent.B, 0.65f),
-            ContentMarginLeft = 8f,
-            ContentMarginRight = 8f,
+            ContentMarginLeft = 7f,
+            ContentMarginRight = 7f,
             ContentMarginTop = 2f,
             ContentMarginBottom = 2f
         };
         b.SetBorderWidthAll(1);
-        b.SetCornerRadiusAll(3);
+        b.SetCornerRadiusAll(2);
         p.AddThemeStyleboxOverride("panel", b);
         p.AddChild(Text(text, 10, accent));
         return p;
     }
 
-    public static HBoxContainer Columns(int sep = 12)
+    public static HBoxContainer Columns(int sep = 10)
     {
         var h = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         h.AddThemeConstantOverride("separation", sep);
         return h;
     }
 
-    public static VBoxContainer Col(int sep = 9)
+    public static VBoxContainer Col(int sep = 6)
     {
         var v = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         v.AddThemeConstantOverride("separation", sep);
         return v;
     }
 
-    public static void AddMeter(VBoxContainer parent, string label, int value, float height = 10f, Color? customFill = null)
+    public static void AddMeter(VBoxContainer parent, string label, int value, float height = 8f, Color? customFill = null)
     {
         int clamped = System.Math.Clamp(value, 0, 100);
         Color fill = customFill ?? (clamped >= 60 ? FillGood : (clamped >= 35 ? FillMid : FillBad));
         Color txt = customFill ?? (clamped >= 60 ? Green : (clamped >= 35 ? Amber : Bad));
 
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var name = Text(label, 11, InkSoft);
+        var name = Text(label, 11, Muted);
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        var val = Text($"%{clamped}", 11, txt);
         row.AddChild(name);
-        row.AddChild(val);
+        row.AddChild(Text($"%{clamped}", 11, txt));
         parent.AddChild(row);
 
         var bar = new ProgressBar
@@ -321,33 +324,37 @@ public static class PoliticsUi
             CustomMinimumSize = new Vector2(0f, height),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        bar.AddThemeStyleboxOverride("background", Box(TrackBg, ParchmentBorder, 1, 0f, 2));
-        bar.AddThemeStyleboxOverride("fill", Box(fill, fill, 0, 0f, 2));
+        bar.AddThemeStyleboxOverride("background", Box(BgTrack, BrassSoft, 1, 0f, 1));
+        bar.AddThemeStyleboxOverride("fill", Box(fill, fill, 0, 0f, 1));
         parent.AddChild(bar);
+    }
+
+    public static Control ThinBar(int value, Color fill, float height = 6f)
+    {
+        int clamped = System.Math.Clamp(value, 0, 100);
+        var bar = new ProgressBar
+        {
+            MinValue = 0,
+            MaxValue = 100,
+            Value = clamped,
+            ShowPercentage = false,
+            CustomMinimumSize = new Vector2(0f, height),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        bar.AddThemeStyleboxOverride("background", Box(BgTrack, LineSoft, 0, 0f, 1));
+        bar.AddThemeStyleboxOverride("fill", Box(fill, fill, 0, 0f, 1));
+        return bar;
     }
 
     public static Control Divider()
     {
         return new ColorRect
         {
-            Color = ParchmentRule,
+            Color = LineSoft,
             CustomMinimumSize = new Vector2(0f, 1f),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-    }
-
-    public static Control SectionTitle(string title, string? subtitle = null)
-    {
-        var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", 10);
-        row.AddChild(Text(title, 12, Ink));
-        var line = Divider();
-        line.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        row.AddChild(line);
-        if (!string.IsNullOrEmpty(subtitle))
-            row.AddChild(Text(subtitle, 10, Muted));
-        return row;
     }
 
     public static int Pct(Fixed64 value) =>

@@ -6,51 +6,57 @@ using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
-/// <summary>Modül 3: Yasalar ve Reformlar — Victoria 3 parşömen kanunname satırları.</summary>
+/// <summary>
+/// Modül 3: Kanunlar — Ekran Görüntüsü (115) Victoria 3 3 sütunlu bordo başlıklı düzen:
+/// Güç Yapısı | Toplum ve Hukuk | İdare ve Reform — her satırda ikon, aktif kanun ve ⇄ değiştirici.
+/// </summary>
 public sealed class LawsModule
 {
     private readonly Dictionary<string, string> _selectedLaws = new();
+    private string? _expandedLaw;
     public string? ActiveAgenda { get; private set; }
 
-    private sealed record LawSlot(string Category, string Title, string[] Options, string DefaultOpt, string Impact);
+    private sealed record LawSlot(string Column, string Title, string IconFile, string[] Options, string DefaultOpt, string Impact);
 
     private static LawSlot[] SlotsFor(CountryState c)
     {
         bool isOtt = c.Tag == "OTT";
         return new[]
         {
-            new LawSlot("ANAYASA VE İKTİDAR", "Yönetim İlkeleri",
+            new LawSlot("Güç Yapısı", "Yönetim İlkeleri", "ig_palace.png",
                 new[] { "Mutlak Monarşi", "Meşruti Monarşi", "Cumhuriyet" },
                 PoliticsUi.RegimeNameTr(c.Regime),
                 "Meşruiyet ve yürütme yetkisi dengesini belirler."),
-            new LawSlot("ANAYASA VE İKTİDAR", "İktidar Dağılımı",
+            new LawSlot("Güç Yapısı", "İktidar Dağılımı", "tab_overview.png",
                 new[] { "Otokrasi", "Sınırlı Temsil", "Meclis Egemenliği" },
                 c.Regime == RegimeType.AbsoluteMonarchy ? "Otokrasi" : "Sınırlı Temsil",
                 "Çıkar gruplarının siyasi ağırlığını değiştirir."),
-            new LawSlot("ANAYASA VE İKTİDAR", "Bürokrasi Düzeni",
+            new LawSlot("Güç Yapısı", "Bürokrasi Düzeni", "ig_bureau.png",
                 new[] { "Kalıtsal Memuriyet", "Atamalı Bürokrasi", "Seçkin İmtihan Sistemi" },
                 "Atamalı Bürokrasi",
                 "Merkezi karar alma hızını ve reform uyumunu etkiler."),
-            new LawSlot("TOPLUM VE HUKUK", "Din ve Devlet",
+
+            new LawSlot("Toplum ve Hukuk", "Din ve Devlet", "ig_ulema.png",
                 isOtt ? new[] { "Şer'i ve Örfi Hukuk", "İslami Devlet", "Seküler Reform" }
                       : new[] { "Devlet Kilisesi", "Dini Hoşgörü", "Devlet-Din Ayrılığı" },
                 isOtt ? "Şer'i ve Örfi Hukuk" : "Devlet Kilisesi",
                 "Ruhban / Ulema desteğini ve istikrarı şekillendirir."),
-            new LawSlot("TOPLUM VE HUKUK", "Tevaa ve Vatandaşlık",
+            new LawSlot("Toplum ve Hukuk", "Tevaa ve Vatandaşlık", "ig_ayan.png",
                 isOtt ? new[] { "Millet Sistemi", "Osmanlılık Reformu", "Eşit Yurttaşlık" }
                       : new[] { "Sınıflı Toplum", "Kültürel Uyum", "Eşit Yurttaşlık" },
                 isOtt ? "Millet Sistemi" : "Sınıflı Toplum",
                 "Taşradaki farklı toplulukların devlete bağlılığını belirler."),
-            new LawSlot("TOPLUM VE HUKUK", "Basın ve İfade",
+            new LawSlot("Toplum ve Hukuk", "Basın ve İfade", "tab_laws.png",
                 new[] { "Saray Denetimi", "Sınırlı Yayın", "Özgür Basın" },
                 c.Regime == RegimeType.ParliamentaryRepublic ? "Sınırlı Yayın" : "Saray Denetimi",
                 "Reform fikirlerinin yayılma hızını ve huzursuzluğu etkiler."),
-            new LawSlot("İDARE VE REFORM", "Taşra Yönetimi",
+
+            new LawSlot("İdare ve Reform", "Taşra Yönetimi", "tab_cabinet.png",
                 isOtt ? new[] { "Eyalet ve Sancak", "Vilayet Reformu", "Merkezi Valilik" }
                       : new[] { "Bölgesel İmtiyaz", "Eyalet İdaresi", "Merkezi Yönetim" },
                 isOtt ? "Eyalet ve Sancak" : "Eyalet İdaresi",
                 "Âyân ve yerel beylerin özerkliğini sınırlar."),
-            new LawSlot("İDARE VE REFORM", "Reform Çizgisi",
+            new LawSlot("İdare ve Reform", "Reform Çizgisi", "ig_army.png",
                 isOtt ? new[] { "Klasik Düzen", "Nizam-ı Cedid", "Kapsamlı Modernleşme" }
                       : new[] { "Muhafazakâr Statüko", "Aydınlanmacı Reform", "Radikal Dönüşüm" },
                 isOtt ? "Nizam-ı Cedid" : "Muhafazakâr Statüko",
@@ -62,87 +68,92 @@ public sealed class LawsModule
     {
         var slots = SlotsFor(c);
 
-        var banner = PoliticsUi.Card(
-            "AKTİF YASA GÜNDEMİ",
-            out var bb,
-            PoliticsUi.ParchmentCardAlt,
-            12f,
-            string.IsNullOrEmpty(ActiveAgenda) ? PoliticsUi.ParchmentBorder : PoliticsUi.FillMid);
-
-        if (string.IsNullOrEmpty(ActiveAgenda))
+        if (!string.IsNullOrEmpty(ActiveAgenda))
         {
-            bb.AddChild(PoliticsUi.Text(
-                "Aşağıdaki yasa kartlarından herhangi bir seçeneğe tıklayarak o yasayı reform gündemine alabilirsin.",
-                12, PoliticsUi.Muted, wrap: true));
-        }
-        else
-        {
+            var banner = PoliticsUi.RowCard(out var bb, PoliticsUi.Gold, PoliticsUi.BgRowAlt, 12f, 7f);
             var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             row.AddThemeConstantOverride("separation", 10);
-            row.AddChild(PoliticsUi.Icon("tab_laws.png", 24f));
-            var lbl = PoliticsUi.Text($"Gündemdeki Reform:  {ActiveAgenda}", 13, PoliticsUi.Ink, wrap: true);
+            var lbl = PoliticsUi.Text($"Gündemdeki Kanun Tasarısı:  {ActiveAgenda}", 12, PoliticsUi.Gold, wrap: true);
             lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             row.AddChild(lbl);
             row.AddChild(PoliticsUi.Btn("Gündemden Kaldır", () =>
             {
                 ActiveAgenda = null;
                 onChanged();
-            }, 11));
+            }, 10));
             bb.AddChild(row);
+            host.AddChild(banner);
         }
-        host.AddChild(banner);
 
-        string[] categories = { "ANAYASA VE İKTİDAR", "TOPLUM VE HUKUK", "İDARE VE REFORM" };
-        foreach (var cat in categories)
+        // 3 Bordo Başlıklı Simetrik Kanun Sütunu (Ekran Görüntüsü 115)
+        string[] colsOrder = { "Güç Yapısı", "Toplum ve Hukuk", "İdare ve Reform" };
+        var grid = PoliticsUi.Columns(12);
+
+        foreach (var colName in colsOrder)
         {
-            var group = slots.Where(s => s.Category == cat).ToArray();
-            if (group.Length == 0) continue;
+            var sec = PoliticsUi.ColumnSection(colName, out var body);
+            sec.SizeFlagsStretchRatio = 1f;
 
-            host.AddChild(PoliticsUi.SectionTitle(cat, $"{group.Length} Kanun"));
+            foreach (var s in slots.Where(x => x.Column == colName))
+                body.AddChild(BuildLawRow(s, onChanged));
 
-            for (int i = 0; i < group.Length; i += 2)
-            {
-                var pair = PoliticsUi.Columns(12);
-                pair.AddChild(BuildLawCard(group[i], onChanged));
-                if (i + 1 < group.Length)
-                    pair.AddChild(BuildLawCard(group[i + 1], onChanged));
-                else
-                    pair.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-                host.AddChild(pair);
-            }
+            grid.AddChild(sec);
         }
+
+        host.AddChild(grid);
     }
 
-    private PanelContainer BuildLawCard(LawSlot s, Action onChanged)
+    private PanelContainer BuildLawRow(LawSlot s, Action onChanged)
     {
         string current = _selectedLaws.TryGetValue(s.Title, out var saved) ? saved : s.DefaultOpt;
-        var card = PoliticsUi.SoftCard(out var cb, PoliticsUi.ParchmentCardAlt, PoliticsUi.ChromeBorder, 13f, 10f);
+        bool open = _expandedLaw == s.Title;
 
-        var hRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        hRow.AddThemeConstantOverride("separation", 8);
-        var title = PoliticsUi.Text(s.Title, 14, PoliticsUi.Ink);
-        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        hRow.AddChild(title);
-        hRow.AddChild(PoliticsUi.Badge(current, PoliticsUi.Green));
-        cb.AddChild(hRow);
+        var rowCard = PoliticsUi.RowCard(out var body, open ? PoliticsUi.Gold : PoliticsUi.LineSoft, open ? PoliticsUi.BgRowAlt : PoliticsUi.BgRow, 10f, 8f);
 
-        cb.AddChild(PoliticsUi.Text(s.Impact, 11, PoliticsUi.Muted, wrap: true));
+        var main = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        main.AddThemeConstantOverride("separation", 10);
+        main.AddChild(PoliticsUi.Icon(s.IconFile, 36f));
 
-        var optRow = PoliticsUi.Columns(6);
-        foreach (var opt in s.Options)
+        var mid = PoliticsUi.Col(1);
+        mid.Alignment = BoxContainer.AlignmentMode.Center;
+        mid.AddChild(PoliticsUi.Text(s.Title, 10, PoliticsUi.Muted));
+        mid.AddChild(PoliticsUi.Text(current, 14, PoliticsUi.Ink, wrap: true));
+        main.AddChild(mid);
+
+        var swapBtn = PoliticsUi.Btn(open ? "▲" : "⇄", () =>
         {
-            var capturedOpt = opt;
-            bool isSel = capturedOpt == current;
-            var btn = PoliticsUi.Btn(capturedOpt, () =>
+            _expandedLaw = open ? null : s.Title;
+            onChanged();
+        }, 12, active: open);
+        swapBtn.CustomMinimumSize = new Vector2(30f, 28f);
+        swapBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        swapBtn.TooltipText = "Kanun seçeneklerini aç / kapat";
+        main.AddChild(swapBtn);
+
+        body.AddChild(main);
+
+        if (open)
+        {
+            body.AddChild(PoliticsUi.Divider());
+            body.AddChild(PoliticsUi.Text(s.Impact, 10, PoliticsUi.Muted, wrap: true));
+            var optCol = PoliticsUi.Col(4);
+            foreach (var opt in s.Options)
             {
-                _selectedLaws[s.Title] = capturedOpt;
-                ActiveAgenda = $"{s.Title} → {capturedOpt}";
-                onChanged();
-            }, 11, active: isSel);
-            btn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            optRow.AddChild(btn);
+                var captured = opt;
+                bool isSel = captured == current;
+                var b = PoliticsUi.Btn(isSel ? $"✓  {captured}" : captured, () =>
+                {
+                    _selectedLaws[s.Title] = captured;
+                    ActiveAgenda = $"{s.Title} → {captured}";
+                    _expandedLaw = null;
+                    onChanged();
+                }, 11, active: isSel);
+                b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                optCol.AddChild(b);
+            }
+            body.AddChild(optCol);
         }
-        cb.AddChild(optRow);
-        return card;
+
+        return rowCard;
     }
 }
