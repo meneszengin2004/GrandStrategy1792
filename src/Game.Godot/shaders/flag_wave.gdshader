@@ -1,11 +1,11 @@
 shader_type canvas_item;
 
 uniform float speed : hint_range(0.0, 5.0) = 2.1;
-uniform float wave_amp : hint_range(0.0, 0.12) = 0.048;
+uniform float wave_amp : hint_range(0.0, 0.12) = 0.036;
 uniform float fold_strength : hint_range(0.0, 0.5) = 0.20;
 uniform float hover_boost : hint_range(0.0, 0.35) = 0.0;
-uniform float pad_y : hint_range(0.0, 0.2) = 0.10;
-uniform float pad_x : hint_range(0.0, 0.1) = 0.03;
+uniform float pad_y : hint_range(0.0, 0.2) = 0.08;
+uniform float pad_x : hint_range(0.0, 0.1) = 0.02;
 
 void fragment() {
     float u = UV.x / (1.0 - pad_x);

@@ -149,9 +149,9 @@ public partial class GameHud : CanvasLayer
         {
             AnchorLeft = 0f,
             AnchorTop = 0f,
-            OffsetLeft = 2f,
-            OffsetTop = 2f,
-            CustomMinimumSize = new Vector2(106f, 88f),
+            OffsetLeft = 0f,
+            OffsetTop = 0f,
+            CustomMinimumSize = new Vector2(74f, 68f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
 
@@ -163,8 +163,8 @@ public partial class GameHud : CanvasLayer
 
         _flagButton = new TextureButton
         {
-            Position = new Vector2(9f, 4f),
-            Size = new Vector2(90f, 68f),
+            Position = new Vector2(6f, 2f),
+            Size = new Vector2(64f, 48f),
             IgnoreTextureSize = true,
             StretchMode = TextureButton.StretchModeEnum.Scale,
             TextureFilter = Control.TextureFilterEnum.Linear,
@@ -182,8 +182,8 @@ public partial class GameHud : CanvasLayer
         {
             var pole = new TextureRect
             {
-                Position = new Vector2(0f, 0f),
-                Size = new Vector2(18f, 92f),
+                Position = new Vector2(1f, 0f),
+                Size = new Vector2(12f, 68f),
                 Texture = GD.Load<Texture2D>("res://assets/ui/flagpole_brass.png"),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
