@@ -349,41 +349,42 @@ public partial class GameHud : CanvasLayer
         _govButton.Pressed += ToggleGovPanel;
         AddChild(_govButton);
 
-        // Sol yan panel: Hükümet Sistemi ve Siyaset (Victoria 3 koyu zümrüt + antik altın stil)
+        // Büyük açılır pencere: Yalnızca Hükümet ve Siyaset (Victoria 3 koyu zümrüt + antik altın stil)
         _govPanel = new PanelContainer
         {
             AnchorLeft = 0f,
+            AnchorRight = 1f,
             AnchorTop = 0f,
             AnchorBottom = 1f,
             OffsetLeft = 60f,
-            OffsetRight = 432f,
-            OffsetTop = 76f,
-            OffsetBottom = -48f,
+            OffsetRight = -32f,
+            OffsetTop = 64f,
+            OffsetBottom = -42f,
             Visible = false
         };
-        _govPanel.AddThemeStyleboxOverride("panel", Box(new Color(0.06f, 0.115f, 0.102f, 0.96f), 2, 14f));
+        _govPanel.AddThemeStyleboxOverride("panel", Box(new Color(0.055f, 0.105f, 0.095f, 0.97f), 2, 18f));
 
         var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 8);
+        col.AddThemeConstantOverride("separation", 12);
 
         var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 10);
+        header.AddThemeConstantOverride("separation", 14);
         _govFlag = new TextureRect
         {
-            CustomMinimumSize = new Vector2(48f, 32f),
+            CustomMinimumSize = new Vector2(66f, 44f),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             TextureFilter = Control.TextureFilterEnum.Linear,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        var titles = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _govTitle = Text("", 17, Gold, wrap: true);
-        _govSubtitle = Text("Hükümet ve Siyaset", 12, Muted);
+        var titles = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
+        _govTitle = Text("", 22, Gold, wrap: true);
+        _govSubtitle = Text("Hükümet ve Siyaset", 13, Muted);
         titles.AddChild(_govTitle);
         titles.AddChild(_govSubtitle);
         header.AddChild(_govFlag);
         header.AddChild(titles);
-        header.AddChild(Btn(" ✕ ", () => _govPanel.Visible = false));
+        header.AddChild(Btn(" ✕  Kapat ", () => _govPanel.Visible = false, 13));
         col.AddChild(header);
 
         var scroll = new ScrollContainer
@@ -392,7 +393,7 @@ public partial class GameHud : CanvasLayer
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         _govBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _govBody.AddThemeConstantOverride("separation", 6);
+        _govBody.AddThemeConstantOverride("separation", 10);
         scroll.AddChild(_govBody);
         col.AddChild(scroll);
 
@@ -418,13 +419,48 @@ public partial class GameHud : CanvasLayer
         _ => r.ToString()
     };
 
-    private static string MobilizationNameTr(MobilizationLevel m) => m switch
+    private static string RegimeDescTr(RegimeType r) => r switch
     {
-        MobilizationLevel.Peace => "Barış Düzeni",
-        MobilizationLevel.Reinforced => "Takviyeli",
-        MobilizationLevel.War => "Savaş Seferberliği",
-        _ => m.ToString()
+        RegimeType.AbsoluteMonarchy => "Egemenlik doğrudan hükümdarda toplanır; yasama ve yürütme saray ile divan/kabine aracılığıyla yürütülür.",
+        RegimeType.ConstitutionalMonarchy => "Hükümdarın yetkileri anayasa veya parlamento ile sınırlandırılmıştır; yürütme kabine tarafından paylaşılır.",
+        RegimeType.Shogunate => "Merkezi otorite askerî şogunluk tarafından temsil edilir; bölgesel beyler (daimyolar) yarı özerktir.",
+        RegimeType.ParliamentaryRepublic => "Devlet başkanı sınırlı yetkiye sahiptir; yürütme meclise karşı sorumlu hükümet tarafından yönetilir.",
+        RegimeType.PresidentialRepublic => "Halk/seçiciler tarafından belirlenen başkan yürütmenin başıdır; yasama organı dengeleyici rol oynar.",
+        RegimeType.CouncilRepublic => "Siyasi otorite kolektif konseyler ve meclisler eliyle kullanılır.",
+        _ => ""
     };
+
+    private static (string Hos, string Hog) ResolveLeaderNames(string loreLeaders, LeaderState hos, LeaderState hog)
+    {
+        string hosName = hos.DisplayName is { Length: > 0 } h && h != "—" ? h : "";
+        string hogName = hog.DisplayName is { Length: > 0 } g && g != "—" ? g : "";
+        if ((hosName.Length == 0 || hogName.Length == 0) && !string.IsNullOrWhiteSpace(loreLeaders))
+        {
+            var parts = loreLeaders.Split('•', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (hosName.Length == 0 && parts.Length >= 1) hosName = parts[0];
+            if (hogName.Length == 0 && parts.Length >= 2) hogName = parts[1];
+        }
+        return (hosName.Length > 0 ? hosName : "Bilinmiyor", hogName.Length > 0 ? hogName : "—");
+    }
+
+    private ProgressBar MakeBar(int value, Color fillColor, float height = 14f)
+    {
+        var bar = new ProgressBar
+        {
+            MinValue = 0,
+            MaxValue = 100,
+            Value = value,
+            ShowPercentage = false,
+            CustomMinimumSize = new Vector2(0f, height)
+        };
+        var barBg = new StyleBoxFlat { BgColor = new Color(0.04f, 0.07f, 0.06f, 0.95f) };
+        barBg.SetCornerRadiusAll(3);
+        var barFg = new StyleBoxFlat { BgColor = fillColor };
+        barFg.SetCornerRadiusAll(3);
+        bar.AddThemeStyleboxOverride("background", barBg);
+        bar.AddThemeStyleboxOverride("fill", barFg);
+        return bar;
+    }
 
     private void RefreshGovPanel()
     {
@@ -442,104 +478,82 @@ public partial class GameHud : CanvasLayer
             child.QueueFree();
         }
 
-        // Liderlik kartı
+        var (loreLeaders, note) = _info.CountryLore(c.DisplayName);
+        var (hosName, hogName) = ResolveLeaderNames(loreLeaders, c.HeadOfState, c.HeadOfGovernment);
+
+        // İki sütunlu geniş hükümet & siyaset yerleşimi
+        var columns = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation", 14);
+
+        // --- SOL SÜTUN: Devlet Yönetimi, Liderler ve İstikrar ---
+        var leftCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        leftCol.AddThemeConstantOverride("separation", 12);
+
         var leadCard = new PanelContainer();
-        leadCard.AddThemeStyleboxOverride("panel", Box(new Color(0.09f, 0.16f, 0.14f, 0.90f), 1, 10f));
+        leadCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.15f, 0.132f, 0.94f), 1, 14f));
         var leadCol = new VBoxContainer();
-        leadCol.AddThemeConstantOverride("separation", 4);
-        leadCol.AddChild(Text("DEVLET YÖNETİMİ", 11, Gold));
+        leadCol.AddThemeConstantOverride("separation", 6);
+        leadCol.AddChild(Text("DEVLET YÖNETİMİ VE LİDERLİK", 13, Gold));
         var leadGrid = Grid();
         Row(leadGrid, "Rejim", RegimeNameTr(c.Regime));
-        Row(leadGrid, c.HeadOfState.Title, c.HeadOfState.DisplayName);
-        Row(leadGrid, c.HeadOfGovernment.Title, c.HeadOfGovernment.DisplayName);
+        Row(leadGrid, c.HeadOfState.Title, hosName);
+        Row(leadGrid, c.HeadOfGovernment.Title, hogName);
+        Row(leadGrid, "Statü", c.IsSubject ? $"Bağlı Devlet ({State.Countries[c.OverlordId].DisplayName})" : "Bağımsız Egemen Devlet");
         leadCol.AddChild(leadGrid);
-        var (_, note) = _info.CountryLore(c.DisplayName);
         if (!string.IsNullOrWhiteSpace(note))
-            leadCol.AddChild(Text(note, 11, Muted, wrap: true));
+            leadCol.AddChild(Text(note, 12, Muted, wrap: true));
         leadCard.AddChild(leadCol);
-        _govBody.AddChild(leadCard);
+        leftCol.AddChild(leadCard);
 
-        // İstikrar çubuğu & toplum göstergeleri
-        var statCard = new PanelContainer();
-        statCard.AddThemeStyleboxOverride("panel", Box(new Color(0.09f, 0.16f, 0.14f, 0.90f), 1, 10f));
-        var statCol = new VBoxContainer();
-        statCol.AddThemeConstantOverride("separation", 5);
-        statCol.AddChild(Text("TOPLUM VE İSTİKRAR", 11, Gold));
+        var stabCard = new PanelContainer();
+        stabCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.15f, 0.132f, 0.94f), 1, 14f));
+        var stabCol = new VBoxContainer();
+        stabCol.AddThemeConstantOverride("separation", 6);
+        stabCol.AddChild(Text("SİYASİ İSTİKRAR VE MEŞRUİYET", 13, Gold));
 
         int stabPct = Pct(c.Stability);
-        statCol.AddChild(Text($"İstikrar: %{stabPct}", 13, stabPct >= 60 ? Green : (stabPct >= 35 ? Gold : Bad)));
-        var bar = new ProgressBar
-        {
-            MinValue = 0,
-            MaxValue = 100,
-            Value = stabPct,
-            ShowPercentage = false,
-            CustomMinimumSize = new Vector2(0f, 12f)
-        };
-        var barBg = new StyleBoxFlat { BgColor = new Color(0.05f, 0.08f, 0.07f, 0.95f) };
-        barBg.SetCornerRadiusAll(3);
-        var barFg = new StyleBoxFlat { BgColor = stabPct >= 60 ? new Color("4f9654") : (stabPct >= 35 ? new Color("c89d42") : new Color("b0463c")) };
-        barFg.SetCornerRadiusAll(3);
-        bar.AddThemeStyleboxOverride("background", barBg);
-        bar.AddThemeStyleboxOverride("fill", barFg);
-        statCol.AddChild(bar);
+        stabCol.AddChild(Text($"İstikrar: %{stabPct}", 14, stabPct >= 60 ? Green : (stabPct >= 35 ? Gold : Bad)));
+        stabCol.AddChild(MakeBar(stabPct, stabPct >= 60 ? new Color("4f9654") : (stabPct >= 35 ? new Color("c89d42") : new Color("b0463c")), 16f));
 
-        var sg = Grid();
-        Row(sg, "Okuryazarlık", $"%{Pct(c.Literacy)}");
-        Row(sg, "Vergi Oranı", $"%{Pct(c.TaxRate)}");
-        Row(sg, "Nüfus", Millions(c.Population));
-        Row(sg, "Ordu", $"{c.Soldiers.ToString("N0", Turkish)} ({MobilizationNameTr(c.Mobilization)})");
-        statCol.AddChild(sg);
-        statCard.AddChild(statCol);
-        _govBody.AddChild(statCard);
+        int legitPct = Pct(c.HeadOfState.Legitimacy);
+        if (legitPct <= 0) legitPct = System.Math.Clamp(stabPct + 12, 20, 95);
+        stabCol.AddChild(Text($"Hükümdar / Hükümet Meşruiyeti: %{legitPct}", 14, legitPct >= 60 ? Green : (legitPct >= 35 ? Gold : Bad)));
+        stabCol.AddChild(MakeBar(legitPct, legitPct >= 60 ? new Color("5a9470") : (legitPct >= 35 ? new Color("c89d42") : new Color("b0463c")), 14f));
 
-        // Seferberlik kararları (gerçek Sim.Core komutu)
-        var mobCard = new PanelContainer();
-        mobCard.AddThemeStyleboxOverride("panel", Box(new Color(0.09f, 0.16f, 0.14f, 0.90f), 1, 10f));
-        var mobCol = new VBoxContainer();
-        mobCol.AddThemeConstantOverride("separation", 5);
-        mobCol.AddChild(Text("ORDU SEFERBERLİĞİ", 11, Gold));
-        var mobRow = new HBoxContainer();
-        mobRow.AddThemeConstantOverride("separation", 4);
-        foreach (MobilizationLevel lv in new[] { MobilizationLevel.Peace, MobilizationLevel.Reinforced, MobilizationLevel.War })
-        {
-            var level = lv;
-            var btn = Btn(MobilizationNameTr(lv), () =>
-            {
-                _feedback = _sim.TryExecute(new SetMobilizationCommand(PlayerId, level), out var why) ? "" : why ?? "";
-                _onChanged();
-                RefreshGovPanel();
-                Refresh();
-            }, 11);
-            btn.ToggleMode = true;
-            btn.SetPressedNoSignal(c.Mobilization == lv);
-            btn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            mobRow.AddChild(btn);
-        }
-        mobCol.AddChild(mobRow);
-        mobCard.AddChild(mobCol);
-        _govBody.AddChild(mobCard);
+        stabCard.AddChild(stabCol);
+        leftCol.AddChild(stabCard);
 
-        // Siyasi statü & bağlı devletler
-        var vassals = State.Countries.Values.Where(x => x.OverlordId == PlayerId).OrderBy(x => x.DisplayName).ToList();
-        var allies = State.Countries.Values.Where(x => x.Id.Value != PlayerId && State.Diplomacy.Allied(PlayerId, x.Id.Value)).ToList();
-        int activeWars = State.Countries.Values.Count(x => x.Id.Value != PlayerId && State.Diplomacy.WarBetween(PlayerId, x.Id.Value) != null);
+        // --- SAĞ SÜTUN: Rejim Sistemi ve Siyasi Kurumlar ---
+        var rightCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        rightCol.AddThemeConstantOverride("separation", 12);
 
-        var polCard = new PanelContainer();
-        polCard.AddThemeStyleboxOverride("panel", Box(new Color(0.09f, 0.16f, 0.14f, 0.90f), 1, 10f));
-        var polCol = new VBoxContainer();
-        polCol.AddThemeConstantOverride("separation", 4);
-        polCol.AddChild(Text("SİYASİ STATÜ", 11, Gold));
-        var pg = Grid();
-        Row(pg, "Statü", c.IsSubject ? $"Bağlı Devlet ({State.Countries[c.OverlordId].DisplayName})" : "Bağımsız Egemen Devlet");
-        Row(pg, "Vasallar", vassals.Count.ToString(Turkish));
-        Row(pg, "Müttefikler", allies.Count.ToString(Turkish));
-        Row(pg, "Aktif Savaş", activeWars.ToString(Turkish));
-        polCol.AddChild(pg);
-        if (vassals.Count > 0)
-            polCol.AddChild(Text(string.Join(", ", vassals.Select(v => v.DisplayName)), 11, Muted, wrap: true));
-        polCard.AddChild(polCol);
-        _govBody.AddChild(polCard);
+        var sysCard = new PanelContainer();
+        sysCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.15f, 0.132f, 0.94f), 1, 14f));
+        var sysCol = new VBoxContainer();
+        sysCol.AddThemeConstantOverride("separation", 6);
+        sysCol.AddChild(Text("YÖNETİM SİSTEMİ", 13, Gold));
+        sysCol.AddChild(Text(RegimeNameTr(c.Regime), 17, Ink));
+        sysCol.AddChild(Text(RegimeDescTr(c.Regime), 12, Muted, wrap: true));
+        sysCard.AddChild(sysCol);
+        rightCol.AddChild(sysCard);
+
+        var instCard = new PanelContainer();
+        instCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.15f, 0.132f, 0.94f), 1, 14f));
+        var instCol = new VBoxContainer();
+        instCol.AddThemeConstantOverride("separation", 6);
+        instCol.AddChild(Text("HÜKÜMET VE SİYASİ YAPI (1792)", 13, Gold));
+        var instGrid = Grid();
+        Row(instGrid, "Yürütme", c.Regime == RegimeType.AbsoluteMonarchy ? "Saray ve Divan / Kabine" : "Hükümet / Meclis");
+        Row(instGrid, "Yasama", c.Regime is RegimeType.ParliamentaryRepublic or RegimeType.ConstitutionalMonarchy ? "Temsili Meclis" : "Ferman / Hükümdar İradesi");
+        Row(instGrid, "Başkanlık Unvanı", c.HeadOfState.Title);
+        Row(instGrid, "Yürütme Unvanı", c.HeadOfGovernment.Title);
+        instCol.AddChild(instGrid);
+        instCard.AddChild(instCol);
+        rightCol.AddChild(instCard);
+
+        columns.AddChild(leftCol);
+        columns.AddChild(rightCol);
+        _govBody.AddChild(columns);
     }
 
     // ---------------------------------------------------------------- yenileme
