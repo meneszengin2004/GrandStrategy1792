@@ -426,18 +426,33 @@ void fragment() {
             float fresnel = pow(1.0 - ndotv, 4.2);
             phys_ocean = mix(phys_ocean, srgb(vec3(0.55, 0.68, 0.78)), fresnel * 0.35);
 
-            // Ince, kirik kopuk: yalnizca kiyi cizgisinin dibinde (~0.2 birim)
-            float surf_fade = 1.0 - smoothstep(60.0, 130.0, cam_dist);
-            float foam_n = vnoise(wp * 2.3 + vec2(t * 0.25, -t * 0.18));
-            float foam_wave = 0.5 + 0.5 * sin(sea_u * 14.0 - t * 1.6 + vnoise(wp * 0.7) * 5.0);
-            float foam = (1.0 - smoothstep(0.04, 0.22, sea_u)) * smoothstep(0.30, 0.75, foam_n) * (0.45 + 0.55 * foam_wave) * surf_fade;
-            phys_ocean = mix(phys_ocean, srgb(vec3(0.82, 0.88, 0.86)), foam * 0.60);
+            // Faz 52: Sig kiyi sularinda gunesli kostik desenleri (Ege, Bogazlar, Nil Deltasi)
+            float caustic_fade = (1.0 - smoothstep(70.0, 175.0, cam_dist)) * exp(-sea_u / 1.45);
+            if (caustic_fade > 0.01) {
+                float ca1 = abs(vnoise(wp_a * 1.35 + vec2(t * 0.18, -t * 0.12)) - 0.5);
+                float ca2 = abs(vnoise(wp_b * 1.65 + vec2(-t * 0.14, t * 0.16) + vec2(9.2, 4.7)) - 0.5);
+                float caustics = pow(1.0 - clamp((ca1 + ca2) * 1.35, 0.0, 1.0), 2.4);
+                phys_ocean += srgb(vec3(0.24, 0.56, 0.58)) * caustics * caustic_fade * 0.28;
+            }
 
+            // Faz 52: Cift katmanli kirik kiyi kopugu (ic kiyi + geri cekilen dis dalga halkasi)
+            float surf_fade = 1.0 - smoothstep(65.0, 160.0, cam_dist);
+            float foam_n = vnoise(wp * 2.35 + vec2(t * 0.24, -t * 0.18));
+            float foam_phase = sea_u * 13.5 - t * 1.65 + vnoise(wp * 0.65) * 4.8;
+            float foam_wave = 0.5 + 0.5 * sin(foam_phase);
+            float inner_foam = (1.0 - smoothstep(0.03, 0.24, sea_u)) * smoothstep(0.26, 0.72, foam_n) * (0.48 + 0.52 * foam_wave);
+            float outer_ring = (1.0 - smoothstep(0.18, 0.62, sea_u)) * smoothstep(0.62, 0.96, foam_wave) * smoothstep(0.42, 0.80, foam_n) * 0.42;
+            float foam = clamp(inner_foam + outer_ring, 0.0, 1.0) * surf_fade;
+            phys_ocean = mix(phys_ocean, srgb(vec3(0.86, 0.92, 0.90)), foam * 0.68);
+
+            // Cift loblu altin saat gunes yansimasi (genis ipeksi parilti + keskin nokta)
             vec3 half_v = normalize(s_dir + view_dir);
-            float spec_sharp = pow(max(dot(wn_phys, half_v), 0.0), 120.0);
-            vec3 glint_col = srgb(vec3(1.0, 0.95, 0.83));
-            phys_ocean += glint_col * spec_sharp * 0.06;
-            water_emit = glint_col * spec_sharp * 0.04 * (1.0 - paper_mix) * smoothstep(0.3, 1.5, sea_u);
+            float ndh = max(dot(wn_phys, half_v), 0.0);
+            float spec_broad = pow(ndh, 24.0);
+            float spec_sharp = pow(ndh, 136.0);
+            vec3 glint_col = srgb(vec3(1.0, 0.93, 0.78));
+            phys_ocean += glint_col * (spec_broad * 0.045 + spec_sharp * 0.095);
+            water_emit = glint_col * spec_sharp * 0.055 * (1.0 - paper_mix) * smoothstep(0.25, 1.4, sea_u);
 
             ocean = mix(phys_ocean, paper_sea, paper_mix);
             wn = normalize(mix(wn_phys, vec3(0.0, 1.0, 0.0), paper_mix));
@@ -699,11 +714,11 @@ void fragment() {
 
             if (raw_id == selected_id && raw_id >= 2) {
                 float pulse = 0.5 + 0.5 * sin(TIME * 2.8);
-                float edge_glow = 1.0 - smoothstep(0.0, 0.24, rim_dist);
-                vec3 gold_rim = srgb(vec3(1.0, 0.86, 0.46));
-                land_col_out = mix(land_col_out, gold_rim, 0.12 + pulse * 0.04);
-                land_col_out = mix(land_col_out, gold_rim, edge_glow * (0.48 + pulse * 0.16));
-                land_emit += gold_rim * edge_glow * (0.16 + pulse * 0.08);
+                float edge_glow = 1.0 - smoothstep(0.0, 0.19, rim_dist);
+                vec3 gold_rim = srgb(vec3(1.0, 0.84, 0.42));
+                land_col_out = mix(land_col_out, gold_rim, 0.10 + pulse * 0.03);
+                land_col_out = mix(land_col_out, gold_rim, edge_glow * (0.56 + pulse * 0.16));
+                land_emit += gold_rim * edge_glow * (0.20 + pulse * 0.08);
             } else if (raw_id == hovered_id && raw_id >= 2) {
                 float edge_hov = 1.0 - smoothstep(0.0, 0.20, rim_dist);
                 vec3 ivory_hov = srgb(vec3(0.99, 0.94, 0.80));
@@ -741,10 +756,11 @@ void fragment() {
         out_spec = mix(out_spec, 0.35, riv_sharp * (1.0 - paper_mix));
     }
 
-    float cld_a = vnoise(muv * vec2(10.5, 7.0) + vec2(TIME * 0.0038, TIME * 0.0018));
-    float cld_b = vnoise(muv * vec2(21.0, 14.0) + vec2(TIME * 0.0060, -TIME * 0.0014));
-    float cloud_sh = smoothstep(0.58, 0.90, cld_a * 0.65 + cld_b * 0.35);
-    col *= 1.0 - cloud_sh * mix(0.08, 0.008, paper_mix);
+    float cld_a = vnoise(muv * vec2(9.5, 6.4) + vec2(TIME * 0.0042, TIME * 0.0019));
+    float cld_b = vnoise(muv * vec2(22.0, 14.5) + vec2(TIME * 0.0068, -TIME * 0.0016));
+    float cloud_sh = smoothstep(0.54, 0.88, cld_a * 0.64 + cld_b * 0.36);
+    float cld_vis = cloud_sh * mix(0.125, 0.008, paper_mix);
+    col = mix(col, col * vec3(0.84, 0.89, 0.96), cld_vis);
 
     // Faz 15: Victoria 3 tarzı jilet gibi ince çok katmanlı sınırlar (ülke + kesintisiz eyalet + ince kıyı)
     // Yeni 8K doku zaten anti-aliased & 0 deniz taşmalı olduğu için smoothstep(0.32, 0.72) ile eyalet çizgisi ezilmez.
