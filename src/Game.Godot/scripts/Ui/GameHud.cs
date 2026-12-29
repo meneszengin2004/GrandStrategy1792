@@ -225,10 +225,14 @@ public partial class GameHud : CanvasLayer
 
     private Texture2D GetFlagTexture(string tag, Color fallbackColor)
     {
-        if (_flagCache.TryGetValue(tag, out var cached))
+        string effectiveTag = tag;
+        if (tag == "OTT" && State.CurrentDate.ToCalendarDate().Year < 1793)
+            effectiveTag = "OTT_1792";
+
+        if (_flagCache.TryGetValue(effectiveTag, out var cached))
             return cached;
 
-        string path = $"res://assets/flags/{tag}.png";
+        string path = $"res://assets/flags/{effectiveTag}.png";
         Texture2D tex;
         if (!string.IsNullOrWhiteSpace(tag) && ResourceLoader.Exists(path))
         {
@@ -250,7 +254,7 @@ public partial class GameHud : CanvasLayer
             }
             tex = ImageTexture.CreateFromImage(img);
         }
-        _flagCache[tag] = tex;
+        _flagCache[effectiveTag] = tex;
         return tex;
     }
 
