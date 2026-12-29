@@ -7,21 +7,30 @@ using GrandStrategy.Sim.Core.State;
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Osmanlı 1792 arayüz tasarım sistemi:
-/// Koyu zümrüt brokar zemin + antik pirinç/altın çift çerçeveler + zarif müze tipi portre çerçeveleri.
+/// Osmanlı 1792 "Ferman ve Tezhip" tasarım sistemi + diğer modüller için geriye dönük uyumlu yardımcılar.
 /// </summary>
 public static class PoliticsUi
 {
     private const string AssetRoot = "res://assets/ui/politics/";
+    private const string FermanRoot = "res://assets/ui/ferman/";
     private const string PortraitRoot = "res://assets/portraits/";
     private static readonly Dictionary<string, Texture2D?> TexCache = new();
 
-    // --- Bordo Başlık & Sütun Şeritleri (diğer modüllerle uyumluluk için korunur) ---
-    public static readonly Color Burgundy = new(0.286f, 0.114f, 0.153f, 0.98f);       // #491d27
-    public static readonly Color BurgundyDark = new(0.220f, 0.086f, 0.118f, 0.98f);   // #38161e
+    // --- Ferman ve Tezhip Paleti (Warm Ivory Parchment + Iznik Blue/Turquoise + Gold Leaf) ---
+    public static readonly Color FermanBg = new("f4ecda");
+    public static readonly Color FermanPaperSoft = new("efe5cf");
+    public static readonly Color FermanInk = new("2b1e12");
+    public static readonly Color FermanMuted = new("6b5740");
+    public static readonly Color IznikBlue = new("1d4f7a");
+    public static readonly Color IznikTurquoise = new("2b8491");
+    public static readonly Color GoldLeaf = new("b89143");
+    public static readonly Color GoldLeafSoft = new("cbb079");
+
+    // --- Diğer modüllerle uyumluluk için korunan koyu palet ---
+    public static readonly Color Burgundy = new(0.286f, 0.114f, 0.153f, 0.98f);
+    public static readonly Color BurgundyDark = new(0.220f, 0.086f, 0.118f, 0.98f);
     public static readonly Color BurgundyEdge = new(0.600f, 0.440f, 0.270f, 0.85f);
 
-    // --- Ana Gövde & Satır Yüzeyleri (Deep Ottoman Emerald-Charcoal) ---
     public static readonly Color BgWindow = new(0.055f, 0.098f, 0.090f, 0.97f);
     public static readonly Color BgPanel = new(0.072f, 0.122f, 0.112f, 0.94f);
     public static readonly Color BgRow = new(0.094f, 0.152f, 0.140f, 0.95f);
@@ -30,10 +39,9 @@ public static class PoliticsUi
     public static readonly Color BgTabActive = new(0.128f, 0.194f, 0.180f, 0.99f);
     public static readonly Color BgTrack = new(0.048f, 0.080f, 0.075f, 0.98f);
 
-    // --- Kenarlık ve Mürekkep ---
-    public static readonly Color Brass = new(0.745f, 0.605f, 0.345f, 0.92f);          // #be9a58
+    public static readonly Color Brass = new(0.745f, 0.605f, 0.345f, 0.92f);
     public static readonly Color BrassSoft = new(0.610f, 0.495f, 0.295f, 0.48f);
-    public static readonly Color ImperialCrimson = new(0.620f, 0.204f, 0.188f, 0.95f);// #9e3430
+    public static readonly Color ImperialCrimson = new(0.620f, 0.204f, 0.188f, 0.95f);
     public static readonly Color LineSoft = new(0.280f, 0.350f, 0.335f, 0.50f);
 
     public static readonly Color Ink = new("f2e9d6");
@@ -41,7 +49,6 @@ public static class PoliticsUi
     public static readonly Color Muted = new("a8b5ae");
     public static readonly Color MutedDim = new("82918a");
 
-    // --- Durum Renkleri (Yumuşak Tarihsel Tonlar) ---
     public static readonly Color Green = new("7ec47a");
     public static readonly Color Amber = new("deb45a");
     public static readonly Color Bad = new("d97668");
@@ -53,6 +60,8 @@ public static class PoliticsUi
     public static readonly Color FillBlue = new("4e7396");
 
     public static Texture2D? LoadTex(string filename) => LoadPath(AssetRoot + filename);
+
+    public static Texture2D? LoadFermanTex(string filename) => LoadPath(FermanRoot + filename);
 
     public static Texture2D? LoadPortrait(string slug) =>
         LoadPath($"{PortraitRoot}{slug}.png") ?? LoadPath(AssetRoot + "portrait_placeholder.png");
@@ -74,14 +83,31 @@ public static class PoliticsUi
         box.SetContentMarginAll(margin);
         if (shadow > 0)
         {
-            box.ShadowColor = new Color(0f, 0f, 0f, 0.48f);
+            box.ShadowColor = new Color(0f, 0f, 0f, 0.28f);
             box.ShadowSize = shadow;
-            box.ShadowOffset = new Vector2(2f, 3f);
+            box.ShadowOffset = new Vector2(0f, 2f);
         }
         return box;
     }
 
-    /// <summary>Koyu zümrüt brokar arka plan dokusunu panel içine döşer.</summary>
+    /// <summary>Sıcak antika parşömen arka plan dokusunu panel içine döşer.</summary>
+    public static Control? ParchmentBackground()
+    {
+        var tex = LoadFermanTex("parchment_tile.png");
+        if (tex == null) return null;
+        return new TextureRect
+        {
+            Texture = tex,
+            AnchorLeft = 0f,
+            AnchorTop = 0f,
+            AnchorRight = 1f,
+            AnchorBottom = 1f,
+            StretchMode = TextureRect.StretchModeEnum.Tile,
+            TextureFilter = Control.TextureFilterEnum.Linear,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+    }
+
     public static Control? VelvetBackground(float opacity = 0.50f)
     {
         var tex = LoadTex("panel_bg_velvet.png");
@@ -100,7 +126,6 @@ public static class PoliticsUi
         };
     }
 
-    /// <summary>Süslü antik pirinç ayraç (divider_brass.png yoksa düz ince çizgiye düşer).</summary>
     public static Control BrassDivider(float height = 16f)
     {
         var tex = LoadTex("divider_brass.png");
@@ -119,7 +144,6 @@ public static class PoliticsUi
         };
     }
 
-    /// <summary>Sütun çerçevesi (diğer modüllerle uyumluluk için korunur).</summary>
     public static PanelContainer ColumnSection(string title, out VBoxContainer body, string? rightMeta = null)
     {
         var outer = new PanelContainer
@@ -213,7 +237,7 @@ public static class PoliticsUi
         lbl.AddThemeColorOverride("font_color", color);
         if (shadow)
         {
-            lbl.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.72f));
+            lbl.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.45f));
             lbl.AddThemeConstantOverride("shadow_offset_x", 0);
             lbl.AddThemeConstantOverride("shadow_offset_y", 1);
         }
@@ -240,14 +264,8 @@ public static class PoliticsUi
         };
     }
 
-    /// <summary>Müze tipi çift altın/pirinç bordürlü Osmanlı portre çerçevesi.</summary>
     public static PanelContainer PortraitFrame(string slug, string displayName, float width, float height, bool imperial = false)
     {
-        var outerBorder = imperial ? Gold : Brass;
-        var innerBorder = imperial
-            ? new Color(Gold.R, Gold.G, Gold.B, 0.58f)
-            : new Color(Brass.R, Brass.G, Brass.B, 0.42f);
-
         var outer = new PanelContainer
         {
             CustomMinimumSize = new Vector2(width, height),
@@ -257,29 +275,16 @@ public static class PoliticsUi
         };
         outer.AddThemeStyleboxOverride("panel", Box(
             new Color(0.050f, 0.075f, 0.070f, 1f),
-            outerBorder,
+            imperial ? Gold : Brass,
             borderW: imperial ? 2 : 1,
             margin: 3f,
             radius: 4,
-            shadow: imperial ? 7 : 5));
-
-        var inner = new PanelContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        inner.AddThemeStyleboxOverride("panel", Box(
-            new Color(0.035f, 0.050f, 0.048f, 1f),
-            innerBorder,
-            borderW: 1,
-            margin: 1f,
-            radius: 2));
+            shadow: 4));
 
         var tex = new TextureRect
         {
             Texture = LoadPortrait(slug),
-            CustomMinimumSize = new Vector2(width - 12f, height - 12f),
+            CustomMinimumSize = new Vector2(width - 8f, height - 8f),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             TextureFilter = Control.TextureFilterEnum.Linear,
@@ -287,8 +292,7 @@ public static class PoliticsUi
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        inner.AddChild(tex);
-        outer.AddChild(inner);
+        outer.AddChild(tex);
         return outer;
     }
 

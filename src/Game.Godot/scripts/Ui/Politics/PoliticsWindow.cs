@@ -6,9 +6,9 @@ using GrandStrategy.Sim.Core.State;
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Tam ekran Osmanlı Hükümet ve Siyaset penceresi.
-/// Birinci başlık "Hükümet Unsurları": Padişah ve Sadrazam portreleri sol sütunda yer alır,
-/// sağ alan ileride eklenecek yeni bölümler için temiz bırakılır.
+/// Ferman ve Tezhip tarzında tam ekran Hükümet Unsurları penceresi:
+/// Sıcak antika parşömen zemin, İznik laciverti + altın varak çift çerçeve,
+/// solda kemerli portreler, sağda pusula gülü filigranlı boş modül alanı.
 /// </summary>
 public sealed class PoliticsWindow
 {
@@ -22,8 +22,7 @@ public sealed class PoliticsWindow
     private Panel _panel = null!;
     private TextureRect _flag = null!;
     private Label _countryTitle = null!;
-    private Label _footerRegime = null!;
-    private Control _body = null!;
+    private VBoxContainer _body = null!;
 
     public bool IsVisible => _panel.Visible;
 
@@ -54,50 +53,91 @@ public sealed class PoliticsWindow
             Visible = false
         };
 
-        var shellStyle = new StyleBoxFlat
+        var outerStyle = new StyleBoxFlat
         {
-            BgColor = PoliticsUi.BgWindow,
-            BorderColor = PoliticsUi.Brass,
-            ShadowColor = new Color(0f, 0f, 0f, 0.55f),
+            BgColor = PoliticsUi.FermanBg,
+            BorderColor = PoliticsUi.IznikBlue,
+            ShadowColor = new Color(0f, 0f, 0f, 0.42f),
             ShadowSize = 14,
             ShadowOffset = new Vector2(0f, 4f)
         };
-        shellStyle.SetBorderWidthAll(2);
-        shellStyle.SetCornerRadiusAll(5);
-        _panel.AddThemeStyleboxOverride("panel", shellStyle);
+        outerStyle.SetBorderWidthAll(3);
+        outerStyle.SetCornerRadiusAll(2);
+        _panel.AddThemeStyleboxOverride("panel", outerStyle);
 
-        // Koyu zümrüt brokar doku katmanı (ClipChildren kullanılmadığı için tüm içerik %100 parlak görünür)
-        var bgTex = PoliticsUi.VelvetBackground(0.55f);
+        // Sıcak antika parşömen dokusu
+        var bgTex = PoliticsUi.ParchmentBackground();
         if (bgTex != null)
             _panel.AddChild(bgTex);
 
-        var root = new VBoxContainer
+        // İç altın varak çerçeve çizgisi
+        var innerFrame = new Panel
         {
             AnchorLeft = 0f,
             AnchorTop = 0f,
             AnchorRight = 1f,
             AnchorBottom = 1f,
+            OffsetLeft = 6f,
+            OffsetTop = 6f,
+            OffsetRight = -6f,
+            OffsetBottom = -6f,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var innerStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(0f, 0f, 0f, 0f),
+            BorderColor = PoliticsUi.GoldLeaf
+        };
+        innerStyle.SetBorderWidthAll(2);
+        innerFrame.AddThemeStyleboxOverride("panel", innerStyle);
+        _panel.AddChild(innerFrame);
+
+        var pad = new MarginContainer
+        {
+            AnchorLeft = 0f,
+            AnchorTop = 0f,
+            AnchorRight = 1f,
+            AnchorBottom = 1f
+        };
+        pad.AddThemeConstantOverride("margin_left", 36);
+        pad.AddThemeConstantOverride("margin_right", 36);
+        pad.AddThemeConstantOverride("margin_top", 24);
+        pad.AddThemeConstantOverride("margin_bottom", 26);
+
+        var root = new VBoxContainer
+        {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
-        root.AddThemeConstantOverride("separation", 0);
+        root.AddThemeConstantOverride("separation", 18);
 
-        // --- Üst Başlık Bandı ---
-        var headerBand = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var hdrStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.042f, 0.074f, 0.068f, 0.96f),
-            BorderColor = PoliticsUi.BrassSoft,
-            BorderWidthBottom = 1,
-            ContentMarginLeft = 22f,
-            ContentMarginRight = 18f,
-            ContentMarginTop = 14f,
-            ContentMarginBottom = 12f
-        };
-        headerBand.AddThemeStyleboxOverride("panel", hdrStyle);
-
+        // --- Başlık Alanı ---
         var header = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         header.AddThemeConstantOverride("separation", 14);
+
+        var titleCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        titleCol.AddThemeConstantOverride("separation", 4);
+
+        var titleLbl = PoliticsUi.Text("HÜKÜMET UNSURLARI", 28, PoliticsUi.FermanInk);
+        titleCol.AddChild(titleLbl);
+
+        var flourishTex = PoliticsUi.LoadFermanTex("header_flourish.png");
+        if (flourishTex != null)
+        {
+            titleCol.AddChild(new TextureRect
+            {
+                Texture = flourishTex,
+                CustomMinimumSize = new Vector2(360f, 16f),
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TextureFilter = Control.TextureFilterEnum.Linear,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+        }
+
+        var subRow = new HBoxContainer();
+        subRow.AddThemeConstantOverride("separation", 10);
 
         var flagFrame = new PanelContainer
         {
@@ -105,13 +145,11 @@ public sealed class PoliticsWindow
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         flagFrame.AddThemeStyleboxOverride("panel", PoliticsUi.Box(
-            new Color(0.04f, 0.06f, 0.055f, 1f),
-            PoliticsUi.BrassSoft,
-            borderW: 1, margin: 2f, radius: 2, shadow: 3));
+            PoliticsUi.FermanBg, PoliticsUi.GoldLeaf, borderW: 1, margin: 1f, radius: 1));
 
         _flag = new TextureRect
         {
-            CustomMinimumSize = new Vector2(60f, 40f),
+            CustomMinimumSize = new Vector2(38f, 25f),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             TextureFilter = Control.TextureFilterEnum.Linear,
@@ -119,15 +157,12 @@ public sealed class PoliticsWindow
         };
         flagFrame.AddChild(_flag);
 
-        var titleCol = new VBoxContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            Alignment = BoxContainer.AlignmentMode.Center
-        };
-        titleCol.AddThemeConstantOverride("separation", 2);
-        titleCol.AddChild(PoliticsUi.Text("Hükümet Unsurları", 22, PoliticsUi.Gold, shadow: true));
-        _countryTitle = PoliticsUi.Text("", 12, PoliticsUi.Muted);
-        titleCol.AddChild(_countryTitle);
+        _countryTitle = PoliticsUi.Text("", 13, PoliticsUi.FermanMuted);
+        _countryTitle.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+
+        subRow.AddChild(flagFrame);
+        subRow.AddChild(_countryTitle);
+        titleCol.AddChild(subRow);
 
         var closeBtn = new Button
         {
@@ -135,73 +170,31 @@ public sealed class PoliticsWindow
             CustomMinimumSize = new Vector2(34f, 34f),
             FocusMode = Control.FocusModeEnum.None,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
             TooltipText = "Kapat"
         };
-        closeBtn.AddThemeFontSizeOverride("font_size", 14);
-        closeBtn.AddThemeStyleboxOverride("normal", PoliticsUi.Box(new Color(0.085f, 0.135f, 0.125f, 0.94f), PoliticsUi.BrassSoft, 1, 0f, 4));
-        closeBtn.AddThemeStyleboxOverride("hover", PoliticsUi.Box(new Color(0.16f, 0.23f, 0.21f, 0.98f), PoliticsUi.Gold, 1, 0f, 4));
-        closeBtn.AddThemeStyleboxOverride("pressed", PoliticsUi.Box(new Color(0.12f, 0.18f, 0.16f, 0.98f), PoliticsUi.Gold, 1, 0f, 4));
-        closeBtn.AddThemeColorOverride("font_color", PoliticsUi.Muted);
-        closeBtn.AddThemeColorOverride("font_hover_color", PoliticsUi.Gold);
+        closeBtn.AddThemeFontSizeOverride("font_size", 15);
+        closeBtn.AddThemeStyleboxOverride("normal", PoliticsUi.Box(PoliticsUi.FermanPaperSoft, PoliticsUi.GoldLeaf, 1, 0f, 2));
+        closeBtn.AddThemeStyleboxOverride("hover", PoliticsUi.Box(new Color("e8dcc2"), PoliticsUi.IznikBlue, 1, 0f, 2));
+        closeBtn.AddThemeStyleboxOverride("pressed", PoliticsUi.Box(new Color("ded0b2"), PoliticsUi.IznikBlue, 1, 0f, 2));
+        closeBtn.AddThemeColorOverride("font_color", PoliticsUi.FermanInk);
+        closeBtn.AddThemeColorOverride("font_hover_color", PoliticsUi.IznikBlue);
         closeBtn.Pressed += () => _panel.Visible = false;
 
-        header.AddChild(flagFrame);
         header.AddChild(titleCol);
         header.AddChild(closeBtn);
-        headerBand.AddChild(header);
-        root.AddChild(headerBand);
+        root.AddChild(header);
 
-        // --- Ana Tam Ekran İçerik Alanı ---
-        var scroll = new ScrollContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
-        };
-
-        var pad = new MarginContainer
+        // --- Ana Gövde ---
+        _body = new VBoxContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
-        pad.AddThemeConstantOverride("margin_left", 24);
-        pad.AddThemeConstantOverride("margin_right", 24);
-        pad.AddThemeConstantOverride("margin_top", 20);
-        pad.AddThemeConstantOverride("margin_bottom", 20);
+        root.AddChild(_body);
 
-        var body = new VBoxContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill
-        };
-        body.AddThemeConstantOverride("separation", 12);
-        _body = body;
-
-        pad.AddChild(body);
-        scroll.AddChild(pad);
-        root.AddChild(scroll);
-
-        // --- İnce Alt Şerit ---
-        var footerBand = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var ftrStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.042f, 0.072f, 0.066f, 0.94f),
-            BorderColor = PoliticsUi.BrassSoft,
-            BorderWidthTop = 1,
-            ContentMarginLeft = 22f,
-            ContentMarginRight = 22f,
-            ContentMarginTop = 7f,
-            ContentMarginBottom = 7f
-        };
-        footerBand.AddThemeStyleboxOverride("panel", ftrStyle);
-
-        _footerRegime = PoliticsUi.Text("", 11, PoliticsUi.MutedDim);
-        _footerRegime.HorizontalAlignment = HorizontalAlignment.Left;
-        footerBand.AddChild(_footerRegime);
-        root.AddChild(footerBand);
-
-        _panel.AddChild(root);
+        pad.AddChild(root);
+        _panel.AddChild(pad);
         return _panel;
     }
 
@@ -229,9 +222,6 @@ public sealed class PoliticsWindow
 
         _flag.Texture = _getFlag(c.Tag, fallback);
         _countryTitle.Text = $"{c.DisplayName}  •  Ocak 1792";
-        _footerRegime.Text = c.Tag == "OTT"
-            ? $"Dîvân-ı Hümâyûn  •  {PoliticsUi.RegimeNameTr(c.Regime)}"
-            : PoliticsUi.RegimeNameTr(c.Regime);
 
         foreach (var child in _body.GetChildren())
         {
@@ -240,6 +230,6 @@ public sealed class PoliticsWindow
         }
 
         var (loreLeaders, _) = _countryLore(c.DisplayName);
-        OverviewModule.Build((VBoxContainer)_body, c, loreLeaders);
+        OverviewModule.Build(_body, c, loreLeaders);
     }
 }
