@@ -62,9 +62,6 @@ public partial class Map3DPrototype : Node3D
 
     private Camera3D _cam = null!;
     private Label _statusLabel = null!;
-    private PanelContainer _infoCard = null!;
-    private Label _cardTitle = null!, _cardSub = null!, _cardMeta = null!;
-    private Label _cardLore = null!;
     private readonly Dictionary<string, (string Tag, string Regime, int Tier, string Head, string Gov, string Note)> _countryMeta = new();
     private Image _modeLutImg = null!;
     private VictoriaMapVisuals? _visuals;
@@ -232,7 +229,9 @@ public partial class Map3DPrototype : Node3D
         "Kingdom of the Two Sicilies" or "İki Sicilya Krallığı" => "Napoli ve Sicilya Krallığı",
         "Avusturya / Kutsal Roma" or "Milano (Avusturya)" or "Lombardy" or "Avusturya Hollandası" => "Habsburg / Kutsal Roma",
         "İran (Kaçar)" => "İran",
-        "Cyrenaica" => "Osmanlı İmparatorluğu (Barka)",
+        "Cyrenaica" or "Osmanlı İmparatorluğu (Barka)" => "Osmanlı İmparatorluğu",
+        "Lombardiya" => "Habsburg / Kutsal Roma",
+        "Bhutan" => "Butan Krallığı",
         "Algiers" => "Cezayir Dayılığı",
         "Tunus Eyaleti" => "Tunus Beyliği",
         "Trablusgarp" => "Trablusgarp Beyliği",
@@ -452,6 +451,7 @@ public partial class Map3DPrototype : Node3D
         InitModeLut();
         LoadCountryMeta();
         BuildHud();
+        InitGame();
         _targetFocus = Focus;
         _targetDistance = Distance;
         SyncLabelHeightsAndSeaColors();
@@ -689,7 +689,7 @@ public partial class Map3DPrototype : Node3D
         SetExtra(760, "Ateş Toprağı  •  Tierra del Fuego", GetProvinceColor("Ateş Toprağı", "#7c8f99", 760));
 
         // Bati Akdeniz adalari
-        SetExtra(761, "Sardinya Krallığı  •  Sardunya", GetProvinceColor("Sardinya Krallığı", "#567da6", 761));
+        SetExtra(761, "Sardunya Krallığı  •  Sardunya Adası", GetProvinceColor("Sardunya Krallığı", "#5d9cb5", 761));
         SetExtra(762, "Fransa Krallığı  •  Korsika", GetProvinceColor("Fransa Krallığı", "#3a5a8c", 762));
         SetExtra(763, "İspanya Krallığı  •  Balear Adaları", GetProvinceColor("İspanya Krallığı", "#d4a644", 763));
         SetExtra(764, "Malta Şövalyeleri  •  Malta", GetProvinceColor("Malta Şövalyeleri", "#b03b3b", 764));
@@ -779,6 +779,8 @@ public partial class Map3DPrototype : Node3D
                         ? new Color(0.28f, 0.44f, 0.50f, 0.82f)           // Kapali ic deniz (Hazar/Aral): petrol mavisi
                         : new Color(0.76f - t * 0.16f, 0.62f - t * 0.18f, 0.36f, 0.82f); // Ic bolge: sicak okre
             }
+            else if (mode == 6)
+                col = DiplomacyColor(pid);
             _modeLutImg.SetPixel(pid, 0, col);
         }
         _modeLutTex.Update(_modeLutImg);
@@ -845,14 +847,14 @@ public partial class Map3DPrototype : Node3D
         _statusLabel = new Label
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            Text = "1792 3D Harita  |  Kaydır: WASD / Sağ Tık  •  Yakınlaş: Tekerlek  •  Modlar: 1-6"
+            Text = "1792 3D Harita  |  Kaydır: WASD / Sağ Tık  •  Yakınlaş: Tekerlek  •  Modlar: 1-7  •  Zaman: Boşluk"
         };
         _statusLabel.AddThemeFontSizeOverride("font_size", 15);
         _statusLabel.AddThemeColorOverride("font_color", new Color("f3e7ce"));
 
         _modeLabel = new Label
         {
-            Text = "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
+            Text = ModeText(2),
             HorizontalAlignment = HorizontalAlignment.Right
         };
         _modeLabel.AddThemeFontSizeOverride("font_size", 13);
@@ -863,68 +865,6 @@ public partial class Map3DPrototype : Node3D
         panel.AddChild(row);
         ui.AddChild(panel);
 
-        // Faz 4: Victoria 3 esinli koyu yesil & pirinc cerceveli vilayet bilgi karti (sag ust)
-        _infoCard = new PanelContainer
-        {
-            AnchorLeft = 1f,
-            AnchorRight = 1f,
-            OffsetLeft = -424f,
-            OffsetRight = -18f,
-            OffsetTop = 16f,
-            Visible = false,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        var cardStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.07f, 0.125f, 0.112f, 0.92f),
-            BorderColor = new Color(0.68f, 0.54f, 0.30f, 0.88f),
-            BorderWidthLeft = 2,
-            BorderWidthTop = 2,
-            BorderWidthRight = 2,
-            BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4,
-            ContentMarginLeft = 14,
-            ContentMarginRight = 14,
-            ContentMarginTop = 10,
-            ContentMarginBottom = 10,
-            ShadowColor = new Color(0f, 0f, 0f, 0.45f),
-            ShadowSize = 6
-        };
-        _infoCard.AddThemeStyleboxOverride("panel", cardStyle);
-
-        var cardBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        cardBox.AddThemeConstantOverride("separation", 4);
-
-        _cardTitle = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _cardTitle.AddThemeFontSizeOverride("font_size", 16);
-        _cardTitle.AddThemeColorOverride("font_color", new Color("f0d494"));
-
-        _cardSub = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _cardSub.AddThemeFontSizeOverride("font_size", 13);
-        _cardSub.AddThemeColorOverride("font_color", new Color("f3ead6"));
-
-        _cardMeta = new Label { MouseFilter = Control.MouseFilterEnum.Ignore, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _cardMeta.AddThemeFontSizeOverride("font_size", 12);
-        _cardMeta.AddThemeColorOverride("font_color", new Color("b8c4bd"));
-
-        _cardLore = new Label
-        {
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            CustomMinimumSize = new Vector2(248f, 0f),
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _cardLore.AddThemeFontSizeOverride("font_size", 11);
-        _cardLore.AddThemeColorOverride("font_color", new Color("d6cbb2"));
-
-        cardBox.AddChild(_cardTitle);
-        cardBox.AddChild(_cardSub);
-        cardBox.AddChild(_cardMeta);
-        cardBox.AddChild(_cardLore);
-        _infoCard.AddChild(cardBox);
-        ui.AddChild(_infoCard);
         AddChild(ui);
     }
 
@@ -1482,16 +1422,18 @@ public partial class Map3DPrototype : Node3D
     {
         _mapMode = mode;
         UpdateModeLut(mode);
-        _land.SetShaderParameter("map_mode", mode);
-        _modeLabel.Text = mode switch
-        {
-            0 => "[1] ● Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
-            1 => "[1] Hibrit  [2] ● Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
-            2 => "[1] Hibrit  [2] Fiziki  [3] ● Atlas  [4] Ticaret  [5] Rakım  [6] Kıyı",
-            3 => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] ● Ticaret  [5] Rakım  [6] Kıyı",
-            4 => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] ● Rakım  [6] Kıyı",
-            _ => "[1] Hibrit  [2] Fiziki  [3] Atlas  [4] Ticaret  [5] Rakım  [6] ● Kıyı"
-        };
+        // Diplomasi modu (6) kıyı moduyla aynı shader yolunu (mode_lut) kullanır.
+        _land.SetShaderParameter("map_mode", mode == 6 ? 5 : mode);
+        _modeLabel.Text = ModeText(mode);
+    }
+
+    private static string ModeText(int mode)
+    {
+        string[] names = { "Hibrit", "Fiziki", "Atlas", "Ticaret", "Rakım", "Kıyı", "Diplomasi" };
+        var parts = new string[names.Length];
+        for (int i = 0; i < names.Length; i++)
+            parts[i] = $"[{i + 1}] {(i == mode ? "● " : "")}{names[i]}";
+        return string.Join("  ", parts);
     }
 
     private string DescribeTerrain(Vector2 w)
@@ -1515,49 +1457,13 @@ public partial class Map3DPrototype : Node3D
         string tag = active == _selectedId && _selectedId >= 2 ? " [Seçili]" : "";
         string terrInfo = active >= 2 && _provCenters.TryGetValue(active, out var pc) ? $"   |   {DescribeTerrain(pc)}" : "";
         int mIdx = Mathf.Clamp((int)(_seasonPhase * 12f) % 12, 0, 11);
-        if (_statusLabel != null) _statusLabel.Text = $"{MonthsTr[mIdx]} 1792 • {name}{tag} | Mesafe: {Distance:F0} | Q/E: Mevsim";
-        if (_infoCard != null)
-        {
-            if (active >= 2 && _names.TryGetValue(active, out var fullName))
-            {
-                var parts = fullName.Split('•');
-                string cName = parts[0].Trim();
-                string pName = parts.Length > 1 ? parts[1].Trim() : "Vilayet";
-                string adjInfo = "";
-                if (_adjMeta.TryGetValue(active, out var am))
-                {
-                    string coastTag = am.Coastal ? "Kıyı" : (am.InlandSea ? "İç Deniz" : "İç Bölge");
-                    string straitTxt = am.StraitCount > 0 ? $", {am.StraitCount} boğaz" : "";
-                    adjInfo = $" • {coastTag} ({am.NeighborCount} komşu{straitTxt})";
-                }
-                string terr = (_provCenters.TryGetValue(active, out var cpt) ? DescribeTerrain(cpt) : "Arazi verisi yok") + adjInfo;
-                if (_countryMeta.TryGetValue(cName, out var meta))
-                {
-                    _cardTitle.Text = $"{cName} [{meta.Tag}]" + (active == _selectedId ? "  • Seçili" : "");
-                    _cardSub.Text = $"{pName}  |  {meta.Regime} (Sınıf {meta.Tier})";
-                    _cardMeta.Text = $"{terr}\n{meta.Head}  •  {meta.Gov}";
-                    _cardLore.Text = meta.Note;
-                    _cardLore.Visible = !string.IsNullOrEmpty(meta.Note);
-                }
-                else
-                {
-                    _cardTitle.Text = cName + (active == _selectedId ? "  • Seçili" : "");
-                    _cardSub.Text = pName;
-                    _cardMeta.Text = terr;
-                    _cardLore.Text = "";
-                    _cardLore.Visible = false;
-                }
-                _infoCard.Visible = true;
-            }
-            else
-            {
-                _infoCard.Visible = false;
-            }
-        }
+        int year = _sim?.State.CurrentDate.ToCalendarDate().Year ?? 1792;
+        if (_statusLabel != null) _statusLabel.Text = $"{MonthsTr[mIdx]} {year} • {name}{tag} | Boşluk: Başlat/Duraklat | Q/E: Mevsim";
     }
 
     public override void _Process(double delta)
     {
+        AdvanceGame(delta);
         bool blendChanged = false;
         float targetBlend = (_mapMode == 2 || _mapMode == 3) ? 1f : 0f;
         if (Mathf.Abs(_atlasBlend - targetBlend) > 0.002f)
@@ -1605,7 +1511,8 @@ public partial class Map3DPrototype : Node3D
         if (!camMoved && !blendChanged && mouse.DistanceSquaredTo(_lastMouseScreen) < 0.25f) return;
         _lastMouseScreen = mouse;
 
-        int id = PickProvinceIdAtScreen(mouse);
+        // Panelin üzerindeyken altındaki eyalet vurgulanmasın.
+        int id = GetViewport().GuiGetHoveredControl() != null ? -1 : PickProvinceIdAtScreen(mouse);
         int nextHover = id >= 2 ? id : -1;
         if (nextHover != _hoveredId)
         {
@@ -1708,6 +1615,10 @@ public partial class Map3DPrototype : Node3D
             else if (k.Keycode == Key.Key4) SetMapMode(3);
             else if (k.Keycode == Key.Key5) SetMapMode(4);
             else if (k.Keycode == Key.Key6) SetMapMode(5);
+            else if (k.Keycode == Key.Key7) SetMapMode(6);
+            else if (k.Keycode == Key.Space) _hud?.TogglePause();
+            else if (k.Keycode is Key.Equal or Key.KpAdd) _hud?.ChangeSpeed(1);
+            else if (k.Keycode is Key.Minus or Key.KpSubtract) _hud?.ChangeSpeed(-1);
         else if (k.Keycode == Key.F10)
         {
             _atlasDebug = (_atlasDebug + 1) % 4;
@@ -1729,6 +1640,7 @@ public partial class Map3DPrototype : Node3D
                 _selectedId = _hoveredId;
                 _land.SetShaderParameter("hovered_id", _hoveredId);
                 _land.SetShaderParameter("selected_id", _selectedId);
+                _hud?.SelectProvince(_selectedId);
                 UpdateStatusBar();
             }
         }

@@ -25,10 +25,49 @@ public sealed class CountryState
     public long Population { get; set; }
     public bool IsTransitionEraActive { get; set; }
 
+    // --- Oynanış (ordu, bağlılık, aylık bütçe dökümü) ---
+    public MobilizationLevel Mobilization { get; set; } = MobilizationLevel.Peace;
+    public long Soldiers { get; set; }
+    public int OverlordId { get; set; } // 0 = bağımsız
+    public SubjectKind SubjectKind { get; set; } = SubjectKind.None;
+    public Fixed64 MonthlyGdp { get; set; }
+    public BudgetBreakdown Budget { get; set; }
+
+    public bool IsSubject => OverlordId != 0;
+
     public void RefreshTitles()
     {
         var (hosTitle, hogTitle) = GovernmentTitles.Resolve(Tag, Regime);
         HeadOfState.Title = hosTitle;
         HeadOfGovernment.Title = hogTitle;
     }
+}
+
+public enum MobilizationLevel
+{
+    Peace,
+    Reinforced,
+    War
+}
+
+public enum SubjectKind
+{
+    None,
+    Vassal,
+    Colony,
+    PersonalUnion
+}
+
+/// <summary>Son hesaplanan aylık gelir/gider kalemleri.</summary>
+public readonly record struct BudgetBreakdown(
+    Fixed64 Taxes,
+    Fixed64 Trade,
+    Fixed64 TributeReceived,
+    Fixed64 Administration,
+    Fixed64 Army,
+    Fixed64 TributePaid)
+{
+    public Fixed64 Income => Taxes + Trade + TributeReceived;
+    public Fixed64 Expense => Administration + Army + TributePaid;
+    public Fixed64 Balance => Income - Expense;
 }

@@ -33,7 +33,40 @@ public static class SimChecksum
             Mix(ref hash, unchecked((ulong)c.Stability.Raw));
             Mix(ref hash, unchecked((ulong)c.Population));
             Mix(ref hash, c.IsTransitionEraActive ? 1UL : 0UL);
+            Mix(ref hash, (ulong)c.Mobilization);
+            Mix(ref hash, unchecked((ulong)c.Soldiers));
+            Mix(ref hash, (ulong)c.OverlordId);
         }
+
+        foreach (var (pid, p) in state.Provinces)
+        {
+            Mix(ref hash, (ulong)pid);
+            Mix(ref hash, (ulong)p.OwnerId);
+            Mix(ref hash, unchecked((ulong)p.Population));
+            Mix(ref hash, (ulong)p.Development);
+        }
+
+        Mix(ref hash, (ulong)state.PlayerCountryId);
+        foreach (var (key, value) in state.Diplomacy.Relations)
+        {
+            Mix(ref hash, (ulong)key);
+            Mix(ref hash, unchecked((ulong)value));
+        }
+        foreach (var key in state.Diplomacy.Alliances) Mix(ref hash, (ulong)key);
+        foreach (var key in state.Diplomacy.TradeAgreements) Mix(ref hash, (ulong)key);
+        foreach (var (key, until) in state.Diplomacy.Truces)
+        {
+            Mix(ref hash, (ulong)key);
+            Mix(ref hash, (ulong)until);
+        }
+        foreach (var war in state.Diplomacy.Wars)
+        {
+            Mix(ref hash, (ulong)war.Id);
+            Mix(ref hash, unchecked((ulong)war.Score.Raw));
+            foreach (int id in war.Attackers) Mix(ref hash, (ulong)id);
+            foreach (int id in war.Defenders) Mix(ref hash, (ulong)id);
+        }
+        foreach (var price in state.Market.Prices) Mix(ref hash, unchecked((ulong)price.Raw));
 
         return hash;
     }

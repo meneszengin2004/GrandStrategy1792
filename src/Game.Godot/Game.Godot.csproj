@@ -5,4 +5,8 @@
     <Nullable>enable</Nullable>
     <RootNamespace>GrandStrategy.GodotClient</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Game.GodotBridge/Game.GodotBridge.csproj" />
+    <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
+  </ItemGroup>
 </Project>

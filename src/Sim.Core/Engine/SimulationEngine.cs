@@ -1,6 +1,7 @@
 using GrandStrategy.Sim.Core.Commands;
 using GrandStrategy.Sim.Core.Determinism;
-using GrandStrategy.Sim.Core.Math;
+using GrandStrategy.Sim.Core.Diplomacy;
+using GrandStrategy.Sim.Core.Economy;
 using GrandStrategy.Sim.Core.State;
 using GrandStrategy.Sim.Core.Time;
 
@@ -21,6 +22,18 @@ public sealed class SimulationEngine
 
     public ulong GetChecksum() => SimChecksum.Compute(State);
 
+    /// <summary>
+    /// Oyuncu komutunu günler arasında hemen uygular (oyun duraklatılmışken de geri bildirim için).
+    /// </summary>
+    public bool TryExecute(ICommand command, out string? failureReason)
+    {
+        if (!command.CanExecute(State, out failureReason))
+            return false;
+        Commands.Enqueue(command);
+        Commands.ProcessAll(State);
+        return true;
+    }
+
     public void TickDay()
     {
         if (State.CampaignFinished)
@@ -29,11 +42,10 @@ public sealed class SimulationEngine
         // 1. Komut kabulü ve uygulanması (sabit ülke ID sırası)
         Commands.ProcessAll(State);
 
-        // 2. Günlük temel hazine & vergi akışı (Faz 3'te tam pazar motoruna devredilir)
+        // 2. Günlük hazine akışı (gelir/gider aylık ekonomi adımında hesaplanır)
         foreach (var (_, country) in State.Countries)
         {
-            var taxAdjustedIncome = country.DailyIncome * (Fixed64.One + (country.TaxRate - Fixed64.FromBasisPoints(2000)));
-            country.Treasury = country.Treasury + (taxAdjustedIncome - country.DailyExpense);
+            country.Treasury += country.DailyIncome - country.DailyExpense;
 
             // 1 Ocak 1918'de "Büyük Çöküş ve Yeni Düzen" geçiş çağı bayrağı aktifleşir.
             if (State.CurrentDate.IsTransitionEra && !country.IsTransitionEraActive)
@@ -42,10 +54,13 @@ public sealed class SimulationEngine
             }
         }
 
-        // 3. Aylık küçük deterministik RNG örneği (stream ayrımı doğrulaması için)
+        // 3. Tarihli olaylar ve aylık ekonomi → savaş → yapay zekâ adımları
+        AiSystem.RunHistoricalEvents(State);
         if (State.CurrentDate.IsFirstDayOfMonth)
         {
-            _ = State.Rng.Economy.NextUInt();
+            WarSystem.MonthlyTick(State);
+            EconomySystem.MonthlyTick(State);
+            AiSystem.MonthlyTick(State);
         }
 
         // 4. Takvim ilerlemesi ve 29 Ekim 1923 kapanışı

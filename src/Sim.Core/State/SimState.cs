@@ -1,3 +1,5 @@
+using GrandStrategy.Sim.Core.Diplomacy;
+using GrandStrategy.Sim.Core.Economy;
 using GrandStrategy.Sim.Core.Math;
 using GrandStrategy.Sim.Core.Rng;
 using GrandStrategy.Sim.Core.Time;
@@ -13,6 +15,30 @@ public sealed class SimState
 
     /// <summary>Determinizm için ülke kimliğine göre sıralı saklanır.</summary>
     public SortedDictionary<int, CountryState> Countries { get; } = new();
+
+    public SortedDictionary<int, ProvinceState> Provinces { get; } = new();
+    public DiplomacyState Diplomacy { get; } = new();
+    public MarketState Market { get; } = new();
+
+    /// <summary>Oyuncunun yönettiği ülke (0 = yok); yapay zekâ bu ülke adına karar vermez.</summary>
+    public int PlayerCountryId { get; set; }
+
+    /// <summary>Arayüz haber akışı. Determinizm özetine dahil değildir.</summary>
+    public List<string> News { get; } = new();
+
+    public void AddNews(string text)
+    {
+        News.Add($"{CurrentDate}  {text}");
+        if (News.Count > 200)
+            News.RemoveAt(0);
+    }
+
+    public IEnumerable<ProvinceState> ProvincesOf(int countryId)
+    {
+        foreach (var (_, p) in Provinces)
+            if (p.OwnerId == countryId)
+                yield return p;
+    }
 
     public SimState(ulong masterSeed)
     {

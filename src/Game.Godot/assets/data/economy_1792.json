@@ -1,0 +1,1326 @@
+{
+ "_not": "10 Ocak 1792 başlangıç verisi. Nüfus, okuryazarlık ve ilişki değerleri yaklaşık oyun değerleridir; kaynaklı tarih verisi değildir.",
+ "countries": [
+  {
+   "tag": "OTT",
+   "name": "Osmanlı İmparatorluğu",
+   "population": 26000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 1,
+   "literacy": 1400,
+   "stability": 6400,
+   "taxRate": 2200,
+   "treasury": 500000
+  },
+  {
+   "tag": "FRA",
+   "name": "Fransa Krallığı",
+   "population": 28000000,
+   "regime": "ConstitutionalMonarchy",
+   "tier": 1,
+   "literacy": 4700,
+   "stability": 4100,
+   "taxRate": 2800,
+   "treasury": 210000
+  },
+  {
+   "tag": "GBR",
+   "name": "Büyük Britanya",
+   "population": 9000000,
+   "regime": "ConstitutionalMonarchy",
+   "tier": 1,
+   "literacy": 5600,
+   "stability": 7200,
+   "taxRate": 2400,
+   "treasury": 600000
+  },
+  {
+   "tag": "RUS",
+   "name": "Rus İmparatorluğu",
+   "population": 35000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 1,
+   "literacy": 600,
+   "stability": 6500,
+   "taxRate": 2000,
+   "treasury": 400000
+  },
+  {
+   "tag": "HAB",
+   "name": "Habsburg / Kutsal Roma",
+   "population": 22000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 1,
+   "literacy": 2800,
+   "stability": 6200,
+   "taxRate": 2400,
+   "treasury": 300000
+  },
+  {
+   "tag": "PRU",
+   "name": "Prusya Krallığı",
+   "population": 6000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 1,
+   "literacy": 4500,
+   "stability": 7000,
+   "taxRate": 2800,
+   "treasury": 350000
+  },
+  {
+   "tag": "SPA",
+   "name": "İspanya Krallığı",
+   "population": 10500000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 1,
+   "literacy": 2500,
+   "stability": 6000,
+   "taxRate": 2200,
+   "treasury": 250000
+  },
+  {
+   "tag": "QNG",
+   "name": "Qing Hanedanı",
+   "population": 300000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 1,
+   "literacy": 2200,
+   "stability": 6800,
+   "taxRate": 1200
+  },
+  {
+   "tag": "PLC",
+   "name": "Lehistan-Litvanya Birliği",
+   "population": 9000000,
+   "regime": "ConstitutionalMonarchy",
+   "tier": 2,
+   "literacy": 2000,
+   "stability": 4200,
+   "taxRate": 1500
+  },
+  {
+   "tag": "USA",
+   "name": "Amerika Birleşik Devletleri",
+   "population": 4000000,
+   "regime": "PresidentialRepublic",
+   "tier": 2,
+   "literacy": 6000,
+   "stability": 6500,
+   "taxRate": 1200
+  },
+  {
+   "tag": "PRT",
+   "name": "Portekiz Krallığı",
+   "population": 2900000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 2,
+   "literacy": 2000,
+   "stability": 6200,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SWE",
+   "name": "İsveç Krallığı",
+   "population": 3000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 2,
+   "literacy": 7000,
+   "stability": 5800,
+   "taxRate": 2400
+  },
+  {
+   "tag": "DAN",
+   "name": "Danimarka-Norveç",
+   "population": 1900000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 2,
+   "literacy": 6500,
+   "stability": 7000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "NED",
+   "name": "Birleşik Eyaletler (Hollanda)",
+   "population": 2000000,
+   "regime": "ParliamentaryRepublic",
+   "tier": 2,
+   "literacy": 6500,
+   "stability": 4800,
+   "taxRate": 2600
+  },
+  {
+   "tag": "PER",
+   "name": "İran",
+   "population": 6000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 2,
+   "literacy": 800,
+   "stability": 3800,
+   "taxRate": 2000
+  },
+  {
+   "tag": "JAP",
+   "name": "Tokugawa Japonya",
+   "population": 30000000,
+   "regime": "Shogunate",
+   "tier": 2,
+   "literacy": 3000,
+   "stability": 7000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "MAR",
+   "name": "Maratha Konfederasyonu",
+   "population": 40000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 2,
+   "literacy": 700,
+   "stability": 5200,
+   "taxRate": 2000
+  },
+  {
+   "tag": "MYS",
+   "name": "Mysore",
+   "population": 4000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 2,
+   "literacy": 700,
+   "stability": 5500,
+   "taxRate": 3000
+  },
+  {
+   "tag": "NAP",
+   "name": "Napoli ve Sicilya Krallığı",
+   "population": 6000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 1500,
+   "stability": 5500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SAR",
+   "name": "Sardunya Krallığı",
+   "population": 3200000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 2200,
+   "stability": 6200,
+   "taxRate": 2000
+  },
+  {
+   "tag": "PAP",
+   "name": "Papalık Devleti",
+   "population": 2300000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 1800,
+   "stability": 5500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "VEN",
+   "name": "Venedik Cumhuriyeti",
+   "population": 2500000,
+   "regime": "ParliamentaryRepublic",
+   "tier": 3,
+   "literacy": 3000,
+   "stability": 5600,
+   "taxRate": 2000
+  },
+  {
+   "tag": "TUS",
+   "name": "Toskana Büyük Dükalığı",
+   "population": 1100000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 2500,
+   "stability": 6500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "BAV",
+   "name": "Bavyera Elektörlüğü",
+   "population": 2000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 3000,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SAX",
+   "name": "Saksonya Elektörlüğü",
+   "population": 2000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 5000,
+   "stability": 6500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "HAN",
+   "name": "Hannover Elektörlüğü",
+   "population": 900000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 4500,
+   "stability": 6800,
+   "taxRate": 2000
+  },
+  {
+   "tag": "WUR",
+   "name": "Württemberg",
+   "population": 650000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 4500,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SUI",
+   "name": "İsviçre Konfederasyonu",
+   "population": 1600000,
+   "regime": "ParliamentaryRepublic",
+   "tier": 3,
+   "literacy": 5500,
+   "stability": 6500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "BEN",
+   "name": "Bengal",
+   "population": 30000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 600,
+   "stability": 4800,
+   "taxRate": 2000
+  },
+  {
+   "tag": "HYD",
+   "name": "Haydarabad Nizamlığı",
+   "population": 12000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 600,
+   "stability": 5200,
+   "taxRate": 2000
+  },
+  {
+   "tag": "AVD",
+   "name": "Avadh (Oudh)",
+   "population": 8000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 600,
+   "stability": 5000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "LAH",
+   "name": "Lahore",
+   "population": 5000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 500,
+   "stability": 4500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "KOR",
+   "name": "Kore (Joseon)",
+   "population": 7400000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 2500,
+   "stability": 6500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "DAI",
+   "name": "Dai Viet (Vietnam)",
+   "population": 6000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 1500,
+   "stability": 4000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "BUR",
+   "name": "Burma (Konbaung)",
+   "population": 4000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 2000,
+   "stability": 6500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SIA",
+   "name": "Siyam (Rattanakosin)",
+   "population": 3000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 2000,
+   "stability": 6500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "NEJ",
+   "name": "Necid",
+   "population": 500000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 500,
+   "stability": 6800,
+   "taxRate": 2000
+  },
+  {
+   "tag": "AFG",
+   "name": "Afganistan (Dürrani)",
+   "population": 5000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 500,
+   "stability": 4800,
+   "taxRate": 2000
+  },
+  {
+   "tag": "NEP",
+   "name": "Nepal Krallığı",
+   "population": 2000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 500,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "MOR",
+   "name": "Fas Sultanlığı",
+   "population": 3500000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 700,
+   "stability": 4000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "ALG",
+   "name": "Cezayir Dayılığı",
+   "population": 2500000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 5000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "TUN",
+   "name": "Tunus Beyliği",
+   "population": 1000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 900,
+   "stability": 5500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "ETH",
+   "name": "Etiyopya İmparatorluğu",
+   "population": 4000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 500,
+   "stability": 3500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "WAL",
+   "name": "Eflak Voyvodalığı",
+   "population": 900000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "MOL",
+   "name": "Boğdan Voyvodalığı",
+   "population": 700000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "TRP",
+   "name": "Trablusgarp Beyliği",
+   "population": 700000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "RAG",
+   "name": "Ragusa Cumhuriyeti",
+   "population": 35000,
+   "regime": "ParliamentaryRepublic",
+   "tier": 3,
+   "literacy": 4000,
+   "stability": 7000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "IRE",
+   "name": "Büyük Britanya (İrlanda)",
+   "population": 4800000,
+   "regime": "ConstitutionalMonarchy",
+   "tier": 3,
+   "literacy": 4000,
+   "stability": 4500,
+   "taxRate": 2000
+  },
+  {
+   "tag": "BIN",
+   "name": "İngiliz Hindistanı",
+   "population": 6000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "MAD",
+   "name": "Madras",
+   "population": 2000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "QUE",
+   "name": "Quebec",
+   "population": 250000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "RUP",
+   "name": "Rupert Toprağı",
+   "population": 100000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "ACA",
+   "name": "Akadya Yarımadası (İngiltere)",
+   "population": 80000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "GUY",
+   "name": "İngiliz Guyanası",
+   "population": 100000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "BAH",
+   "name": "Bahamalar",
+   "population": 12000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "TCA",
+   "name": "Turks ve Caicos Adaları",
+   "population": 2000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "DOM",
+   "name": "Dominika",
+   "population": 30000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "AIA",
+   "name": "Anguilla",
+   "population": 4000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "NSP",
+   "name": "Yeni İspanya",
+   "population": 5800000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "NGR",
+   "name": "Yeni Granada Genel Valiliği",
+   "population": 2200000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "PEU",
+   "name": "Peru Genel Valiliği",
+   "population": 1300000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "RDP",
+   "name": "Río de la Plata Genel Valiliği",
+   "population": 1100000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "CHL",
+   "name": "Şili Genel Kaptanlığı",
+   "population": 600000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "FLA",
+   "name": "Florida (İspanya)",
+   "population": 30000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "LOU",
+   "name": "Luisiana",
+   "population": 50000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "PHI",
+   "name": "Filipinler (İspanya)",
+   "population": 1700000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SGU",
+   "name": "İspanyol Ginesi",
+   "population": 100000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "BRA",
+   "name": "Brezilya Genel Valiliği",
+   "population": 3000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "PEA",
+   "name": "Portekiz Doğu Afrikası",
+   "population": 1200000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "PGU",
+   "name": "Portekiz Ginesi",
+   "population": 150000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "GOA",
+   "name": "Goa",
+   "population": 200000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "DEI",
+   "name": "Hollanda Doğu Hint Adaları",
+   "population": 10000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "CEY",
+   "name": "Seylan (Hollanda)",
+   "population": 1000000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "ANT",
+   "name": "Hollanda Antilleri",
+   "population": 25000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "CAP",
+   "name": "Kap Kolonisi",
+   "population": 30000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SDM",
+   "name": "Saint-Domingue",
+   "population": 550000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SMA",
+   "name": "Saint Martin",
+   "population": 4000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SBH",
+   "name": "Saint-Barthélemy",
+   "population": 3000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  },
+  {
+   "tag": "SEN",
+   "name": "Senegal",
+   "population": 100000,
+   "regime": "AbsoluteMonarchy",
+   "tier": 3,
+   "literacy": 800,
+   "stability": 6000,
+   "taxRate": 2000
+  }
+ ],
+ "subjects": [
+  {
+   "subject": "WAL",
+   "overlord": "OTT",
+   "kind": "Vassal"
+  },
+  {
+   "subject": "MOL",
+   "overlord": "OTT",
+   "kind": "Vassal"
+  },
+  {
+   "subject": "ALG",
+   "overlord": "OTT",
+   "kind": "Vassal"
+  },
+  {
+   "subject": "TUN",
+   "overlord": "OTT",
+   "kind": "Vassal"
+  },
+  {
+   "subject": "TRP",
+   "overlord": "OTT",
+   "kind": "Vassal"
+  },
+  {
+   "subject": "RAG",
+   "overlord": "OTT",
+   "kind": "Vassal"
+  },
+  {
+   "subject": "IRE",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "BEN",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "MAD",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "BIN",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "QUE",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "RUP",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "ACA",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "GUY",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "BAH",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "TCA",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "DOM",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "AIA",
+   "overlord": "GBR",
+   "kind": "Colony"
+  },
+  {
+   "subject": "HAN",
+   "overlord": "GBR",
+   "kind": "PersonalUnion"
+  },
+  {
+   "subject": "NSP",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "NGR",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "PEU",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "RDP",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "CHL",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "FLA",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "LOU",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "PHI",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "SGU",
+   "overlord": "SPA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "BRA",
+   "overlord": "PRT",
+   "kind": "Colony"
+  },
+  {
+   "subject": "PEA",
+   "overlord": "PRT",
+   "kind": "Colony"
+  },
+  {
+   "subject": "PGU",
+   "overlord": "PRT",
+   "kind": "Colony"
+  },
+  {
+   "subject": "GOA",
+   "overlord": "PRT",
+   "kind": "Colony"
+  },
+  {
+   "subject": "DEI",
+   "overlord": "NED",
+   "kind": "Colony"
+  },
+  {
+   "subject": "CEY",
+   "overlord": "NED",
+   "kind": "Colony"
+  },
+  {
+   "subject": "ANT",
+   "overlord": "NED",
+   "kind": "Colony"
+  },
+  {
+   "subject": "CAP",
+   "overlord": "NED",
+   "kind": "Colony"
+  },
+  {
+   "subject": "SDM",
+   "overlord": "FRA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "SMA",
+   "overlord": "FRA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "SEN",
+   "overlord": "FRA",
+   "kind": "Colony"
+  },
+  {
+   "subject": "SBH",
+   "overlord": "SWE",
+   "kind": "Colony"
+  }
+ ],
+ "relations": [
+  {
+   "a": "FRA",
+   "b": "HAB",
+   "value": -80
+  },
+  {
+   "a": "FRA",
+   "b": "PRU",
+   "value": -50
+  },
+  {
+   "a": "FRA",
+   "b": "GBR",
+   "value": -60
+  },
+  {
+   "a": "FRA",
+   "b": "SPA",
+   "value": -10
+  },
+  {
+   "a": "FRA",
+   "b": "USA",
+   "value": 60
+  },
+  {
+   "a": "OTT",
+   "b": "RUS",
+   "value": -90
+  },
+  {
+   "a": "OTT",
+   "b": "HAB",
+   "value": -40
+  },
+  {
+   "a": "OTT",
+   "b": "FRA",
+   "value": 40
+  },
+  {
+   "a": "OTT",
+   "b": "GBR",
+   "value": 10
+  },
+  {
+   "a": "OTT",
+   "b": "PRU",
+   "value": 50
+  },
+  {
+   "a": "OTT",
+   "b": "SWE",
+   "value": 70
+  },
+  {
+   "a": "OTT",
+   "b": "PER",
+   "value": -30
+  },
+  {
+   "a": "RUS",
+   "b": "PLC",
+   "value": -60
+  },
+  {
+   "a": "RUS",
+   "b": "HAB",
+   "value": 80
+  },
+  {
+   "a": "RUS",
+   "b": "SWE",
+   "value": -30
+  },
+  {
+   "a": "RUS",
+   "b": "PRU",
+   "value": 10
+  },
+  {
+   "a": "HAB",
+   "b": "PRU",
+   "value": 30
+  },
+  {
+   "a": "PLC",
+   "b": "PRU",
+   "value": 10
+  },
+  {
+   "a": "GBR",
+   "b": "PRU",
+   "value": 70
+  },
+  {
+   "a": "GBR",
+   "b": "NED",
+   "value": 80
+  },
+  {
+   "a": "GBR",
+   "b": "PRT",
+   "value": 100
+  },
+  {
+   "a": "GBR",
+   "b": "SPA",
+   "value": -40
+  },
+  {
+   "a": "GBR",
+   "b": "USA",
+   "value": -30
+  },
+  {
+   "a": "PRU",
+   "b": "NED",
+   "value": 70
+  },
+  {
+   "a": "SPA",
+   "b": "PRT",
+   "value": 10
+  },
+  {
+   "a": "GBR",
+   "b": "MAR",
+   "value": 20
+  },
+  {
+   "a": "GBR",
+   "b": "HYD",
+   "value": 40
+  },
+  {
+   "a": "GBR",
+   "b": "MYS",
+   "value": -120
+  },
+  {
+   "a": "MAR",
+   "b": "MYS",
+   "value": -60
+  },
+  {
+   "a": "HYD",
+   "b": "MYS",
+   "value": -60
+  },
+  {
+   "a": "QNG",
+   "b": "NEP",
+   "value": -60
+  },
+  {
+   "a": "QNG",
+   "b": "KOR",
+   "value": 90
+  },
+  {
+   "a": "BUR",
+   "b": "SIA",
+   "value": -90
+  }
+ ],
+ "alliances": [
+  {
+   "a": "GBR",
+   "b": "PRU"
+  },
+  {
+   "a": "GBR",
+   "b": "NED"
+  },
+  {
+   "a": "PRU",
+   "b": "NED"
+  },
+  {
+   "a": "GBR",
+   "b": "PRT"
+  },
+  {
+   "a": "FRA",
+   "b": "USA"
+  },
+  {
+   "a": "OTT",
+   "b": "SWE"
+  },
+  {
+   "a": "OTT",
+   "b": "PRU"
+  }
+ ],
+ "trade": [
+  {
+   "a": "GBR",
+   "b": "PRT"
+  },
+  {
+   "a": "GBR",
+   "b": "NED"
+  },
+  {
+   "a": "FRA",
+   "b": "USA"
+  },
+  {
+   "a": "OTT",
+   "b": "FRA"
+  }
+ ],
+ "truces": [
+  {
+   "a": "OTT",
+   "b": "RUS",
+   "until": "1797-01-09"
+  },
+  {
+   "a": "OTT",
+   "b": "HAB",
+   "until": "1796-08-04"
+  },
+  {
+   "a": "RUS",
+   "b": "SWE",
+   "until": "1795-08-14"
+  }
+ ],
+ "wars": [
+  {
+   "attackers": [
+    "GBR",
+    "MAR",
+    "HYD",
+    "BEN",
+    "MAD",
+    "BIN"
+   ],
+   "defenders": [
+    "MYS"
+   ],
+   "score": 55
+  }
+ ],
+ "goods": [
+  {
+   "match": "Silezya",
+   "good": "Iron"
+  },
+  {
+   "match": "Svealand",
+   "good": "Iron"
+  },
+  {
+   "match": "Norrland",
+   "good": "Timber"
+  },
+  {
+   "match": "Yukarı Peru",
+   "good": "Silver"
+  },
+  {
+   "match": "Sonora",
+   "good": "Silver"
+  },
+  {
+   "match": "Peru Genel",
+   "good": "Silver"
+  },
+  {
+   "match": "Saint-Domingue",
+   "good": "Coffee"
+  },
+  {
+   "match": "Santo Domingo",
+   "good": "Sugar"
+  },
+  {
+   "match": "Yemen",
+   "good": "Coffee"
+  },
+  {
+   "match": "Moluklar",
+   "good": "Spices"
+  },
+  {
+   "match": "Seylan",
+   "good": "Spices"
+  },
+  {
+   "match": "Malabar",
+   "good": "Spices"
+  },
+  {
+   "match": "Kansai",
+   "good": "Silk"
+  },
+  {
+   "match": "Bengal",
+   "good": "Cotton"
+  },
+  {
+   "match": "Bükreş",
+   "good": "Grain"
+  },
+  {
+   "match": "Yaş",
+   "good": "Grain"
+  },
+  {
+   "match": "Kanto",
+   "good": "Silk"
+  },
+  {
+   "match": "Kuba",
+   "good": "Salt"
+  }
+ ]
+}
