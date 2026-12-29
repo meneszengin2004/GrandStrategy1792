@@ -96,7 +96,7 @@ public sealed class PoliticsWindow
         frameLine.AnchorTop = 0f;
         frameLine.AnchorRight = 1f;
         frameLine.AnchorBottom = 1f;
-        frameLine.OffsetLeft = 0f;
+        frameLine.OffsetLeft = 6f;
         frameLine.OffsetTop = 14f;
         frameLine.OffsetRight = -16f;
         frameLine.OffsetBottom = -14f;
@@ -107,10 +107,37 @@ public sealed class PoliticsWindow
             BorderWidthTop = 1,
             BorderWidthRight = 1,
             BorderWidthBottom = 1,
-            BorderWidthLeft = 0
+            BorderWidthLeft = 1
         };
         frameLine.AddThemeStyleboxOverride("panel", frameStyle);
         mainWrap.AddChild(frameLine);
+        // Sol bordo omurganın bitişiğinde kesintisiz çift dikey pirinç çizgi
+        mainWrap.AddChild(new ColorRect
+        {
+            Color = SatinBrass,
+            AnchorLeft = 0f,
+            AnchorRight = 0f,
+            AnchorTop = 0f,
+            AnchorBottom = 1f,
+            OffsetLeft = 0f,
+            OffsetRight = 2f,
+            OffsetTop = 0f,
+            OffsetBottom = 0f,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
+        mainWrap.AddChild(new ColorRect
+        {
+            Color = new Color(SatinBrass.R, SatinBrass.G, SatinBrass.B, 0.72f),
+            AnchorLeft = 0f,
+            AnchorRight = 0f,
+            AnchorTop = 0f,
+            AnchorBottom = 1f,
+            OffsetLeft = 6f,
+            OffsetRight = 7f,
+            OffsetTop = 14f,
+            OffsetBottom = -14f,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
         var rightEdge = new ColorRect
         {
             Color = new Color(SatinBrass.R, SatinBrass.G, SatinBrass.B, 0.72f),
