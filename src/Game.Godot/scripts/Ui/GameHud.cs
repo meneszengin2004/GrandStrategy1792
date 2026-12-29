@@ -35,7 +35,7 @@ public partial class GameHud : CanvasLayer
     private Action _onChanged = () => { };
 
     private TextureButton _flagButton = null!;
-    private Label _countryName = null!, _stats = null!, _date = null!, _speed = null!;
+    private Label _date = null!, _speed = null!;
     private Button _pauseButton = null!;
     private PanelContainer _panel = null!;
     private Label _title = null!, _subtitle = null!;
@@ -143,44 +143,27 @@ public partial class GameHud : CanvasLayer
 
     private void BuildCornerHud()
     {
-        // Sol üst: Ülke bayrağı + kompakt durum rozeti (tam genişlikli üst bar kaldırıldı)
-        var leftCard = new PanelContainer
+        // Sol üst: Sadece çerçeveli ülke bayrağı (istatistik barı kaldırıldı; UI adım adım eklenecek)
+        var flagFrame = new PanelContainer
         {
             AnchorLeft = 0f,
             AnchorTop = 0f,
-            OffsetLeft = 12f,
+            OffsetLeft = 10f,
             OffsetTop = 10f
         };
-        leftCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.068f, 0.052f, 0.90f), 1, 6f));
-
-        var leftRow = new HBoxContainer();
-        leftRow.AddThemeConstantOverride("separation", 10);
-
-        var flagFrame = new PanelContainer();
         flagFrame.AddThemeStyleboxOverride("panel", Box(new Color(0.14f, 0.11f, 0.07f, 0.95f), 2, 2f));
         _flagButton = new TextureButton
         {
-            CustomMinimumSize = new Vector2(84f, 56f),
+            CustomMinimumSize = new Vector2(90f, 60f),
             IgnoreTextureSize = true,
             StretchMode = TextureButton.StretchModeEnum.KeepAspectCovered,
             FocusMode = Control.FocusModeEnum.None,
-            TooltipText = "Kendi devlet panelini aç",
+            TooltipText = "Devlet panelini aç",
             MouseDefaultCursorShape = Control.CursorShape.PointingHand
         };
         _flagButton.Pressed += ShowOwnCountry;
         flagFrame.AddChild(_flagButton);
-
-        var infoCol = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        infoCol.AddThemeConstantOverride("separation", 2);
-        _countryName = Text("", 15, Gold);
-        _stats = Text("", 12, Ink);
-        infoCol.AddChild(_countryName);
-        infoCol.AddChild(_stats);
-
-        leftRow.AddChild(flagFrame);
-        leftRow.AddChild(infoCol);
-        leftCard.AddChild(leftRow);
-        AddChild(leftCard);
+        AddChild(flagFrame);
 
         // Sağ üst: Kompakt tarih ve hız kontrolleri
         var rightCard = new PanelContainer
@@ -384,11 +367,7 @@ public partial class GameHud : CanvasLayer
         var homePid = State.ProvincesOf(PlayerId).FirstOrDefault()?.Pid ?? -1;
         var fallback = homePid >= 0 ? _info.ProvinceColor(homePid) : new Color("9e3430");
         _flagButton.TextureNormal = GetFlagTexture(c.Tag, fallback);
-        _countryName.Text = c.DisplayName;
-        var balance = c.Budget.Balance;
-        string war = State.Diplomacy.IsAtWar(PlayerId) ? "  •  ⚔ SAVAŞ" : "";
-        _stats.Text = $"Hazine {Num(c.Treasury)} ({Signed(balance)}/ay)  •  Nüfus {Millions(c.Population)}\n" +
-                      $"İstikrar %{Pct(c.Stability)}  •  Ordu {c.Soldiers.ToString("N0", Turkish)}{war}";
+        _flagButton.TooltipText = c.DisplayName;
         var date = State.CurrentDate.ToCalendarDate();
         _date.Text = date.ToString("d MMM yyyy", Turkish);
         _pauseButton.Text = _sim.IsPaused ? "▶ Başlat" : "❚❚ Duraklat";
