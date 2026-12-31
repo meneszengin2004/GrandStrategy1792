@@ -1,56 +1,50 @@
 using System;
-using System.Linq;
 using Godot;
 using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Kenardan kenara tam ekran, diğer oyunlardan bağımsız Osmanlı Hükümet Unsurları ekranı:
-/// Solda dikey bordo omurga, derin mat zümrüt yüzey, saten pirinç çizgiler ve klasik serif tipografi.
+/// Evrensel 6 sekmeli YÖNETİM ekranı:
+/// Koyu obsidyen-espresso, bordo deri, eskitilmiş bronz çerçeve ve canlı 3B III. Selim vitrini.
 /// </summary>
 public sealed class PoliticsWindow
 {
-    public enum ModuleTab { Overview, Government, Laws, Institutions }
-
-    // --- Bağımsız Osmanlı Paleti (Zümrüt + Dikey Bordo Omurga + Saten Pirinç) ---
-    public static readonly Color EmeraldCanvas = new("0f211e");
-    public static readonly Color EmeraldRecess = new("0b1816");
-    public static readonly Color EmeraldBand = new("162b27");
-    public static readonly Color BurgundySpine = new("421a21");
-    public static readonly Color SatinBrass = new("bfa062");
-    public static readonly Color BrassHair = new(0.749f, 0.627f, 0.384f, 0.48f);
-    public static readonly Color BrassFaint = new(0.749f, 0.627f, 0.384f, 0.24f);
-    public static readonly Color IvoryText = new("f2ead8");
-    public static readonly Color MutedBrass = new("b3a17e");
-
-    private static Font? _serifFont;
-
-    /// <summary>Windows ve Linux sistemlerde sıfır ek dosya ile çalışan klasik serif yazı tipi.</summary>
-    public static Font SerifFont => _serifFont ??= new SystemFont
+    public enum ModuleTab
     {
-        FontNames = new[] { "Georgia", "Palatino Linotype", "Times New Roman", "Liberation Serif", "DejaVu Serif" },
-        FontWeight = 400,
-        Antialiasing = TextServer.FontAntialiasing.Gray
-    };
-
-    public static Label SerifLabel(string text, int size, Color color)
-    {
-        var lbl = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
-        lbl.AddThemeFontOverride("font", SerifFont);
-        lbl.AddThemeFontSizeOverride("font_size", size);
-        lbl.AddThemeColorOverride("font_color", color);
-        return lbl;
+        Overview,
+        Government,
+        Laws,
+        Institutions,
+        Provinces,
+        Decisions
     }
 
     private readonly Func<SimState> _state;
     private readonly Func<string, (string Leaders, string Note)> _countryLore;
     private readonly Func<string, Color, Texture2D> _getFlag;
     private readonly Func<int, Color> _provinceColor;
+    private readonly YonetimState _uiState = new();
 
     private Panel _panel = null!;
-    private Label _countrySubtitle = null!;
+    private Label _subtitle = null!;
+    private Label _legVal = null!;
+    private Label _stabVal = null!;
+    private Label _authVal = null!;
+    private Label _toast = null!;
     private VBoxContainer _body = null!;
+    private ModuleTab _activeTab = ModuleTab.Government;
+    private readonly Button[] _tabBtns = new Button[6];
+
+    private static readonly (ModuleTab Tab, string Label)[] Tabs =
+    {
+        (ModuleTab.Government,   "HÜKÜMET"),
+        (ModuleTab.Overview,     "ZÜMRELER"),
+        (ModuleTab.Laws,         "KANUNLAR"),
+        (ModuleTab.Institutions, "KURUMLAR"),
+        (ModuleTab.Provinces,    "TAŞRA"),
+        (ModuleTab.Decisions,    "KARARLAR"),
+    };
 
     public bool IsVisible => _panel.Visible;
 
@@ -68,204 +62,189 @@ public sealed class PoliticsWindow
 
     public Control Build()
     {
-        _panel = new Panel
-        {
-            Visible = false,
-            ZIndex = 50
-        };
+        _panel = new Panel { Visible = false, ZIndex = 50 };
         _panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = EmeraldCanvas });
+        _panel.AddThemeStyleboxOverride("panel", PoliticsUi.Box(PoliticsUi.ObsidianCanvas, PoliticsUi.Bronze, 2, 0f, 0));
 
-        var rootRow = new HBoxContainer();
-        rootRow.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        rootRow.AddThemeConstantOverride("separation", 0);
+        var root = new VBoxContainer();
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        root.AddThemeConstantOverride("separation", 0);
 
-        // --- Sol Dikey Bordo Omurga ---
-        rootRow.AddChild(BuildBurgundySpine());
+        // --- Üst Başlık Bandı ---
+        root.AddChild(BuildHeader());
 
-        // --- Ana Zümrüt Alan ---
-        var mainWrap = new Control
+        // --- 6 Sekme Çubuğu ---
+        root.AddChild(BuildTabBar());
+
+        // --- Ana Gövde ---
+        var pad = new MarginContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
+        pad.AddThemeConstantOverride("margin_left", 16);
+        pad.AddThemeConstantOverride("margin_right", 16);
+        pad.AddThemeConstantOverride("margin_top", 12);
+        pad.AddThemeConstantOverride("margin_bottom", 12);
 
-        // İnce saten pirinç dış çerçeve çizgisi (sağ-üst / sağ-alt köşe çentikli)
-        var frameLine = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore };
-        frameLine.AnchorLeft = 0f;
-        frameLine.AnchorTop = 0f;
-        frameLine.AnchorRight = 1f;
-        frameLine.AnchorBottom = 1f;
-        frameLine.OffsetLeft = 6f;
-        frameLine.OffsetTop = 14f;
-        frameLine.OffsetRight = -16f;
-        frameLine.OffsetBottom = -14f;
-        var frameStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0f, 0f, 0f, 0f),
-            BorderColor = new Color(SatinBrass.R, SatinBrass.G, SatinBrass.B, 0.72f),
-            BorderWidthTop = 1,
-            BorderWidthRight = 1,
-            BorderWidthBottom = 1,
-            BorderWidthLeft = 1
-        };
-        frameLine.AddThemeStyleboxOverride("panel", frameStyle);
-        mainWrap.AddChild(frameLine);
-        // Sol bordo omurganın bitişiğinde kesintisiz çift dikey pirinç çizgi
-        mainWrap.AddChild(new ColorRect
-        {
-            Color = SatinBrass,
-            AnchorLeft = 0f,
-            AnchorRight = 0f,
-            AnchorTop = 0f,
-            AnchorBottom = 1f,
-            OffsetLeft = 0f,
-            OffsetRight = 2f,
-            OffsetTop = 0f,
-            OffsetBottom = 0f,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        });
-        mainWrap.AddChild(new ColorRect
-        {
-            Color = new Color(SatinBrass.R, SatinBrass.G, SatinBrass.B, 0.72f),
-            AnchorLeft = 0f,
-            AnchorRight = 0f,
-            AnchorTop = 0f,
-            AnchorBottom = 1f,
-            OffsetLeft = 6f,
-            OffsetRight = 7f,
-            OffsetTop = 14f,
-            OffsetBottom = -14f,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        });
-        var rightEdge = new ColorRect
-        {
-            Color = new Color(SatinBrass.R, SatinBrass.G, SatinBrass.B, 0.72f),
-            AnchorLeft = 1f,
-            AnchorRight = 1f,
-            AnchorTop = 0f,
-            AnchorBottom = 1f,
-            OffsetLeft = -17f,
-            OffsetRight = -16f,
-            OffsetTop = 14f,
-            OffsetBottom = -14f,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        mainWrap.AddChild(rightEdge);
-
-        var pad = new MarginContainer();
-        pad.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        pad.AddThemeConstantOverride("margin_left", 48);
-        pad.AddThemeConstantOverride("margin_right", 44);
-        pad.AddThemeConstantOverride("margin_top", 38);
-        pad.AddThemeConstantOverride("margin_bottom", 30);
-
-        var col = new VBoxContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill
-        };
-        col.AddThemeConstantOverride("separation", 0);
-
-        // --- Sade Tipografik Üst Başlık (Serif) ---
-        var headerWrap = new MarginContainer();
-        headerWrap.AddThemeConstantOverride("margin_bottom", 18);
-
-        var header = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        header.AddThemeConstantOverride("separation", 16);
-
-        var titleCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        titleCol.AddThemeConstantOverride("separation", 4);
-        titleCol.AddChild(SerifLabel("Hükümet Unsurları", 34, IvoryText));
-
-        _countrySubtitle = PoliticsUi.Text("", 11, MutedBrass);
-        titleCol.AddChild(_countrySubtitle);
-
-        var closeBtn = new Button
-        {
-            Text = "✕",
-            CustomMinimumSize = new Vector2(36f, 36f),
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            TooltipText = "Kapat"
-        };
-        closeBtn.AddThemeFontSizeOverride("font_size", 15);
-        closeBtn.AddThemeStyleboxOverride("normal", PoliticsUi.Box(new Color(0f, 0f, 0f, 0.14f), BrassHair, 1, 0f, 0));
-        closeBtn.AddThemeStyleboxOverride("hover", PoliticsUi.Box(new Color(0.26f, 0.10f, 0.13f, 0.65f), SatinBrass, 1, 0f, 0));
-        closeBtn.AddThemeStyleboxOverride("pressed", PoliticsUi.Box(BurgundySpine, SatinBrass, 1, 0f, 0));
-        closeBtn.AddThemeColorOverride("font_color", MutedBrass);
-        closeBtn.AddThemeColorOverride("font_hover_color", IvoryText);
-        closeBtn.Pressed += () => _panel.Visible = false;
-
-        header.AddChild(titleCol);
-        header.AddChild(closeBtn);
-        headerWrap.AddChild(header);
-        col.AddChild(headerWrap);
-
-        // Başlık altı tek ince saten pirinç çizgi (DÎVÂN-I HÜMÂYÛN şeridi doğrudan altına oturur)
-        col.AddChild(new ColorRect
-        {
-            Color = BrassHair,
-            CustomMinimumSize = new Vector2(0f, 1f),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        });
-
-        // --- Ana Gövde (üst boşluk yok, Dîvân şeridi çizgiye yapışık durur) ---
         _body = new VBoxContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
-        col.AddChild(_body);
+        _body.AddThemeConstantOverride("separation", 8);
+        pad.AddChild(_body);
+        root.AddChild(pad);
 
-        pad.AddChild(col);
-        mainWrap.AddChild(pad);
-        rootRow.AddChild(mainWrap);
-        _panel.AddChild(rootRow);
+        // --- Alt Durum Bildirimi ---
+        _toast = PoliticsUi.BodyLabel("", 13, PoliticsUi.GoldBright, italic: true);
+        _toast.HorizontalAlignment = HorizontalAlignment.Center;
+        _toast.CustomMinimumSize = new Vector2(0f, 20f);
+        root.AddChild(_toast);
 
+        _panel.AddChild(root);
         return _panel;
     }
 
-    private static Control BuildBurgundySpine()
+    private Control BuildHeader()
     {
-        var spine = new PanelContainer
+        var bar = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var style = new StyleBoxFlat
         {
-            CustomMinimumSize = new Vector2(54f, 0f),
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            BgColor = PoliticsUi.OxbloodHeader,
+            BorderColor = PoliticsUi.Bronze,
+            BorderWidthBottom = 2,
+            ContentMarginLeft = 18f,
+            ContentMarginRight = 18f,
+            ContentMarginTop = 10f,
+            ContentMarginBottom = 10f
         };
-        var spineStyle = new StyleBoxFlat
+        bar.AddThemeStyleboxOverride("panel", style);
+
+        var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 14);
+
+        // 1783 Padişah Sancağı
+        var flagTex = PoliticsUi.LoadFlag("ott_imperial_1783.png");
+        if (flagTex != null)
         {
-            BgColor = BurgundySpine,
-            BorderColor = SatinBrass,
-            BorderWidthRight = 2
-        };
-        spine.AddThemeStyleboxOverride("panel", spineStyle);
+            row.AddChild(new TextureRect
+            {
+                Texture = flagTex,
+                CustomMinimumSize = new Vector2(74f, 44f),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+            });
+        }
 
-        var center = new VBoxContainer
+        // Başlık + Alt Başlık
+        var titleCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        titleCol.AddThemeConstantOverride("separation", 1);
+        titleCol.AddChild(PoliticsUi.DisplayLabel("YÖNETİM", 26, PoliticsUi.Ivory));
+        _subtitle = PoliticsUi.BodyLabel("10 Ocak 1792 · Mutlak Monarşi · Dîvân-ı Hümâyûn", 14, PoliticsUi.GoldBright);
+        titleCol.AddChild(_subtitle);
+        row.AddChild(titleCol);
+
+        // 3 Bronz KPI Kartı
+        row.AddChild(MakeKpi("MEŞRUİYET", out _legVal));
+        row.AddChild(MakeKpi("İSTİKRAR", out _stabVal));
+        row.AddChild(MakeKpi("OTORİTE", out _authVal));
+
+        // Kapat Butonu
+        var closeBtn = PoliticsUi.ActionBtn("✕", () => _panel.Visible = false, danger: true, size: 14);
+        closeBtn.CustomMinimumSize = new Vector2(38f, 38f);
+        closeBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(closeBtn);
+
+        bar.AddChild(row);
+        return bar;
+    }
+
+    private static Control MakeKpi(string label, out Label valueLbl)
+    {
+        var p = new PanelContainer
         {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            Alignment = BoxContainer.AlignmentMode.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            CustomMinimumSize = new Vector2(126f, 0f),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
-        center.AddThemeConstantOverride("separation", 104);
+        p.AddThemeStyleboxOverride("panel", PoliticsUi.Box(PoliticsUi.EspressoWell, PoliticsUi.BronzeSoft, 1, 6f, 2));
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 0);
+        var l = PoliticsUi.DisplayLabel(label, 10, PoliticsUi.ParchmentMuted);
+        l.HorizontalAlignment = HorizontalAlignment.Center;
+        valueLbl = PoliticsUi.DisplayLabel("%50", 17, PoliticsUi.GoldBright);
+        valueLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        col.AddChild(l);
+        col.AddChild(valueLbl);
+        p.AddChild(col);
+        return p;
+    }
 
-        var dotTop = PoliticsUi.Text("•", 14, new Color(0.75f, 0.63f, 0.38f, 0.62f));
-        dotTop.HorizontalAlignment = HorizontalAlignment.Center;
-        var diamond = PoliticsUi.Text("◆", 15, SatinBrass);
-        diamond.HorizontalAlignment = HorizontalAlignment.Center;
-        var dotBot = PoliticsUi.Text("•", 14, new Color(0.75f, 0.63f, 0.38f, 0.62f));
-        dotBot.HorizontalAlignment = HorizontalAlignment.Center;
+    private Control BuildTabBar()
+    {
+        var bar = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var style = new StyleBoxFlat
+        {
+            BgColor = PoliticsUi.EspressoPanel,
+            BorderColor = PoliticsUi.BronzeSoft,
+            BorderWidthBottom = 1,
+            ContentMarginLeft = 18f,
+            ContentMarginRight = 18f,
+            ContentMarginTop = 0f,
+            ContentMarginBottom = 0f
+        };
+        bar.AddThemeStyleboxOverride("panel", style);
 
-        center.AddChild(dotTop);
-        center.AddChild(diamond);
-        center.AddChild(dotBot);
-        spine.AddChild(center);
+        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        row.AddThemeConstantOverride("separation", 6);
 
-        return spine;
+        for (int i = 0; i < Tabs.Length; i++)
+        {
+            var (tab, label) = Tabs[i];
+            var btn = new Button
+            {
+                Text = label,
+                CustomMinimumSize = new Vector2(138f, 38f),
+                FocusMode = Control.FocusModeEnum.None,
+                MouseDefaultCursorShape = Control.CursorShape.PointingHand
+            };
+            btn.AddThemeFontOverride("font", PoliticsUi.DisplayFont);
+            btn.AddThemeFontSizeOverride("font_size", 13);
+            btn.Pressed += () =>
+            {
+                _activeTab = tab;
+                Refresh();
+            };
+            _tabBtns[i] = btn;
+            row.AddChild(btn);
+        }
+
+        bar.AddChild(row);
+        return bar;
+    }
+
+    private void StyleTabs()
+    {
+        for (int i = 0; i < Tabs.Length; i++)
+        {
+            bool active = Tabs[i].Tab == _activeTab;
+            var style = new StyleBoxFlat
+            {
+                BgColor = active ? new Color("2a2019") : new Color(0f, 0f, 0f, 0f),
+                BorderColor = active ? PoliticsUi.GoldBright : new Color(0f, 0f, 0f, 0f),
+                BorderWidthBottom = active ? 3 : 0,
+                ContentMarginLeft = 14f,
+                ContentMarginRight = 14f,
+                ContentMarginTop = 6f,
+                ContentMarginBottom = 6f
+            };
+            _tabBtns[i].AddThemeStyleboxOverride("normal", style);
+            _tabBtns[i].AddThemeStyleboxOverride("hover", style);
+            _tabBtns[i].AddThemeStyleboxOverride("pressed", style);
+            _tabBtns[i].AddThemeColorOverride("font_color", active ? PoliticsUi.GoldBright : PoliticsUi.ParchmentMuted);
+            _tabBtns[i].AddThemeColorOverride("font_hover_color", PoliticsUi.Ivory);
+        }
     }
 
     public void Toggle()
@@ -275,8 +254,9 @@ public sealed class PoliticsWindow
             Refresh();
     }
 
-    public void NavigateTo(ModuleTab _)
+    public void NavigateTo(ModuleTab tab)
     {
+        _activeTab = tab;
         _panel.Visible = true;
         Refresh();
     }
@@ -284,14 +264,22 @@ public sealed class PoliticsWindow
     public void Refresh()
     {
         if (!_panel.Visible) return;
+
         var st = _state();
-        int playerId = st.PlayerCountryId;
-        var c = st.Countries[playerId];
-        _ = st.ProvincesOf(playerId).FirstOrDefault()?.Pid ?? -1;
+        var c = st.Countries[st.PlayerCountryId];
+        _ = _countryLore(c.DisplayName);
         _ = _getFlag;
         _ = _provinceColor;
 
-        _countrySubtitle.Text = $"{c.DisplayName.ToUpperInvariant()}  •  OCAK 1792";
+        string regime = PoliticsUi.RegimeNameTr(c.Regime);
+        _subtitle.Text = $"10 Ocak 1792 · {regime} · {c.DisplayName}";
+
+        _legVal.Text = $"%{_uiState.Legitimacy}";
+        _stabVal.Text = $"%{_uiState.Stability}";
+        _authVal.Text = $"%{_uiState.Authority}";
+        _toast.Text = _uiState.LastToast;
+
+        StyleTabs();
 
         foreach (var child in _body.GetChildren())
         {
@@ -299,7 +287,26 @@ public sealed class PoliticsWindow
             child.QueueFree();
         }
 
-        var (loreLeaders, _) = _countryLore(c.DisplayName);
-        OverviewModule.Build(_body, c, loreLeaders);
+        switch (_activeTab)
+        {
+            case ModuleTab.Government:
+                GovernmentTab.Build(_body, _uiState, Refresh);
+                break;
+            case ModuleTab.Overview:
+                FactionsTab.Build(_body, _uiState, Refresh);
+                break;
+            case ModuleTab.Laws:
+                LawsTab.Build(_body, _uiState, Refresh);
+                break;
+            case ModuleTab.Institutions:
+                InstitutionsTab.Build(_body, _uiState, Refresh);
+                break;
+            case ModuleTab.Provinces:
+                ProvincesTab.Build(_body, _uiState, Refresh);
+                break;
+            case ModuleTab.Decisions:
+                DecisionsTab.Build(_body, _uiState, Refresh);
+                break;
+        }
     }
 }
