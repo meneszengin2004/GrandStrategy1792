@@ -106,7 +106,7 @@ public partial class Selim3DViewport : SubViewportContainer
             Size = new Vector2(1.48f, 1.97f),
             SubdivideWidth = 16,
             SubdivideDepth = 16,
-            Orientation = PlaneMesh.FaceOrientation.Z
+            Orientation = PlaneMesh.OrientationEnum.Z
         };
 
         var mat = new StandardMaterial3D
@@ -128,7 +128,7 @@ public partial class Selim3DViewport : SubViewportContainer
         var backMesh = new PlaneMesh
         {
             Size = new Vector2(2.2f, 2.6f),
-            Orientation = PlaneMesh.FaceOrientation.Z
+            Orientation = PlaneMesh.OrientationEnum.Z
         };
         var backMat = new StandardMaterial3D
         {
