@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using Godot;
 using GrandStrategy.GodotBridge;
-using GrandStrategy.GodotClient.Politics;
 using GrandStrategy.Sim.Core.Commands;
 using GrandStrategy.Sim.Core.Diplomacy;
 using GrandStrategy.Sim.Core.Economy;
@@ -25,11 +24,11 @@ public partial class GameHud : CanvasLayer
     private enum Tab { Province, Country, Diplomacy }
 
     private static readonly CultureInfo Turkish = new("tr-TR");
-    private static readonly Color Gold = new("f0d494");
-    private static readonly Color Ink = new("f3ead6");
-    private static readonly Color Muted = new("b8c4bd");
-    private static readonly Color Green = new("9fd08a");
-    private static readonly Color Bad = new("e59a8c");
+    private static readonly Color Gold = FermanTheme.IznikNavy;
+    private static readonly Color Ink = FermanTheme.InkDeep;
+    private static readonly Color Muted = FermanTheme.InkMuted;
+    private static readonly Color Green = FermanTheme.GoodText;
+    private static readonly Color Bad = FermanTheme.BadText;
 
     private SimulationBridge _sim = null!;
     private HudInfo _info = null!;
@@ -45,8 +44,6 @@ public partial class GameHud : CanvasLayer
     private ColorRect _chip = null!;
     private readonly Dictionary<string, Texture2D> _flagCache = new();
     private VBoxContainer _body = null!;
-    private TextureButton _govButton = null!;
-    private PoliticsWindow _politics = null!;
     private readonly Button[] _tabs = new Button[3];
 
     private Tab _tab = Tab.Province;
@@ -70,7 +67,6 @@ public partial class GameHud : CanvasLayer
         Layer = 3;
         BuildCornerHud();
         BuildPanel();
-        BuildGovSidebar();
         Refresh();
     }
 
@@ -107,41 +103,14 @@ public partial class GameHud : CanvasLayer
 
     // ---------------------------------------------------------------- kurulum
 
-    private static StyleBoxFlat Box(Color bg, int border = 1, float margin = 10f)
-    {
-        var box = new StyleBoxFlat { BgColor = bg, BorderColor = new Color(0.68f, 0.54f, 0.30f, 0.88f) };
-        box.SetBorderWidthAll(border);
-        box.SetCornerRadiusAll(4);
-        box.SetContentMarginAll(margin);
-        return box;
-    }
+    private static StyleBoxFlat Box(Color bg, int border = 1, float margin = 10f) =>
+        FermanTheme.Box(bg, FermanTheme.Brass, border, margin, radius: 2, shadow: 4);
 
-    private static Label Text(string text, int size, Color color, bool wrap = false)
-    {
-        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_color", color);
-        if (wrap)
-        {
-            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        }
-        return label;
-    }
+    private static Label Text(string text, int size, Color color, bool wrap = false) =>
+        FermanTheme.BodyLabel(text, size, color, bold: false, wrap: wrap);
 
-    private static Button Btn(string text, Action onPressed, int size = 13)
-    {
-        // FocusMode None: Boşluk tuşu odaktaki düğmeye değil duraklatmaya gitsin.
-        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };
-        button.AddThemeFontSizeOverride("font_size", size);
-        button.AddThemeStyleboxOverride("normal", Box(new Color(0.14f, 0.20f, 0.17f, 0.95f), 1, 5f));
-        button.AddThemeStyleboxOverride("hover", Box(new Color(0.24f, 0.32f, 0.25f, 0.98f), 1, 5f));
-        button.AddThemeStyleboxOverride("pressed", Box(new Color(0.38f, 0.30f, 0.14f, 0.98f), 1, 5f));
-        button.AddThemeStyleboxOverride("disabled", Box(new Color(0.12f, 0.13f, 0.12f, 0.80f), 1, 5f));
-        button.AddThemeColorOverride("font_color", Ink);
-        button.Pressed += onPressed;
-        return button;
-    }
+    private static Button Btn(string text, Action onPressed, int size = 13, bool primary = false, bool danger = false) =>
+        FermanTheme.StyledButton(text, onPressed, primary: primary, danger: danger, size: size);
 
     private void BuildCornerHud()
     {
@@ -202,19 +171,20 @@ public partial class GameHud : CanvasLayer
             AnchorLeft = 1f,
             AnchorRight = 1f,
             AnchorTop = 0f,
-            OffsetLeft = -332f,
+            OffsetLeft = -346f,
             OffsetRight = -12f,
-            OffsetTop = 10f
+            OffsetTop = 10f,
+            Theme = FermanTheme.GetSharedTheme()
         };
-        rightCard.AddThemeStyleboxOverride("panel", Box(new Color(0.08f, 0.068f, 0.052f, 0.90f), 1, 6f));
+        rightCard.AddThemeStyleboxOverride("panel", FermanTheme.ParchmentBox(FermanTheme.IznikCobalt, borderW: 2, margin: 6f, shadow: 5));
 
         var rightRow = new HBoxContainer();
         rightRow.AddThemeConstantOverride("separation", 6);
-        _date = Text("", 14, Gold);
+        _date = FermanTheme.DisplayLabel("", 13, FermanTheme.IznikNavy);
         _date.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _pauseButton = Btn("", TogglePause, 12);
-        _pauseButton.CustomMinimumSize = new Vector2(86f, 0f);
-        _speed = Text("", 13, Muted);
+        _pauseButton = Btn("", TogglePause, 12, primary: true);
+        _pauseButton.CustomMinimumSize = new Vector2(92f, 0f);
+        _speed = FermanTheme.DisplayLabel("", 12, FermanTheme.BronzeDark);
         rightRow.AddChild(_date);
         rightRow.AddChild(_pauseButton);
         rightRow.AddChild(Btn(" − ", () => ChangeSpeed(-1), 12));
@@ -266,48 +236,86 @@ public partial class GameHud : CanvasLayer
             AnchorLeft = 1f,
             AnchorRight = 1f,
             AnchorBottom = 1f,
-            OffsetLeft = -424f,
+            OffsetLeft = -428f,
             OffsetRight = -12f,
             OffsetTop = 64f,
-            OffsetBottom = -50f,
-            Visible = false
+            OffsetBottom = -42f,
+            Visible = false,
+            Theme = FermanTheme.GetSharedTheme()
         };
-        _panel.AddThemeStyleboxOverride("panel", Box(new Color(0.07f, 0.125f, 0.112f, 0.95f), 2, 12f));
+        _panel.AddThemeStyleboxOverride("panel", FermanTheme.ParchmentBox(FermanTheme.IznikCobalt, borderW: 2, margin: 0f, shadow: 6));
+
+        var panelLayers = new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        panelLayers.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        panelLayers.AddChild(FermanTheme.BuildParchmentBackdrop(withCompass: true, compassAlpha: 0.13f, compassScale: 0.92f));
 
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 6);
+        column.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        column.AddThemeConstantOverride("separation", 0);
 
+        var hdrBand = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        hdrBand.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = FermanTheme.IznikNavy,
+            BorderColor = FermanTheme.GoldBright,
+            BorderWidthBottom = 2,
+            ContentMarginLeft = 12f,
+            ContentMarginRight = 10f,
+            ContentMarginTop = 10f,
+            ContentMarginBottom = 10f
+        });
         var header = new HBoxContainer();
-        _chip = new ColorRect { CustomMinimumSize = new Vector2(6f, 36f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        header.AddThemeConstantOverride("separation", 8);
+        _chip = new ColorRect { CustomMinimumSize = new Vector2(5f, 36f), MouseFilter = Control.MouseFilterEnum.Ignore };
         _panelFlag = new TextureRect
         {
-            CustomMinimumSize = new Vector2(45f, 30f),
+            CustomMinimumSize = new Vector2(46f, 30f),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         var titles = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _title = Text("", 17, Gold, wrap: true);
-        _subtitle = Text("", 12, Muted, wrap: true);
+        _title = FermanTheme.DisplayLabel("", 16, FermanTheme.InkOnDark, shadow: true);
+        _title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _subtitle = FermanTheme.BodyLabel("", 13, FermanTheme.GoldLight, wrap: true);
         titles.AddChild(_title);
         titles.AddChild(_subtitle);
         header.AddChild(_chip);
         header.AddChild(_panelFlag);
         header.AddChild(titles);
-        header.AddChild(Btn(" ✕ ", () => { _panel.Visible = false; _pid = -1; SelectionChanged?.Invoke(-1); }));
-        column.AddChild(header);
+        header.AddChild(Btn(" ✕ ", () => { _panel.Visible = false; _pid = -1; SelectionChanged?.Invoke(-1); }, size: 12, danger: true));
+        hdrBand.AddChild(header);
+        column.AddChild(hdrBand);
+        column.AddChild(FermanTheme.Flourish(11f));
+
+        var innerPad = new MarginContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        innerPad.AddThemeConstantOverride("margin_left", 12);
+        innerPad.AddThemeConstantOverride("margin_right", 12);
+        innerPad.AddThemeConstantOverride("margin_top", 6);
+        innerPad.AddThemeConstantOverride("margin_bottom", 10);
+
+        var innerCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        innerCol.AddThemeConstantOverride("separation", 6);
 
         var tabs = new HBoxContainer();
-        string[] names = { "Eyalet", "Devlet", "Diplomasi" };
+        tabs.AddThemeConstantOverride("separation", 6);
+        string[] names = { "EYALET", "DEVLET", "DİPLOMASİ" };
         for (int i = 0; i < 3; i++)
         {
             var tab = (Tab)i;
-            _tabs[i] = Btn(names[i], () => { _tab = tab; _pendingConfirm = ""; _feedback = ""; Refresh(); });
+            _tabs[i] = Btn(names[i], () => { _tab = tab; _pendingConfirm = ""; _feedback = ""; Refresh(); }, size: 11);
+            _tabs[i].AddThemeFontOverride("font", FermanTheme.DisplayFont);
             _tabs[i].ToggleMode = true;
             _tabs[i].SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             tabs.AddChild(_tabs[i]);
         }
-        column.AddChild(tabs);
+        innerCol.AddChild(tabs);
+        innerCol.AddChild(FermanTheme.Divider(10f));
 
         var scroll = new ScrollContainer
         {
@@ -315,43 +323,14 @@ public partial class GameHud : CanvasLayer
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         _body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _body.AddThemeConstantOverride("separation", 4);
+        _body.AddThemeConstantOverride("separation", 5);
         scroll.AddChild(_body);
-        column.AddChild(scroll);
-        _panel.AddChild(column);
+        innerCol.AddChild(scroll);
+        innerPad.AddChild(innerCol);
+        column.AddChild(innerPad);
+        panelLayers.AddChild(column);
+        _panel.AddChild(panelLayers);
         AddChild(_panel);
-    }
-
-    private void BuildGovSidebar()
-    {
-        // Sol yan kenar: Hükümet ve Siyaset dairesel madalyon düğmesi
-        _govButton = new TextureButton
-        {
-            AnchorLeft = 0f,
-            AnchorTop = 0f,
-            OffsetLeft = 8f,
-            OffsetTop = 92f,
-            Size = new Vector2(44f, 44f),
-            CustomMinimumSize = new Vector2(44f, 44f),
-            IgnoreTextureSize = true,
-            StretchMode = TextureButton.StretchModeEnum.KeepAspectCentered,
-            TextureFilter = Control.TextureFilterEnum.Linear,
-            FocusMode = Control.FocusModeEnum.None,
-            TooltipText = "Hükümet ve Siyaset",
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand
-        };
-        if (ResourceLoader.Exists("res://assets/ui/icon_politics.png"))
-            _govButton.TextureNormal = GD.Load<Texture2D>("res://assets/ui/icon_politics.png");
-        if (ResourceLoader.Exists("res://assets/ui/icon_politics_hover.png"))
-            _govButton.TextureHover = GD.Load<Texture2D>("res://assets/ui/icon_politics_hover.png");
-        _politics = new PoliticsWindow(
-            () => State,
-            name => _info.CountryLore(name),
-            GetFlagTexture,
-            pid => _info.ProvinceColor(pid));
-        _govButton.Pressed += _politics.Toggle;
-        AddChild(_govButton);
-        AddChild(_politics.Build());
     }
 
     // ---------------------------------------------------------------- yenileme
@@ -373,7 +352,6 @@ public partial class GameHud : CanvasLayer
         _dirty = false;
         _sinceRefresh = 0;
         RefreshTopBar();
-        _politics.Refresh();
 
         if (_pid < 0 || !State.Provinces.TryGetValue(_pid, out var province))
         {
@@ -388,7 +366,11 @@ public partial class GameHud : CanvasLayer
         _chip.Color = _info.ProvinceColor(_pid);
         _panelFlag.Texture = GetFlagTexture(country.Tag, _info.ProvinceColor(_pid));
         for (int i = 0; i < 3; i++)
-            _tabs[i].SetPressedNoSignal(i == (int)_tab);
+        {
+            bool active = i == (int)_tab;
+            _tabs[i].SetPressedNoSignal(active);
+            _tabs[i].AddThemeColorOverride("font_color", active ? FermanTheme.GoldLight : FermanTheme.InkDeep);
+        }
 
         foreach (var child in _body.GetChildren())
         {
@@ -622,7 +604,11 @@ public partial class GameHud : CanvasLayer
             parent.AddChild(Text(reason, 11, Muted, wrap: true));
     }
 
-    private void Heading(string text) => _body.AddChild(Text(text, 14, Gold));
+    private void Heading(string text)
+    {
+        _body.AddChild(FermanTheme.Divider(10f));
+        _body.AddChild(FermanTheme.DisplayLabel(text.ToUpper(Turkish), 12, FermanTheme.IznikNavy));
+    }
 
     private static GridContainer Grid()
     {
