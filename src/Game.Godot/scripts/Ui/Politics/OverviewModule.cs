@@ -1,265 +1,643 @@
+using System;
 using Godot;
 using GrandStrategy.Sim.Core.State;
 
 namespace GrandStrategy.GodotClient.Politics;
 
 /// <summary>
-/// Bağımsız Zümrüt & Bordo — Hükümet Unsurları:
-/// Solda serif başlıklı çift pirinç çerçeveli Padişah ve Sadrazam portre sütunları,
-/// sağda üst çizgiye yapışık DÎVÂN-I HÜMÂYÛN şeridi ve sakin alan.
+/// Yönetim ve Siyaset (Dîvân-ı Hümâyûn · 1792):
+/// Üstte Padişah III. Selim ve çiftli kırmızı-yeşil üç hilalli sancak,
+/// ortada Sadrazam (çiftli vezir sancağı) + 7 vezir (mavi paşa sancağı) + Meşruiyet/İstikrar,
+/// altta Anadolu kilimi üzerinde açık Zümre Defteri.
 /// </summary>
 public static class OverviewModule
 {
+    private const string FlagImperial = "res://assets/flags/ott_imperial_1783.png";
+    private const string FlagSadrazam = "res://assets/flags/ott_sadrazam_1783.png";
+    private const string FlagBlueVizier = "res://assets/flags/ott_vezir_blue_1783.png";
+
+    private sealed record CouncilEntry(string Rank, string Name, string Stance, Color StanceColor, bool IsGrandVizier = false);
+
+    private static Texture2D? LoadResTex(string path) =>
+        ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+
     public static void Build(VBoxContainer host, CountryState c, string loreLeaders)
     {
         var (hosName, hogName) = PoliticsUi.ResolveLeaderNames(loreLeaders, c.HeadOfState, c.HeadOfGovernment);
         bool isOtt = c.Tag == "OTT";
 
-        int rawHosLeg = PoliticsUi.Pct(c.HeadOfState.Legitimacy);
-        int hosLeg = rawHosLeg > 0 ? rawHosLeg : (isOtt ? 86 : PoliticsUi.Pct(c.Stability));
+        int rawLeg = PoliticsUi.Pct(c.HeadOfState.Legitimacy);
+        int legitimacy = rawLeg > 0 ? rawLeg : 50;
+        int rawStab = PoliticsUi.Pct(c.Stability);
+        int stability = rawStab > 0 ? rawStab : 64;
 
-        int rawHogAdm = PoliticsUi.Pct(c.HeadOfGovernment.AdministrativeSkill);
-        int hogAdm = rawHogAdm > 0 ? rawHogAdm : (isOtt ? 68 : 50);
+        // 1. Padişah Duvarı
+        host.AddChild(BuildImperialHall(isOtt ? "PADİŞAH III. SELİM" : $"{c.HeadOfState.Title.ToUpperInvariant()} {hosName.ToUpperInvariant()}", isOtt ? "selim_iii" : "hos_default"));
 
-        string hosAge = c.HeadOfState.BirthYear > 0
-            ? $"Yaş: {1792 - c.HeadOfState.BirthYear}"
-            : (isOtt ? "Yaş: 30" : "");
-        string hogAge = c.HeadOfGovernment.BirthYear > 0
-            ? $"Yaş: {1792 - c.HeadOfGovernment.BirthYear}"
-            : (isOtt ? "Yaş: 62" : "");
+        // 2. İznik Çini Şeridi + Dîvân-ı Hümâyûn Vezirleri + Göstergeler
+        host.AddChild(BuildCouncilBand(isOtt, hogName, legitimacy, stability));
 
-        var layout = new HBoxContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill
-        };
-        layout.AddThemeConstantOverride("separation", 30);
-
-        // --- Sol Bölüm: Padişah ve Sadrazam Yan Yana (üstten ferah nefes boşluklu) ---
-        var leftPad = new MarginContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
-        };
-        leftPad.AddThemeConstantOverride("margin_top", 44);
-
-        var leftRow = new HBoxContainer();
-        leftRow.AddThemeConstantOverride("separation", 26);
-
-        leftRow.AddChild(BuildLeaderColumn(
-            roleTitle: c.HeadOfState.Title,
-            name: hosName,
-            portraitSlug: isOtt ? "selim_iii" : "hos_default",
-            metricLabel: "Meşruiyet",
-            metricPct: hosLeg,
-            metaLeft: hosAge,
-            metaRight: isOtt ? "Cülus: 1789" : ""));
-
-        leftRow.AddChild(BuildLeaderColumn(
-            roleTitle: c.HeadOfGovernment.Title,
-            name: hogName,
-            portraitSlug: isOtt ? "koca_yusuf_pasa" : "hog_default",
-            metricLabel: "İdari Yetkinlik",
-            metricPct: hogAdm,
-            metaLeft: hogAge,
-            metaRight: isOtt ? "Sadaret: 1791" : ""));
-
-        leftPad.AddChild(leftRow);
-        layout.AddChild(leftPad);
-
-        // --- İnce Dikey Pirinç Ayırıcı (üstten hafif aşağıda başlar) ---
-        var divPad = new MarginContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        divPad.AddThemeConstantOverride("margin_top", 18);
-        divPad.AddThemeConstantOverride("margin_bottom", 8);
-        divPad.AddChild(new ColorRect
-        {
-            Color = PoliticsWindow.SatinBrass,
-            Modulate = new Color(1f, 1f, 1f, 0.55f),
-            CustomMinimumSize = new Vector2(1f, 0f),
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        });
-        layout.AddChild(divPad);
-
-        // --- Sağ Bölüm: Başlık Çizgisine Doğrudan Yapışık DÎVÂN-I HÜMÂYÛN Şeridi ---
-        var rightCol = new VBoxContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill
-        };
-        rightCol.AddThemeConstantOverride("separation", 18);
-
-        var divanHeader = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var divanStyle = new StyleBoxFlat
-        {
-            BgColor = PoliticsWindow.EmeraldBand,
-            BorderColor = PoliticsWindow.BrassHair,
-            BorderWidthBottom = 1,
-            ContentMarginLeft = 16f,
-            ContentMarginRight = 16f,
-            ContentMarginTop = 10f,
-            ContentMarginBottom = 10f
-        };
-        divanHeader.AddThemeStyleboxOverride("panel", divanStyle);
-
-        var divanLbl = PoliticsUi.Text(isOtt ? "DÎVÂN-I HÜMÂYÛN" : "HÜKÜMET MECLİSİ", 12, PoliticsWindow.SatinBrass);
-        divanLbl.HorizontalAlignment = HorizontalAlignment.Center;
-        divanHeader.AddChild(divanLbl);
-        rightCol.AddChild(divanHeader);
-
-        layout.AddChild(rightCol);
-        host.AddChild(layout);
+        // 3. Anadolu Kilimi + Açık Zümre Defteri
+        host.AddChild(BuildLedgerSection());
     }
 
-    private static VBoxContainer BuildLeaderColumn(
-        string roleTitle,
-        string name,
-        string portraitSlug,
-        string metricLabel,
-        int metricPct,
-        string metaLeft,
-        string metaRight)
+    private static Control BuildImperialHall(string monarchLabel, string portraitSlug)
     {
-        var col = new VBoxContainer
-        {
-            CustomMinimumSize = new Vector2(296f, 0f),
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
-        };
-        col.AddThemeConstantOverride("separation", 0);
-
-        // --- Çerçeve Üstü Temiz Serif Başlık ---
-        var titleWrap = new MarginContainer();
-        titleWrap.AddThemeConstantOverride("margin_bottom", 12);
-
-        var titleStack = new VBoxContainer();
-        titleStack.AddThemeConstantOverride("separation", 2);
-        titleStack.AddChild(PoliticsUi.Text(roleTitle.ToUpperInvariant(), 11, PoliticsWindow.MutedBrass));
-        titleStack.AddChild(PoliticsWindow.SerifLabel(name, 24, PoliticsWindow.IvoryText));
-        titleWrap.AddChild(titleStack);
-        col.AddChild(titleWrap);
-
-        // --- Çift İnce Saten Pirinç Portre Çerçevesi (3:4, biraz daha büyük ve heybetli) ---
-        var outerFrame = new PanelContainer
-        {
-            CustomMinimumSize = new Vector2(296f, 394f),
-            TooltipText = $"{name} (portre: assets/portraits/{portraitSlug}.png)"
-        };
-        var outerStyle = new StyleBoxFlat
-        {
-            BgColor = PoliticsWindow.EmeraldRecess,
-            BorderColor = PoliticsWindow.SatinBrass,
-            ContentMarginLeft = 3f,
-            ContentMarginRight = 3f,
-            ContentMarginTop = 3f,
-            ContentMarginBottom = 3f
-        };
-        outerStyle.SetBorderWidthAll(1);
-        outerFrame.AddThemeStyleboxOverride("panel", outerStyle);
-
-        var innerFrame = new PanelContainer
+        var hall = new PanelContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            SizeFlagsStretchRatio = 1.08f
         };
-        var innerStyle = new StyleBoxFlat
+        hall.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
-            BgColor = PoliticsWindow.EmeraldRecess,
-            BorderColor = PoliticsWindow.BrassHair,
-            ContentMarginLeft = 1f,
-            ContentMarginRight = 1f,
-            ContentMarginTop = 1f,
-            ContentMarginBottom = 1f
-        };
-        innerStyle.SetBorderWidthAll(1);
-        innerFrame.AddThemeStyleboxOverride("panel", innerStyle);
+            BgColor = new Color("ece2ce"),
+            BorderColor = new Color("2b4e63"),
+            BorderWidthTop = 6,
+            BorderWidthBottom = 6,
+            ContentMarginLeft = 24f,
+            ContentMarginRight = 24f,
+            ContentMarginTop = 10f,
+            ContentMarginBottom = 10f
+        });
 
-        var portrait = new TextureRect
+        var row = new HBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            Alignment = BoxContainer.AlignmentMode.Center
+        };
+        row.AddThemeConstantOverride("separation", 24);
+
+        // Sol Çiçekli Niş & Kafes Pencere
+        row.AddChild(BuildDecorativeArch("2c5f8a", "c0392b"));
+        row.AddChild(BuildLatticeWindow());
+
+        // Sol Padişah Sancağı
+        row.AddChild(BuildPoleFlag(FlagImperial, 118f, 66f, flipX: true));
+
+        // Orta Padişah Çerçevesi
+        var stage = new VBoxContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            Alignment = BoxContainer.AlignmentMode.Center
+        };
+        stage.AddThemeConstantOverride("separation", 0);
+
+        var frame = MakeBrassFrame(170f, 198f, borderW: 4);
+        frame.AddChild(new TextureRect
         {
             Texture = PoliticsUi.LoadPortrait(portraitSlug),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             TextureFilter = Control.TextureFilterEnum.Linear,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        innerFrame.AddChild(portrait);
-        outerFrame.AddChild(innerFrame);
-        col.AddChild(outerFrame);
+        });
+        stage.AddChild(frame);
 
-        // --- Alt İnce Gösterge Kutusu ---
-        var footer = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var footerStyle = new StyleBoxFlat
+        var plaque = MakePlaque(padH: 20f, padV: 5f);
+        plaque.CustomMinimumSize = new Vector2(210f, 0f);
+        var pLbl = PoliticsWindow.DisplayLabel(monarchLabel, 16, PoliticsWindow.InkDark, bold: true);
+        pLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        plaque.AddChild(pLbl);
+        stage.AddChild(plaque);
+        row.AddChild(stage);
+
+        // Sağ Padişah Sancağı
+        row.AddChild(BuildPoleFlag(FlagImperial, 118f, 66f, flipX: false));
+
+        // Sağ Kafes Pencere & Çiçekli Niş
+        row.AddChild(BuildLatticeWindow());
+        row.AddChild(BuildDecorativeArch("2c5f8a", "d4a017"));
+
+        hall.AddChild(row);
+        return hall;
+    }
+
+    private static Control BuildCouncilBand(bool isOtt, string hogName, int legitimacy, int stability)
+    {
+        var band = new PanelContainer
         {
-            BgColor = PoliticsWindow.EmeraldRecess,
-            BorderColor = PoliticsWindow.BrassHair,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            BorderWidthBottom = 1,
-            BorderWidthTop = 0,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 1.25f
+        };
+        band.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("e5dcc8"),
+            BorderColor = PoliticsWindow.BrassDark,
+            BorderWidthTop = 3,
+            BorderWidthBottom = 4,
             ContentMarginLeft = 14f,
             ContentMarginRight = 14f,
-            ContentMarginTop = 12f,
-            ContentMarginBottom = 12f
-        };
-        footer.AddThemeStyleboxOverride("panel", footerStyle);
+            ContentMarginTop = 8f,
+            ContentMarginBottom = 10f
+        });
 
-        var fCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        fCol.AddThemeConstantOverride("separation", 7);
-
-        fCol.AddChild(PoliticsUi.Text($"{metricLabel}  •  %{metricPct}", 11, PoliticsWindow.IvoryText));
-        fCol.AddChild(BuildSlimSegmentedBar(metricPct));
-
-        if (!string.IsNullOrEmpty(metaLeft) || !string.IsNullOrEmpty(metaRight))
+        var entries = new[]
         {
-            var metaRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            var leftLbl = PoliticsUi.Text(metaLeft, 10, PoliticsWindow.MutedBrass);
-            leftLbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            metaRow.AddChild(leftLbl);
-            if (!string.IsNullOrEmpty(metaRight))
-                metaRow.AddChild(PoliticsUi.Text(metaRight, 10, PoliticsWindow.MutedBrass));
-            fCol.AddChild(metaRow);
+            new CouncilEntry("ŞEYHÜLİSLAM", "Mekkî Mehmed Efendi", "Islahata taraftar", PoliticsWindow.EmeraldInk),
+            new CouncilEntry("KAPTÂN-I DERYÂ", "Giritli Hüseyin Paşa", "Islahata taraftar", PoliticsWindow.EmeraldInk),
+            new CouncilEntry("YENİÇERİ AĞASI", "Arapzâde Ahmed Ağa", "Islahata muhalif", PoliticsWindow.CrimsonInk),
+            new CouncilEntry("SADARET KETHÜDASI", "Mustafa Reşid Efendi", "Islahata pek taraftar", PoliticsWindow.EmeraldInk),
+            new CouncilEntry("SADRAZAM", isOtt ? "Koca Yusuf Paşa" : hogName, "", PoliticsWindow.InkBrown, IsGrandVizier: true),
+            new CouncilEntry("BAŞDEFTERDAR", "Mehmed Şerif Efendi", "Islahatta mutedil", new Color("6b5428")),
+            new CouncilEntry("REÎSÜLKÜTTÂB", "Abdullah Birrî Efendi", "Islahatta mutedil", new Color("6b5428")),
+            new CouncilEntry("NİŞANCI", "Törensel pâye", "Bîtaraf", new Color("554d42")),
+        };
+
+        var row = new HBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            Alignment = BoxContainer.AlignmentMode.Center
+        };
+        row.AddThemeConstantOverride("separation", 8);
+
+        foreach (var e in entries)
+        {
+            row.AddChild(e.IsGrandVizier ? BuildGrandVizierCard(e, isOtt) : BuildVizierCard(e));
         }
 
-        footer.AddChild(fCol);
-        col.AddChild(footer);
+        row.AddChild(BuildMetricsCard(legitimacy, stability));
+        band.AddChild(row);
+        return band;
+    }
+
+    private static Control BuildVizierCard(CouncilEntry e)
+    {
+        var col = new VBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            Alignment = BoxContainer.AlignmentMode.End
+        };
+        col.AddThemeConstantOverride("separation", 3);
+
+        // Üst Mavi Üç Hilalli Paşa Sancağı
+        var flagWrap = new HBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center,
+            CustomMinimumSize = new Vector2(0f, 34f)
+        };
+        flagWrap.AddChild(BuildPoleFlag(FlagBlueVizier, 56f, 31f, flipX: false, poleHeight: 36f));
+        col.AddChild(flagWrap);
+
+        // Koyu Petrol Silüet Çerçevesi
+        var frame = MakeBrassFrame(0f, 0f, borderW: 3, expand: true);
+        frame.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("102a30"),
+            BorderColor = PoliticsWindow.SatinBrass,
+            ContentMarginLeft = 4f,
+            ContentMarginRight = 4f,
+            ContentMarginTop = 4f,
+            ContentMarginBottom = 4f,
+            BorderWidthLeft = 3,
+            BorderWidthRight = 3,
+            BorderWidthTop = 3,
+            BorderWidthBottom = 3,
+            CornerRadiusTopLeft = 18,
+            CornerRadiusTopRight = 18
+        });
+        var sil = PoliticsWindow.DisplayLabel("◆", 30, new Color(0.03f, 0.08f, 0.10f, 0.85f), bold: true);
+        sil.HorizontalAlignment = HorizontalAlignment.Center;
+        sil.VerticalAlignment = VerticalAlignment.Center;
+        frame.AddChild(sil);
+        col.AddChild(frame);
+
+        // Alt İsim Plakası
+        var plaque = MakePlaque(padH: 4f, padV: 4f);
+        plaque.CustomMinimumSize = new Vector2(0f, 54f);
+        var pCol = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        pCol.AddThemeConstantOverride("separation", 1);
+
+        var rankLbl = PoliticsWindow.DisplayLabel(e.Rank, 9, PoliticsWindow.InkDark, bold: true);
+        rankLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        rankLbl.ClipText = true;
+        var nameLbl = PoliticsWindow.BodyLabel(e.Name, 12, PoliticsWindow.InkBrown, bold: true);
+        nameLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        nameLbl.ClipText = true;
+        var stLbl = PoliticsWindow.BodyLabel(e.Stance, 11, e.StanceColor, italic: true);
+        stLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        stLbl.ClipText = true;
+
+        pCol.AddChild(rankLbl);
+        pCol.AddChild(nameLbl);
+        pCol.AddChild(stLbl);
+        plaque.AddChild(pCol);
+        col.AddChild(plaque);
 
         return col;
     }
 
-    private static HBoxContainer BuildSlimSegmentedBar(int pct)
+    private static Control BuildGrandVizierCard(CouncilEntry e, bool isOtt)
     {
-        int clamped = System.Math.Clamp(pct, 0, 100);
-        var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", 3);
-
-        for (int i = 0; i < 5; i++)
+        var col = new VBoxContainer
         {
-            int segVal = System.Math.Clamp((clamped - i * 20) * 5, 0, 100);
-            var seg = new ProgressBar
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 1.38f,
+            Alignment = BoxContainer.AlignmentMode.End
+        };
+        col.AddThemeConstantOverride("separation", 4);
+
+        // Sadrazam Çerçevesi + İki Yanında Bowles (1783) Vezir Sancağı
+        var frameHost = new Control
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+
+        var frame = MakeBrassFrame(0f, 0f, borderW: 4, expand: true);
+        frame.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        frame.AddChild(new TextureRect
+        {
+            Texture = PoliticsUi.LoadPortrait(isOtt ? "koca_yusuf_pasa" : "hog_default"),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = Control.TextureFilterEnum.Linear,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
+        frameHost.AddChild(frame);
+
+        // Kavuğun iki yanına simetrik Sadrazam bayrakları
+        var flagTex = LoadResTex(FlagSadrazam);
+        if (flagTex != null)
+        {
+            var leftF = new TextureRect
             {
-                MinValue = 0,
-                MaxValue = 100,
-                Value = segVal,
-                ShowPercentage = false,
-                CustomMinimumSize = new Vector2(0f, 6f),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                Texture = flagTex,
+                FlipH = true,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                AnchorLeft = 0.03f,
+                AnchorRight = 0.36f,
+                AnchorTop = 0.06f,
+                AnchorBottom = 0.28f,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            seg.AddThemeStyleboxOverride("background", PoliticsUi.Box(
-                new Color(0.05f, 0.10f, 0.09f, 1f),
-                PoliticsWindow.BrassFaint,
-                borderW: 1, margin: 0f, radius: 0));
-            seg.AddThemeStyleboxOverride("fill", PoliticsUi.Box(
-                PoliticsWindow.SatinBrass,
-                PoliticsWindow.SatinBrass,
-                borderW: 0, margin: 0f, radius: 0));
-            row.AddChild(seg);
+            var rightF = new TextureRect
+            {
+                Texture = flagTex,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                AnchorLeft = 0.64f,
+                AnchorRight = 0.97f,
+                AnchorTop = 0.06f,
+                AnchorBottom = 0.28f,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            frameHost.AddChild(leftF);
+            frameHost.AddChild(rightF);
         }
 
-        return row;
+        col.AddChild(frameHost);
+
+        var plaque = MakePlaque(padH: 6f, padV: 6f);
+        plaque.CustomMinimumSize = new Vector2(0f, 54f);
+        var pCol = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        pCol.AddThemeConstantOverride("separation", 1);
+        var rankLbl = PoliticsWindow.DisplayLabel(e.Rank, 12, PoliticsWindow.InkDark, bold: true);
+        rankLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        var nameLbl = PoliticsWindow.BodyLabel(e.Name, 16, PoliticsWindow.InkBrown, bold: true);
+        nameLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        pCol.AddChild(rankLbl);
+        pCol.AddChild(nameLbl);
+        plaque.AddChild(pCol);
+        col.AddChild(plaque);
+
+        return col;
+    }
+
+    private static Control BuildMetricsCard(int legitimacy, int stability)
+    {
+        var card = MakePlaque(padH: 10f, padV: 12f);
+        card.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        card.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        card.SizeFlagsStretchRatio = 0.95f;
+
+        var col = new VBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        col.AddThemeConstantOverride("separation", 14);
+
+        AddMetricBlock(col, "MEŞRUİYET", legitimacy, new Color("b88732"));
+        AddMetricBlock(col, "İSTİKRAR", stability, PoliticsWindow.TealInk);
+
+        card.AddChild(col);
+        return card;
+    }
+
+    private static void AddMetricBlock(VBoxContainer parent, string label, int value, Color fillColor)
+    {
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 4);
+        var l = PoliticsWindow.DisplayLabel(label, 11, PoliticsWindow.InkDark, bold: true);
+        l.HorizontalAlignment = HorizontalAlignment.Center;
+        var v = PoliticsWindow.BodyLabel($"%{value}", 26, PoliticsWindow.InkDark, bold: true);
+        v.HorizontalAlignment = HorizontalAlignment.Center;
+        box.AddChild(l);
+        box.AddChild(v);
+        box.AddChild(MakeMeterBar(value, fillColor));
+        parent.AddChild(box);
+    }
+
+    private static Control BuildLedgerSection()
+    {
+        var rug = new PanelContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 0.62f
+        };
+        rug.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = PoliticsWindow.BurgundySpine,
+            BorderColor = new Color("2b1810"),
+            BorderWidthTop = 3,
+            ContentMarginLeft = 64f,
+            ContentMarginRight = 64f,
+            ContentMarginTop = 10f,
+            ContentMarginBottom = 10f
+        });
+
+        var book = new PanelContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        var bStyle = new StyleBoxFlat
+        {
+            BgColor = PoliticsWindow.ParchmentCard,
+            BorderColor = PoliticsWindow.BrassDark,
+            ContentMarginLeft = 18f,
+            ContentMarginRight = 18f,
+            ContentMarginTop = 8f,
+            ContentMarginBottom = 8f
+        };
+        bStyle.SetBorderWidthAll(2);
+        bStyle.SetCornerRadiusAll(4);
+        book.AddThemeStyleboxOverride("panel", bStyle);
+
+        var pages = new HBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        pages.AddThemeConstantOverride("separation", 20);
+
+        pages.AddChild(BuildFactionPage("TARAFTAR ZÜMRELER", PoliticsWindow.TealInk, new[]
+        {
+            ("SARAY", 20, 80),
+            ("KALEMİYE", 20, 68),
+            ("ULEMA", 15, 54),
+        }));
+
+        pages.AddChild(new ColorRect
+        {
+            Color = new Color(0.45f, 0.32f, 0.16f, 0.38f),
+            CustomMinimumSize = new Vector2(3f, 0f),
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        });
+
+        pages.AddChild(BuildFactionPage("MUHALİF ZÜMRELER", PoliticsWindow.CrimsonInk, new[]
+        {
+            ("ÂYÂNLAR", 20, 48),
+            ("YENİÇERİ OCAĞI", 18, 36),
+            ("ŞEHİR ESNAFI", 7, 44),
+        }));
+
+        book.AddChild(pages);
+        rug.AddChild(book);
+        return rug;
+    }
+
+    private static Control BuildFactionPage(string title, Color color, (string Name, int Inf, int Consent)[] items)
+    {
+        var page = new VBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            Alignment = BoxContainer.AlignmentMode.Center
+        };
+        page.AddThemeConstantOverride("separation", 6);
+
+        var hdr = PoliticsWindow.DisplayLabel(title, 13, color, bold: true);
+        hdr.HorizontalAlignment = HorizontalAlignment.Center;
+        page.AddChild(hdr);
+
+        var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 14);
+        foreach (var (name, inf, consent) in items)
+        {
+            var col = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            col.AddThemeConstantOverride("separation", 2);
+            var n = PoliticsWindow.DisplayLabel(name, 11, PoliticsWindow.InkDark, bold: true);
+            n.HorizontalAlignment = HorizontalAlignment.Center;
+            var s = PoliticsWindow.BodyLabel($"Nüfuz %{inf} · Rıza %{consent}", 12, PoliticsWindow.InkBrown, bold: true);
+            s.HorizontalAlignment = HorizontalAlignment.Center;
+            col.AddChild(n);
+            col.AddChild(s);
+            col.AddChild(MakeMeterBar(consent, color));
+            row.AddChild(col);
+        }
+        page.AddChild(row);
+        return page;
+    }
+
+    public static void BuildSummaryTab(VBoxContainer host, CountryState c, string loreLeaders)
+    {
+        var pad = new MarginContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        pad.AddThemeConstantOverride("margin_left", 42);
+        pad.AddThemeConstantOverride("margin_right", 42);
+        pad.AddThemeConstantOverride("margin_top", 28);
+        pad.AddThemeConstantOverride("margin_bottom", 28);
+
+        var card = MakePlaque(padH: 26f, padV: 22f);
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 12);
+        col.AddChild(PoliticsWindow.DisplayLabel($"DEVLET ÖZETİ · {c.DisplayName.ToUpperInvariant()}", 20, PoliticsWindow.InkDark, bold: true));
+        col.AddChild(PoliticsWindow.BodyLabel($"Rejim: {PoliticsUi.RegimeNameTr(c.Regime)}", 18, PoliticsWindow.InkBrown, bold: true));
+        col.AddChild(PoliticsWindow.BodyLabel($"Yönetim: {loreLeaders}", 16, PoliticsWindow.InkBrown));
+        col.AddChild(PoliticsWindow.BodyLabel(PoliticsUi.RegimeDescTr(c.Regime), 16, PoliticsWindow.InkBrown, italic: true));
+        card.AddChild(col);
+        pad.AddChild(card);
+        host.AddChild(pad);
+    }
+
+    public static void BuildLawsTab(VBoxContainer host, CountryState _)
+    {
+        var pad = new MarginContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        pad.AddThemeConstantOverride("margin_left", 42);
+        pad.AddThemeConstantOverride("margin_right", 42);
+        pad.AddThemeConstantOverride("margin_top", 28);
+        pad.AddThemeConstantOverride("margin_bottom", 28);
+
+        var card = MakePlaque(padH: 26f, padV: 22f);
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 12);
+        col.AddChild(PoliticsWindow.DisplayLabel("NİZÂM-I CEDÎD VE TEMEL KANUNLAR", 20, PoliticsWindow.InkDark, bold: true));
+        col.AddChild(PoliticsWindow.BodyLabel("• Nizâm-ı Cedîd Ordusu — Hazırlıkta (Âyân ve Yeniçeri muhalefeti yüksek)", 17, PoliticsWindow.InkBrown));
+        col.AddChild(PoliticsWindow.BodyLabel("• İrâd-ı Cedîd Hazinesi — Görüşülüyor (Başdefterdar mali denge şartı koşuyor)", 17, PoliticsWindow.InkBrown));
+        col.AddChild(PoliticsWindow.BodyLabel("• Daimî Elçilikler — Tasarı (Avrupa başkentlerine ikamet elçileri)", 17, PoliticsWindow.InkBrown));
+        col.AddChild(PoliticsWindow.BodyLabel("• Tersâne Islahatı — Yürürlükte (Kaptân-ı Deryâ denetiminde sürüyor)", 17, PoliticsWindow.EmeraldInk, bold: true));
+        card.AddChild(col);
+        pad.AddChild(card);
+        host.AddChild(pad);
+    }
+
+    private static Control BuildPoleFlag(string resPath, float w, float h, bool flipX, float poleHeight = 82f)
+    {
+        var box = new Control { CustomMinimumSize = new Vector2(w + 6f, Math.Max(h, poleHeight)) };
+        var pole = new ColorRect
+        {
+            Color = PoliticsWindow.SatinBrass,
+            CustomMinimumSize = new Vector2(3f, poleHeight),
+            Position = new Vector2(flipX ? w + 1f : 2f, 0f),
+            Size = new Vector2(3f, poleHeight),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        box.AddChild(pole);
+
+        var tex = LoadResTex(resPath);
+        if (tex != null)
+        {
+            var flag = new TextureRect
+            {
+                Texture = tex,
+                FlipH = flipX,
+                Position = new Vector2(flipX ? 0f : 5f, 2f),
+                Size = new Vector2(w, h),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TextureFilter = Control.TextureFilterEnum.Linear,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            box.AddChild(flag);
+        }
+        return box;
+    }
+
+    private static Control BuildDecorativeArch(string vaseHex, string flowerHex)
+    {
+        var arch = new PanelContainer
+        {
+            CustomMinimumSize = new Vector2(68f, 128f),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+        };
+        arch.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("d6cab0"),
+            BorderColor = new Color("9d8254"),
+            BorderWidthLeft = 3,
+            BorderWidthRight = 3,
+            BorderWidthTop = 3,
+            BorderWidthBottom = 3,
+            CornerRadiusTopLeft = 34,
+            CornerRadiusTopRight = 34
+        });
+        var dot = PoliticsWindow.DisplayLabel("❀", 28, new Color(flowerHex), bold: true);
+        dot.HorizontalAlignment = HorizontalAlignment.Center;
+        dot.VerticalAlignment = VerticalAlignment.Center;
+        arch.AddChild(dot);
+        _ = vaseHex;
+        return arch;
+    }
+
+    private static Control BuildLatticeWindow()
+    {
+        var win = new PanelContainer
+        {
+            CustomMinimumSize = new Vector2(62f, 124f),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+        };
+        win.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("47341f"),
+            BorderColor = new Color("a37a37"),
+            BorderWidthLeft = 3,
+            BorderWidthRight = 3,
+            BorderWidthTop = 3,
+            BorderWidthBottom = 3,
+            CornerRadiusTopLeft = 30,
+            CornerRadiusTopRight = 30
+        });
+        return win;
+    }
+
+    private static PanelContainer MakeBrassFrame(float w, float h, int borderW = 3, bool expand = false)
+    {
+        var p = new PanelContainer
+        {
+            CustomMinimumSize = expand ? Vector2.Zero : new Vector2(w, h),
+            SizeFlagsHorizontal = expand ? Control.SizeFlags.ExpandFill : Control.SizeFlags.ShrinkCenter,
+            SizeFlagsVertical = expand ? Control.SizeFlags.ExpandFill : Control.SizeFlags.ShrinkCenter
+        };
+        var s = new StyleBoxFlat
+        {
+            BgColor = PoliticsWindow.EmeraldRecess,
+            BorderColor = PoliticsWindow.SatinBrass,
+            ContentMarginLeft = 2f,
+            ContentMarginRight = 2f,
+            ContentMarginTop = 2f,
+            ContentMarginBottom = 2f
+        };
+        s.SetBorderWidthAll(borderW);
+        p.AddThemeStyleboxOverride("panel", s);
+        return p;
+    }
+
+    private static PanelContainer MakePlaque(float padH = 10f, float padV = 6f)
+    {
+        var p = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var s = new StyleBoxFlat
+        {
+            BgColor = PoliticsWindow.ParchmentCard,
+            BorderColor = PoliticsWindow.SatinBrass,
+            ContentMarginLeft = padH,
+            ContentMarginRight = padH,
+            ContentMarginTop = padV,
+            ContentMarginBottom = padV
+        };
+        s.SetBorderWidthAll(2);
+        p.AddThemeStyleboxOverride("panel", s);
+        return p;
+    }
+
+    private static ProgressBar MakeMeterBar(int pct, Color fillColor)
+    {
+        var bar = new ProgressBar
+        {
+            MinValue = 0,
+            MaxValue = 100,
+            Value = Math.Clamp(pct, 0, 100),
+            ShowPercentage = false,
+            CustomMinimumSize = new Vector2(0f, 8f),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        var bg = new StyleBoxFlat { BgColor = new Color("d2c1a0"), BorderColor = PoliticsWindow.BrassDark };
+        bg.SetBorderWidthAll(1);
+        bg.SetCornerRadiusAll(4);
+        var fg = new StyleBoxFlat { BgColor = fillColor };
+        fg.SetCornerRadiusAll(4);
+        bar.AddThemeStyleboxOverride("background", bg);
+        bar.AddThemeStyleboxOverride("fill", fg);
+        return bar;
     }
 }
