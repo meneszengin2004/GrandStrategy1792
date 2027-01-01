@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -52,6 +52,7 @@ public partial class GameHud : CanvasLayer
     private string _feedback = "";
     private bool _dirty = true;
     private double _sinceRefresh;
+    private GrandStrategy.GodotClient.Governance.GovernanceScreen _governance = null!;
 
     private SimState State => _sim.State;
     private int PlayerId => State.PlayerCountryId;
@@ -67,6 +68,7 @@ public partial class GameHud : CanvasLayer
         Layer = 3;
         BuildCornerHud();
         BuildPanel();
+        BuildGovernanceHook();
         Refresh();
     }
 
@@ -646,4 +648,29 @@ public partial class GameHud : CanvasLayer
     private static string Millions(long people) => people >= 1_000_000
         ? $"{(people / 1_000_000.0).ToString("N1", Turkish)} milyon"
         : people.ToString("N0", Turkish);
+
+    private void BuildGovernanceHook()
+    {
+        _governance = new GrandStrategy.GodotClient.Governance.GovernanceScreen { Visible = false };
+        AddChild(_governance);
+
+        var govBtn = GrandStrategy.GodotClient.Governance.GovernanceTheme.MakeButton(
+            "YÖNETİM (G)",
+            () => { _governance.Visible = !_governance.Visible; if (_governance.Visible) _governance.RefreshAll(); },
+            accent: true,
+            iconName: "tab_government",
+            fontSize: 13);
+        govBtn.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        govBtn.Position = new Vector2(18, 96);
+        AddChild(govBtn);
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.G)
+        {
+            _governance.Visible = !_governance.Visible;
+            if (_governance.Visible) _governance.RefreshAll();
+        }
+    }
 }
