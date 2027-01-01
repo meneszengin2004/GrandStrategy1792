@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -38,8 +38,6 @@ public partial class GameHud : CanvasLayer
     private ShaderMaterial? _flagMat;
     private Label _date = null!, _speed = null!;
     private Button _pauseButton = null!;
-    private PoliticsPanel _politicsPanel = null!;
-    private TextureButton? _politicsButton;
     private PanelContainer _panel = null!;
     private Label _title = null!, _subtitle = null!;
     private TextureRect _panelFlag = null!;
@@ -69,9 +67,6 @@ public partial class GameHud : CanvasLayer
         Layer = 3;
         BuildCornerHud();
         BuildPanel();
-        _politicsPanel = new PoliticsPanel();
-        AddChild(_politicsPanel);
-        _politicsPanel.Setup(_sim, _info, GetFlagTexture, () => { Refresh(); _onChanged(); });
         Refresh();
     }
 
@@ -169,43 +164,6 @@ public partial class GameHud : CanvasLayer
         }
 
         AddChild(flagRoot);
-
-        // Sol taraf: Siyaset panelini açan Siyaset logosu (mevcut icon_politics.png)
-        if (ResourceLoader.Exists("res://assets/ui/icon_politics.png"))
-        {
-            var polNormal = GD.Load<Texture2D>("res://assets/ui/icon_politics.png");
-            var polHover = ResourceLoader.Exists("res://assets/ui/icon_politics_hover.png")
-                ? GD.Load<Texture2D>("res://assets/ui/icon_politics_hover.png")
-                : polNormal;
-
-            _politicsButton = new TextureButton
-            {
-                Name = "PoliticsButton",
-                AnchorLeft = 0f,
-                AnchorTop = 0f,
-                OffsetLeft = 10f,
-                OffsetTop = 78f,
-                CustomMinimumSize = new Vector2(54f, 54f),
-                Size = new Vector2(54f, 54f),
-                TextureNormal = polNormal,
-                TextureHover = polHover,
-                TexturePressed = polHover,
-                IgnoreTextureSize = true,
-                StretchMode = TextureButton.StretchModeEnum.KeepAspectCentered,
-                TextureFilter = Control.TextureFilterEnum.Linear,
-                FocusMode = Control.FocusModeEnum.None,
-                TooltipText = "Siyaset",
-                MouseDefaultCursorShape = Control.CursorShape.PointingHand
-            };
-            _politicsButton.Pressed += () => _politicsPanel.Toggle();
-            AddChild(_politicsButton);
-        }
-        else
-        {
-            var fallbackPol = Btn("Siyaset", () => _politicsPanel.Toggle(), 12, primary: true);
-            fallbackPol.Position = new Vector2(10f, 78f);
-            AddChild(fallbackPol);
-        }
 
         // Sağ üst: Kompakt tarih ve hız kontrolleri
         var rightCard = new PanelContainer
@@ -394,7 +352,6 @@ public partial class GameHud : CanvasLayer
         _dirty = false;
         _sinceRefresh = 0;
         RefreshTopBar();
-        _politicsPanel?.RefreshIfVisible();
 
         if (_pid < 0 || !State.Provinces.TryGetValue(_pid, out var province))
         {
