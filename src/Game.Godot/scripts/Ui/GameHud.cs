@@ -46,6 +46,8 @@ public partial class GameHud : CanvasLayer
     private Label _stabilityValue = null!;
     private ProgressBar _stabilityBar = null!;
     private PanelContainer _stabilityChip = null!;
+    private Label _popValue = null!;
+    private PanelContainer _popChip = null!;
     private Control _gdpPopup = null!;
     private GdpChartControl _gdpChart = null!;
     private Label _gdpPopupTitle = null!, _gdpPopupValue = null!, _gdpPopupDelta = null!, _gdpPopupMeta = null!;
@@ -274,13 +276,16 @@ public partial class GameHud : CanvasLayer
         var metrics = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         metrics.AddThemeConstantOverride("separation", 10);
 
-        (_gdpChip, _gdpValue) = BuildMetricChip("GSYİH", "$0", GdpAccent, withBar: false);
+        (_gdpChip, _gdpValue) = BuildMetricChip("GSYİH", "$0", GdpAccent, "res://assets/ui/topbar/icon_gdp.png", withBar: false, minWidth: 162f);
         _gdpChip.MouseEntered += ShowGdpPopup;
         _gdpChip.MouseExited += HideGdpPopup;
         metrics.AddChild(_gdpChip);
 
-        (_stabilityChip, _stabilityValue) = BuildMetricChip("İstikrar", "%0", new Color("6abf78"), withBar: true);
+        (_stabilityChip, _stabilityValue) = BuildMetricChip("İstikrar", "%0", new Color("6abf78"), "res://assets/ui/topbar/icon_stability.png", withBar: true, minWidth: 156f);
         metrics.AddChild(_stabilityChip);
+
+        (_popChip, _popValue) = BuildMetricChip("Nüfus", "0", new Color("d8c8a8"), "res://assets/ui/topbar/icon_population.png", withBar: false, minWidth: 150f);
+        metrics.AddChild(_popChip);
 
         row.AddChild(metrics);
 
@@ -463,41 +468,66 @@ public partial class GameHud : CanvasLayer
         _gdpChart.SetData(_gdpHistory);
     }
 
-    private (PanelContainer Chip, Label Value) BuildMetricChip(string caption, string initial, Color dotColor, bool withBar)
+    private (PanelContainer Chip, Label Value) BuildMetricChip(string caption, string initial, Color dotColor, string iconPath, bool withBar, float minWidth = 152f)
     {
         var chip = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(withBar ? 150f : 152f, 36f),
+            CustomMinimumSize = new Vector2(minWidth, 38f),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         var chipBox = new StyleBoxFlat
         {
             BgColor = BarWell,
             BorderColor = BarWellBorder,
-            ContentMarginLeft = 10f,
+            ContentMarginLeft = 9f,
             ContentMarginRight = 10f,
-            ContentMarginTop = 4f,
-            ContentMarginBottom = 4f
+            ContentMarginTop = 3f,
+            ContentMarginBottom = 3f
         };
         chipBox.SetBorderWidthAll(1);
         chipBox.SetCornerRadiusAll(3);
         chip.AddThemeStyleboxOverride("panel", chipBox);
 
-        var col = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        col.AddThemeConstantOverride("separation", 3);
+        var outer = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        outer.AddThemeConstantOverride("separation", 8);
+
+        if (ResourceLoader.Exists(iconPath))
+        {
+            var icon = new TextureRect
+            {
+                Texture = GD.Load<Texture2D>(iconPath),
+                CustomMinimumSize = new Vector2(22f, 22f),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TextureFilter = Control.TextureFilterEnum.Linear,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            outer.AddChild(icon);
+        }
+        else
+        {
+            var dot = new Panel
+            {
+                CustomMinimumSize = new Vector2(8f, 8f),
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            var dotStyle = new StyleBoxFlat { BgColor = dotColor };
+            dotStyle.SetCornerRadiusAll(4);
+            dot.AddThemeStyleboxOverride("panel", dotStyle);
+            outer.AddChild(dot);
+        }
+
+        var col = new VBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+        };
+        col.AddThemeConstantOverride("separation", 2);
 
         var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 7);
-
-        var dot = new Panel
-        {
-            CustomMinimumSize = new Vector2(7f, 7f),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        var dotStyle = new StyleBoxFlat { BgColor = dotColor };
-        dotStyle.SetCornerRadiusAll(4);
-        dot.AddThemeStyleboxOverride("panel", dotStyle);
+        line.AddThemeConstantOverride("separation", 6);
 
         var cap = TopLabel(caption, _uiFont, 11, BarMuted);
         cap.VerticalAlignment = VerticalAlignment.Center;
@@ -507,7 +537,6 @@ public partial class GameHud : CanvasLayer
         val.HorizontalAlignment = HorizontalAlignment.Right;
         val.VerticalAlignment = VerticalAlignment.Center;
 
-        line.AddChild(dot);
         line.AddChild(cap);
         line.AddChild(val);
         col.AddChild(line);
@@ -520,7 +549,7 @@ public partial class GameHud : CanvasLayer
                 MaxValue = 100,
                 Value = 0,
                 ShowPercentage = false,
-                CustomMinimumSize = new Vector2(0f, 5f),
+                CustomMinimumSize = new Vector2(0f, 4f),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
@@ -533,7 +562,8 @@ public partial class GameHud : CanvasLayer
             col.AddChild(_stabilityBar);
         }
 
-        chip.AddChild(col);
+        outer.AddChild(col);
+        chip.AddChild(outer);
         return (chip, val);
     }
 
@@ -915,6 +945,11 @@ public partial class GameHud : CanvasLayer
         _stabilityBar.AddThemeStyleboxOverride("fill", stabFill);
         _stabilityChip.TooltipText = $"İstikrar: %{stab}\nVergi oranı, savaş durumu ve hazine açığından etkilenir.";
 
+        // Nüfus
+        _popValue.Text = FormatPopCompact(c.Population);
+        int provCount = State.ProvincesOf(PlayerId).Count();
+        _popChip.TooltipText = $"Nüfus: {c.Population.ToString("N0", Turkish)}\nEyalet: {provCount}\nOrdu: {c.Soldiers.ToString("N0", Turkish)} asker";
+
         var date = State.CurrentDate.ToCalendarDate();
         _date.Text = date.ToString("d MMM yyyy", Turkish);
         _pauseButton.Text = _sim.IsPaused ? "▶ Başlat" : "❚❚ Duraklat";
@@ -1170,6 +1205,14 @@ public partial class GameHud : CanvasLayer
         if (abs >= 1_000_000.0) return $"{sign}${(abs / 1_000_000.0).ToString("N2", Turkish)} Mn";
         if (abs >= 1_000.0) return $"{sign}${(abs / 1_000.0).ToString("N1", Turkish)} B";
         return $"{sign}${abs.ToString("N0", Turkish)}";
+    }
+
+    private static string FormatPopCompact(long people)
+    {
+        if (people >= 1_000_000_000L) return $"{(people / 1_000_000_000.0).ToString("N2", Turkish)} Mr";
+        if (people >= 1_000_000L) return $"{(people / 1_000_000.0).ToString("N1", Turkish)} Mn";
+        if (people >= 1_000L) return $"{(people / 1_000.0).ToString("N0", Turkish)} B";
+        return people.ToString("N0", Turkish);
     }
 
     private static string FormatUsdExact(double value) =>
