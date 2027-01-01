@@ -48,7 +48,7 @@ public partial class GameHud : CanvasLayer
     private Control _stabilityChip = null!;
     private Label _popValue = null!;
     private Control _popChip = null!;
-    private Label _subTreasury = null!, _subBalance = null!, _subArmy = null!, _subTax = null!, _subProvs = null!;
+    private Label _subArmy = null!, _subTax = null!, _subProvs = null!;
     private Label _warBadge = null!;
     private readonly Button[] _speedPips = new Button[5];
     private Control _gdpPopup = null!;
@@ -193,7 +193,7 @@ public partial class GameHud : CanvasLayer
             OffsetLeft = 0f,
             OffsetRight = 0f,
             OffsetTop = 0f,
-            OffsetBottom = 64f,
+            OffsetBottom = 68f,
             Theme = FermanTheme.GetSharedTheme(),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
@@ -237,22 +237,29 @@ public partial class GameHud : CanvasLayer
         pad.AddThemeConstantOverride("margin_left", 12);
         pad.AddThemeConstantOverride("margin_right", 14);
         pad.AddThemeConstantOverride("margin_top", 2);
-        pad.AddThemeConstantOverride("margin_bottom", 10);
+        pad.AddThemeConstantOverride("margin_bottom", 13);
 
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 14);
 
-        // --- SOL: Oymalı antika pirinç çerçeveli ülke bayrağı ---
+        // --- SOL: Oymalı antika pirinç çerçeveli ülke bayrağı (sabit 68x48, taşmasız) ---
         var flagWrap = new Control
         {
             CustomMinimumSize = new Vector2(68f, 48f),
+            ClipContents = true,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _flagButton = new TextureButton
         {
-            Position = new Vector2(7f, 6f),
-            Size = new Vector2(54f, 36f),
+            AnchorLeft = 0f,
+            AnchorTop = 0f,
+            AnchorRight = 1f,
+            AnchorBottom = 1f,
+            OffsetLeft = 8f,
+            OffsetTop = 7f,
+            OffsetRight = -8f,
+            OffsetBottom = -7f,
             IgnoreTextureSize = true,
             StretchMode = TextureButton.StretchModeEnum.Scale,
             TextureFilter = Control.TextureFilterEnum.Linear,
@@ -268,13 +275,12 @@ public partial class GameHud : CanvasLayer
             var bezel = new TextureRect
             {
                 Texture = GD.Load<Texture2D>("res://assets/ui/topbar/flag_bezel.png"),
-                Position = Vector2.Zero,
-                Size = new Vector2(68f, 48f),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = Control.TextureFilterEnum.Linear,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
+            bezel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             flagWrap.AddChild(bezel);
         }
         row.AddChild(flagWrap);
@@ -313,17 +319,6 @@ public partial class GameHud : CanvasLayer
 
         (_popChip, _popValue) = BuildStatBlock("Nüfus", "0", "res://assets/ui/topbar/icon_population.png", BarText, withBar: false);
         row.AddChild(_popChip);
-
-        row.AddChild(BarSeparator(28f));
-
-        // Hazine + aylık net denge (iki satırlı sade blok)
-        var treasCol = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
-        treasCol.AddThemeConstantOverride("separation", 0);
-        _subTreasury = TopLabel("0", _uiFontBold, 15, BarGold, shadow: true);
-        _subBalance = TopLabel("+0 / ay", _uiFontBold, 10, GoodBright, shadow: true);
-        treasCol.AddChild(_subTreasury);
-        treasCol.AddChild(_subBalance);
-        row.AddChild(treasCol);
 
         row.AddChild(BarSeparator(28f));
 
@@ -427,7 +422,7 @@ public partial class GameHud : CanvasLayer
         }
 
         var col = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
-        col.AddThemeConstantOverride("separation", 1);
+        col.AddThemeConstantOverride("separation", 0);
 
         var val = TopLabel(initial, _uiFontBold, 15, valueColor, shadow: true);
         col.AddChild(val);
@@ -538,7 +533,7 @@ public partial class GameHud : CanvasLayer
         if (_gdpPopup == null) return;
         UpdateGdpPopupContent();
         var rect = _gdpChip.GetGlobalRect();
-        _gdpPopup.Position = new Vector2(rect.Position.X, 68f);
+        _gdpPopup.Position = new Vector2(rect.Position.X, 72f);
         _gdpPopup.Visible = true;
     }
 
@@ -797,7 +792,7 @@ public partial class GameHud : CanvasLayer
             AnchorBottom = 1f,
             OffsetLeft = -428f,
             OffsetRight = -12f,
-            OffsetTop = 70f,
+            OffsetTop = 74f,
             OffsetBottom = -42f,
             Visible = false,
             Theme = FermanTheme.GetSharedTheme()
@@ -982,11 +977,7 @@ public partial class GameHud : CanvasLayer
         int provCount = State.ProvincesOf(PlayerId).Count();
         _popChip.TooltipText = $"Nüfus: {c.Population.ToString("N0", Turkish)}\nEyalet: {provCount}\nOrdu: {c.Soldiers.ToString("N0", Turkish)} asker";
 
-        // Alt katman özet verileri (tamamen CountryState'ten)
-        _subTreasury.Text = Num(c.Treasury);
-        var bal = c.Budget.Balance;
-        _subBalance.Text = $"{Signed(bal)} / ay";
-        _subBalance.AddThemeColorOverride("font_color", bal < Fixed64.Zero ? BadBright : GoodBright);
+        // Ordu ve eyalet özeti
         _subArmy.Text = FormatPopCompact(c.Soldiers);
         _subTax.Text = $"Vergi %{Pct(c.TaxRate)}";
         _subProvs.Text = $"{provCount} eyalet";
