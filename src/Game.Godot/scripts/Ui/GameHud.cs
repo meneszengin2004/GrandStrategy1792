@@ -122,10 +122,18 @@ public partial class GameHud : CanvasLayer
     private static Button Btn(string text, Action onPressed, int size = 13, bool primary = false, bool danger = false) =>
         FermanTheme.StyledButton(text, onPressed, primary: primary, danger: danger, size: size);
 
+    // Alt durum çubuğu (Map3DPrototype.cs) ile birebir uyumlu koyu espresso & eskitilmiş pirinç palet
+    private static readonly Color BarBg = new(0.09f, 0.075f, 0.058f, 0.90f);
+    private static readonly Color BarBorder = new(0.65f, 0.52f, 0.30f, 0.72f);
+    private static readonly Color BarWell = new(0.04f, 0.032f, 0.025f, 0.62f);
+    private static readonly Color BarWellBorder = new(0.65f, 0.52f, 0.30f, 0.38f);
+    private static readonly Color BarText = new("f3e7ce");
+    private static readonly Color BarGold = new("d6bd8a");
+    private static readonly Color BarMuted = new(0.84f, 0.74f, 0.54f, 0.78f);
+
     private void BuildCornerHud()
     {
-        // Tam genişlik üst şerit (EU4 / Victoria 3 tarzı):
-        // Sol: dalgalanan bayrak + devlet adı | Orta: GSYİH ($) ve İstikrar (%) | Sağ: tarih ve hız
+        // Tam genişlik koyu üst şerit: alt durum çubuğuyla haritayı tek bir çerçeve gibi sarar
         var topBar = new PanelContainer
         {
             Name = "TopBar",
@@ -136,38 +144,38 @@ public partial class GameHud : CanvasLayer
             OffsetLeft = 0f,
             OffsetRight = 0f,
             OffsetTop = 0f,
-            OffsetBottom = 52f,
+            OffsetBottom = 50f,
             Theme = FermanTheme.GetSharedTheme(),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         var barStyle = new StyleBoxFlat
         {
-            BgColor = FermanTheme.ParchmentBase,
-            BorderColor = FermanTheme.IznikCobalt,
-            BorderWidthBottom = 2,
+            BgColor = BarBg,
+            BorderColor = BarBorder,
+            BorderWidthBottom = 1,
             ContentMarginLeft = 10f,
-            ContentMarginRight = 12f,
-            ContentMarginTop = 5f,
-            ContentMarginBottom = 5f,
-            ShadowColor = new Color(0.11f, 0.08f, 0.04f, 0.34f),
-            ShadowSize = 5,
+            ContentMarginRight = 14f,
+            ContentMarginTop = 4f,
+            ContentMarginBottom = 4f,
+            ShadowColor = new Color(0f, 0f, 0f, 0.45f),
+            ShadowSize = 6,
             ShadowOffset = new Vector2(0f, 2f)
         };
         topBar.AddThemeStyleboxOverride("panel", barStyle);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 12);
+        row.AddThemeConstantOverride("separation", 14);
 
-        // Sol bayrağın şerit üzerinde yer kapladığı alan (direk + dalgalanan bayrak bunun üstünde çizilir)
+        // Sol bayrak boşluğu (bayrak direği + dalgalanan bayrak şeridin üzerinde çizilir)
         row.AddChild(new Control
         {
             CustomMinimumSize = new Vector2(68f, 0f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         });
 
-        _topCountry = FermanTheme.DisplayLabel("", 14, FermanTheme.IznikNavy);
-        _topCountry.CustomMinimumSize = new Vector2(140f, 0f);
-        _topCountry.ClipText = true;
+        // Devlet adı — kesilmeden tam görünür, tıklanınca devlet panelini açar
+        _topCountry = FermanTheme.DisplayLabel("", 15, BarText, shadow: true);
+        _topCountry.ClipText = false;
         _topCountry.VerticalAlignment = VerticalAlignment.Center;
         _topCountry.MouseFilter = Control.MouseFilterEnum.Stop;
         _topCountry.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
@@ -183,17 +191,17 @@ public partial class GameHud : CanvasLayer
 
         // Orta göstergeler: GSYİH ($) ve İstikrar (%)
         var metrics = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        metrics.AddThemeConstantOverride("separation", 10);
+        metrics.AddThemeConstantOverride("separation", 12);
 
-        (_gdpChip, _gdpValue) = BuildMetricChip("GSYİH", "$0", withBar: false);
+        (_gdpChip, _gdpValue) = BuildMetricChip("GSYİH", "$0", new Color("d6a84f"), withBar: false);
         metrics.AddChild(_gdpChip);
 
-        (_stabilityChip, _stabilityValue) = BuildMetricChip("İSTİKRAR", "%0", withBar: true);
+        (_stabilityChip, _stabilityValue) = BuildMetricChip("İSTİKRAR", "%0", new Color("6abf78"), withBar: true);
         metrics.AddChild(_stabilityChip);
 
         row.AddChild(metrics);
 
-        // Esnek boşluk — tarih ve hız kontrollerini sağa yaslar
+        // Esnek boşluk — zaman kontrollerini sağa yaslar
         row.AddChild(new Control
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -202,31 +210,53 @@ public partial class GameHud : CanvasLayer
 
         row.AddChild(BarSeparator());
 
-        // Sağ: tarih ve hız kontrolleri
+        // Sağ: Tarih ve bütünleşik hız kontrolü
         var rightRow = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        rightRow.AddThemeConstantOverride("separation", 6);
-        _date = FermanTheme.DisplayLabel("", 13, FermanTheme.IznikNavy);
-        _date.CustomMinimumSize = new Vector2(104f, 0f);
+        rightRow.AddThemeConstantOverride("separation", 10);
+
+        _date = FermanTheme.DisplayLabel("", 14, BarText, shadow: true);
         _date.HorizontalAlignment = HorizontalAlignment.Right;
         _date.VerticalAlignment = VerticalAlignment.Center;
-        _pauseButton = Btn("", TogglePause, 12, primary: true);
-        _pauseButton.CustomMinimumSize = new Vector2(96f, 0f);
-        _speed = FermanTheme.DisplayLabel("", 12, FermanTheme.BronzeDark);
-        _speed.CustomMinimumSize = new Vector2(26f, 0f);
+        rightRow.AddChild(_date);
+
+        _pauseButton = BarBtn("", TogglePause, width: 98f, accent: true);
+        rightRow.AddChild(_pauseButton);
+
+        // − 2x + tek bir koyu kapsül içinde
+        var speedBox = new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        var speedStyle = new StyleBoxFlat
+        {
+            BgColor = BarWell,
+            BorderColor = BarWellBorder,
+            ContentMarginLeft = 4f,
+            ContentMarginRight = 4f,
+            ContentMarginTop = 2f,
+            ContentMarginBottom = 2f
+        };
+        speedStyle.SetBorderWidthAll(1);
+        speedStyle.SetCornerRadiusAll(3);
+        speedBox.AddThemeStyleboxOverride("panel", speedStyle);
+
+        var speedRow = new HBoxContainer();
+        speedRow.AddThemeConstantOverride("separation", 2);
+        var minusBtn = BarBtn("−", () => ChangeSpeed(-1), width: 26f, flat: true);
+        _speed = FermanTheme.DisplayLabel("", 13, BarGold, shadow: true);
+        _speed.CustomMinimumSize = new Vector2(28f, 0f);
         _speed.HorizontalAlignment = HorizontalAlignment.Center;
         _speed.VerticalAlignment = VerticalAlignment.Center;
+        var plusBtn = BarBtn("+", () => ChangeSpeed(1), width: 26f, flat: true);
+        speedRow.AddChild(minusBtn);
+        speedRow.AddChild(_speed);
+        speedRow.AddChild(plusBtn);
+        speedBox.AddChild(speedRow);
+        rightRow.AddChild(speedBox);
 
-        rightRow.AddChild(_date);
-        rightRow.AddChild(_pauseButton);
-        rightRow.AddChild(Btn(" − ", () => ChangeSpeed(-1), 12));
-        rightRow.AddChild(_speed);
-        rightRow.AddChild(Btn(" + ", () => ChangeSpeed(1), 12));
         row.AddChild(rightRow);
 
         topBar.AddChild(row);
         AddChild(topBar);
 
-        // Sol üst: Pirinç direkte dalgalanan ülke bayrağı (şeridin alt kenarından hafifçe sarkar)
+        // Sol üst: Pirinç direkte dalgalanan ülke bayrağı
         var flagRoot = new Control
         {
             Name = "FlagRoot",
@@ -234,7 +264,7 @@ public partial class GameHud : CanvasLayer
             AnchorTop = 0f,
             OffsetLeft = 0f,
             OffsetTop = 0f,
-            CustomMinimumSize = new Vector2(74f, 68f),
+            CustomMinimumSize = new Vector2(74f, 66f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
 
@@ -247,7 +277,7 @@ public partial class GameHud : CanvasLayer
         _flagButton = new TextureButton
         {
             Position = new Vector2(6f, 2f),
-            Size = new Vector2(64f, 48f),
+            Size = new Vector2(62f, 44f),
             IgnoreTextureSize = true,
             StretchMode = TextureButton.StretchModeEnum.Scale,
             TextureFilter = Control.TextureFilterEnum.Linear,
@@ -266,7 +296,7 @@ public partial class GameHud : CanvasLayer
             var pole = new TextureRect
             {
                 Position = new Vector2(1f, 0f),
-                Size = new Vector2(12f, 68f),
+                Size = new Vector2(12f, 66f),
                 Texture = GD.Load<Texture2D>("res://assets/ui/flagpole_brass.png"),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
@@ -279,36 +309,74 @@ public partial class GameHud : CanvasLayer
         AddChild(flagRoot);
     }
 
-    private (PanelContainer Chip, Label Value) BuildMetricChip(string caption, string initial, bool withBar)
+    private (PanelContainer Chip, Label Value) BuildMetricChip(string caption, string initial, Color dotColor, bool withBar)
     {
         var chip = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(withBar ? 128f : 140f, 38f),
+            CustomMinimumSize = new Vector2(withBar ? 156f : 158f, 36f),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
-        var chipBox = FermanTheme.Box(FermanTheme.ParchmentCard, FermanTheme.BrassSoft, borderW: 1, margin: 4f, radius: 2);
-        chipBox.ContentMarginLeft = 10f;
-        chipBox.ContentMarginRight = 10f;
+        var chipBox = new StyleBoxFlat
+        {
+            BgColor = BarWell,
+            BorderColor = BarWellBorder,
+            ContentMarginLeft = 10f,
+            ContentMarginRight = 10f,
+            ContentMarginTop = 4f,
+            ContentMarginBottom = 4f
+        };
+        chipBox.SetBorderWidthAll(1);
+        chipBox.SetCornerRadiusAll(3);
         chip.AddThemeStyleboxOverride("panel", chipBox);
 
         var col = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        col.AddThemeConstantOverride("separation", 1);
+        col.AddThemeConstantOverride("separation", 3);
 
         var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 6);
-        var cap = FermanTheme.DisplayLabel(caption, 10, FermanTheme.InkMuted);
+        line.AddThemeConstantOverride("separation", 7);
+
+        // Minimal geometrik rozet (eksik glif riski yok)
+        var dot = new Panel
+        {
+            CustomMinimumSize = new Vector2(8f, 8f),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var dotStyle = new StyleBoxFlat { BgColor = dotColor };
+        dotStyle.SetCornerRadiusAll(4);
+        dot.AddThemeStyleboxOverride("panel", dotStyle);
+
+        var cap = FermanTheme.DisplayLabel(caption, 10, BarMuted);
         cap.VerticalAlignment = VerticalAlignment.Center;
-        var val = FermanTheme.DisplayLabel(initial, 13, FermanTheme.InkDeep);
+
+        var val = FermanTheme.DisplayLabel(initial, 14, BarText, shadow: true);
         val.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         val.HorizontalAlignment = HorizontalAlignment.Right;
         val.VerticalAlignment = VerticalAlignment.Center;
+
+        line.AddChild(dot);
         line.AddChild(cap);
         line.AddChild(val);
         col.AddChild(line);
 
         if (withBar)
         {
-            _stabilityBar = FermanTheme.ThinBar(0, FermanTheme.GoodFill, height: 4f);
+            _stabilityBar = new ProgressBar
+            {
+                MinValue = 0,
+                MaxValue = 100,
+                Value = 0,
+                ShowPercentage = false,
+                CustomMinimumSize = new Vector2(0f, 5f),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            var bgBar = new StyleBoxFlat { BgColor = new Color(1f, 1f, 1f, 0.12f) };
+            bgBar.SetCornerRadiusAll(2);
+            _stabilityBar.AddThemeStyleboxOverride("background", bgBar);
+            var fillBar = new StyleBoxFlat { BgColor = dotColor };
+            fillBar.SetCornerRadiusAll(2);
+            _stabilityBar.AddThemeStyleboxOverride("fill", fillBar);
             col.AddChild(_stabilityBar);
         }
 
@@ -316,10 +384,56 @@ public partial class GameHud : CanvasLayer
         return (chip, val);
     }
 
+    private static Button BarBtn(string text, Action onPressed, float width = 0f, bool accent = false, bool flat = false)
+    {
+        var btn = new Button
+        {
+            Text = text,
+            FocusMode = Control.FocusModeEnum.None,
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            CustomMinimumSize = new Vector2(width, 30f)
+        };
+        btn.AddThemeFontOverride("font", FermanTheme.DisplayFont);
+        btn.AddThemeFontSizeOverride("font_size", flat ? 14 : 11);
+
+        var norm = new StyleBoxFlat
+        {
+            BgColor = flat ? Colors.Transparent : (accent ? new Color(0.11f, 0.27f, 0.39f, 0.95f) : BarWell),
+            BorderColor = flat ? Colors.Transparent : (accent ? new Color("c79e4c") : BarWellBorder),
+            ContentMarginLeft = flat ? 4f : 10f,
+            ContentMarginRight = flat ? 4f : 10f,
+            ContentMarginTop = 2f,
+            ContentMarginBottom = 2f
+        };
+        norm.SetBorderWidthAll(flat ? 0 : 1);
+        norm.SetCornerRadiusAll(3);
+
+        var hov = new StyleBoxFlat
+        {
+            BgColor = accent ? new Color(0.16f, 0.36f, 0.50f, 1f) : new Color(0.65f, 0.52f, 0.30f, 0.24f),
+            BorderColor = accent ? new Color("e8c87a") : BarBorder,
+            ContentMarginLeft = flat ? 4f : 10f,
+            ContentMarginRight = flat ? 4f : 10f,
+            ContentMarginTop = 2f,
+            ContentMarginBottom = 2f
+        };
+        hov.SetBorderWidthAll(flat ? 0 : 1);
+        hov.SetCornerRadiusAll(3);
+
+        btn.AddThemeStyleboxOverride("normal", norm);
+        btn.AddThemeStyleboxOverride("hover", hov);
+        btn.AddThemeStyleboxOverride("pressed", hov);
+        btn.AddThemeColorOverride("font_color", accent ? BarText : BarGold);
+        btn.AddThemeColorOverride("font_hover_color", new Color("fff5dc"));
+        btn.AddThemeColorOverride("font_pressed_color", new Color("e8c87a"));
+        btn.Pressed += onPressed;
+        return btn;
+    }
+
     private static ColorRect BarSeparator() => new()
     {
-        Color = FermanTheme.BrassSoft,
-        CustomMinimumSize = new Vector2(1f, 30f),
+        Color = new Color(0.65f, 0.52f, 0.30f, 0.32f),
+        CustomMinimumSize = new Vector2(1f, 26f),
         SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         MouseFilter = Control.MouseFilterEnum.Ignore
     };
@@ -368,7 +482,7 @@ public partial class GameHud : CanvasLayer
             AnchorBottom = 1f,
             OffsetLeft = -428f,
             OffsetRight = -12f,
-            OffsetTop = 62f,
+            OffsetTop = 58f,
             OffsetBottom = -42f,
             Visible = false,
             Theme = FermanTheme.GetSharedTheme()
@@ -537,9 +651,12 @@ public partial class GameHud : CanvasLayer
         // İstikrar (%)
         int stab = Pct(c.Stability);
         _stabilityValue.Text = $"%{stab}";
-        _stabilityValue.AddThemeColorOverride("font_color", FermanTheme.RatingTextColor(stab));
+        Color stabColor = stab >= 65 ? new Color("6abf78") : (stab >= 45 ? new Color("e0a943") : new Color("df5c55"));
+        _stabilityValue.AddThemeColorOverride("font_color", stabColor);
         _stabilityBar.Value = System.Math.Clamp(stab, 0, 100);
-        _stabilityBar.AddThemeStyleboxOverride("fill", FermanTheme.Box(FermanTheme.RatingColor(stab), FermanTheme.RatingColor(stab), 0, 0f, 1));
+        var stabFill = new StyleBoxFlat { BgColor = stabColor };
+        stabFill.SetCornerRadiusAll(2);
+        _stabilityBar.AddThemeStyleboxOverride("fill", stabFill);
         _stabilityChip.TooltipText = $"İstikrar: %{stab}\nVergi oranı, savaş durumu ve hazine açığından etkilenir.";
 
         var date = State.CurrentDate.ToCalendarDate();
