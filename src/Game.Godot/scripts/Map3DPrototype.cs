@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -1616,9 +1616,9 @@ public partial class Map3DPrototype : Node3D
             else if (k.Keycode == Key.Key5) SetMapMode(4);
             else if (k.Keycode == Key.Key6) SetMapMode(5);
             else if (k.Keycode == Key.Key7) SetMapMode(6);
-            else if (k.Keycode == Key.Space) _hud?.TogglePause();
-            else if (k.Keycode is Key.Equal or Key.KpAdd) _hud?.ChangeSpeed(1);
-            else if (k.Keycode is Key.Minus or Key.KpSubtract) _hud?.ChangeSpeed(-1);
+            else if (k.Keycode == Key.Space && _sim != null) _sim.IsPaused = !_sim.IsPaused;
+            else if (k.Keycode is Key.Equal or Key.KpAdd && _sim != null) _sim.SpeedLevel = Mathf.Clamp(_sim.SpeedLevel + 1, 1, 5);
+            else if (k.Keycode is Key.Minus or Key.KpSubtract && _sim != null) _sim.SpeedLevel = Mathf.Clamp(_sim.SpeedLevel - 1, 1, 5);
         else if (k.Keycode == Key.F10)
         {
             _atlasDebug = (_atlasDebug + 1) % 4;
@@ -1640,7 +1640,6 @@ public partial class Map3DPrototype : Node3D
                 _selectedId = _hoveredId;
                 _land.SetShaderParameter("hovered_id", _hoveredId);
                 _land.SetShaderParameter("selected_id", _selectedId);
-                _hud?.SelectProvince(_selectedId);
                 UpdateStatusBar();
             }
         }

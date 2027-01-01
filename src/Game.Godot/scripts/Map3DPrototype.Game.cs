@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -13,7 +13,6 @@ public partial class Map3DPrototype
 {
     private const ulong CampaignSeed = 1792;
     private SimulationBridge? _sim;
-    private GameHud? _hud;
     private int _seasonMonth = 1;
 
     private void InitGame()
@@ -43,19 +42,6 @@ public partial class Map3DPrototype
             }
 
             _sim = new SimulationBridge(state);
-            _hud = new GameHud { Name = "GameHud" };
-            AddChild(_hud);
-            _hud.Setup(_sim,
-                new HudInfo(
-                    pid => _provCenters.TryGetValue(pid, out var center)
-                        ? DescribeTerrain(center)
-                        : DescribeTerrain(GeoToMap(topology[pid])),
-                    name => _countryMeta.TryGetValue(name, out var meta)
-                        ? (string.Join("  •  ", new[] { meta.Head, meta.Gov }.Where(s => s.Length > 0)), meta.Note)
-                        : ("", ""),
-                    pid => _provColors.TryGetValue(pid, out var col) ? col : Colors.Gray),
-                RefreshDiplomacyMap);
-            _hud.SelectionChanged += OnHudSelection;
             UpdateStatusBar();
         }
         catch (Exception ex)
@@ -63,13 +49,6 @@ public partial class Map3DPrototype
             GD.PushError($"Oynanış başlatılamadı: {ex}");
             _statusLabel.Text = $"Oynanış başlatılamadı: {ex.Message}";
         }
-    }
-
-    private void OnHudSelection(int pid)
-    {
-        _selectedId = pid;
-        _land.SetShaderParameter("selected_id", _selectedId);
-        UpdateStatusBar();
     }
 
     private Vector2 GeoToMap(ProvinceGeo geo) =>
@@ -90,7 +69,6 @@ public partial class Map3DPrototype
     private void AdvanceGame(double delta)
     {
         if (_sim == null || _sim.Advance(delta) == 0) return;
-        _hud?.MarkDirty();
 
         var date = _sim.State.CurrentDate.ToCalendarDate();
         if (date.Month != _seasonMonth)
