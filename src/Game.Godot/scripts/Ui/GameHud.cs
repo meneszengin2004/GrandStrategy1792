@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -34,33 +34,9 @@ public partial class GameHud : CanvasLayer
     private HudInfo _info = null!;
     private Action _onChanged = () => { };
 
-    // Sim.Core'daki aylık üretim birimi (MonthlyGdp) doğrudan 1:1 Dolar olarak gösterilir.
-    // Tarihsel ölçeklendirme yapmak isterseniz bu katsayıyı değiştirin.
-    private const double GdpToDollarRate = 1.0;
-
     private TextureButton _flagButton = null!;
     private ShaderMaterial? _flagMat;
-    private Label _topCountry = null!;
-    private Label _gdpValue = null!;
-    private Control _gdpChip = null!;
-    private Label _stabilityValue = null!;
-    private ProgressBar _stabilityBar = null!;
-    private Control _stabilityChip = null!;
-    private Label _popValue = null!;
-    private Control _popChip = null!;
-    private Label _subArmy = null!, _subTax = null!, _subProvs = null!;
-    private Label _warBadge = null!;
-    private readonly Button[] _speedPips = new Button[5];
-    private Control _gdpPopup = null!;
-    private GdpChartControl _gdpChart = null!;
-    private Label _gdpPopupTitle = null!, _gdpPopupValue = null!, _gdpPopupDelta = null!, _gdpPopupMeta = null!;
-    private readonly List<(string Label, double Value)> _gdpHistory = new();
-    private int _gdpHistoryCountryId = -1;
-    private int _gdpLastMonthKey = -1;
-    private Font _uiFont = null!;
-    private Font _uiFontBold = null!;
-    private Font _serifTitleFont = null!;
-    private Label _date = null!, _pauseStatus = null!, _speed = null!;
+    private Label _date = null!, _speed = null!;
     private Button _pauseButton = null!;
     private PanelContainer _panel = null!;
     private Label _title = null!, _subtitle = null!;
@@ -136,612 +112,86 @@ public partial class GameHud : CanvasLayer
     private static Button Btn(string text, Action onPressed, int size = 13, bool primary = false, bool danger = false) =>
         FermanTheme.StyledButton(text, onPressed, primary: primary, danger: danger, size: size);
 
-    // Victoria 3 estetiğinde koyu arduvaz-zümrüt & şampanya altını üst panel paleti
-    private static readonly Color BarText = new("f0e7d4");
-    private static readonly Color BarChampagne = new("d7c6a2");
-    private static readonly Color BarGold = new("ebd08b");
-    private static readonly Color BarMuted = new(0.82f, 0.77f, 0.66f, 0.68f);
-    private static readonly Color BarHairline = new(0.75f, 0.64f, 0.42f, 0.22f);
-    private static readonly Color GoodSage = new("7cd082");
-    private static readonly Color BadCoral = new("e26a62");
-
-    private void InitTopBarFonts()
-    {
-        _uiFont = new SystemFont
-        {
-            FontNames = new[] { "Segoe UI", "Inter", "Noto Sans", "Liberation Sans", "Arial" },
-            FontWeight = 500,
-            Antialiasing = TextServer.FontAntialiasing.Gray
-        };
-        _uiFontBold = new SystemFont
-        {
-            FontNames = new[] { "Segoe UI", "Inter", "Noto Sans", "Liberation Sans", "Arial" },
-            FontWeight = 700,
-            Antialiasing = TextServer.FontAntialiasing.Gray
-        };
-        _serifTitleFont = FermanTheme.BodyBold;
-    }
-
-    private static Label TopLabel(string text, Font font, int size, Color color, bool shadow = false)
-    {
-        var lbl = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
-        lbl.AddThemeFontOverride("font", font);
-        lbl.AddThemeFontSizeOverride("font_size", size);
-        lbl.AddThemeColorOverride("font_color", color);
-        if (shadow)
-        {
-            lbl.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.55f));
-            lbl.AddThemeConstantOverride("shadow_offset_x", 0);
-            lbl.AddThemeConstantOverride("shadow_offset_y", 1);
-        }
-        return lbl;
-    }
-
     private void BuildCornerHud()
     {
-        InitTopBarFonts();
-
-        // İnce, ferah ve sakin 56px üst şerit (Victoria 3 ritminde iki satırlı bilgi kümesi)
-        var topBar = new Control
+        // Sol üst: Victoria 3 tarzı pirinç direkte dalgalanan 4K ülke bayrağı (kutu/çerçeve ve istatistik yok)
+        var flagRoot = new Control
         {
-            Name = "TopBar",
             AnchorLeft = 0f,
-            AnchorRight = 1f,
             AnchorTop = 0f,
-            AnchorBottom = 0f,
             OffsetLeft = 0f,
-            OffsetRight = 0f,
             OffsetTop = 0f,
-            OffsetBottom = 56f,
-            Theme = FermanTheme.GetSharedTheme(),
-            MouseFilter = Control.MouseFilterEnum.Stop
-        };
-
-        // İpeksi koyu arduvaz-zümrüt arka plan dokusu
-        if (ResourceLoader.Exists("res://assets/ui/topbar/topbar_bg.png"))
-        {
-            var bgTex = new TextureRect
-            {
-                Texture = GD.Load<Texture2D>("res://assets/ui/topbar/topbar_bg.png"),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.Scale,
-                TextureFilter = Control.TextureFilterEnum.Linear,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            bgTex.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            topBar.AddChild(bgTex);
-        }
-        else
-        {
-            var fallback = new ColorRect { Color = new Color("1b2321"), MouseFilter = Control.MouseFilterEnum.Ignore };
-            fallback.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            topBar.AddChild(fallback);
-        }
-
-        // Alt ince şampanya-altın çizgi (doku içinde de var, düşük çözünürlükte netlik sağlar)
-        var botLine = new ColorRect
-        {
-            Color = new Color(0.68f, 0.56f, 0.34f, 0.55f),
-            AnchorLeft = 0f,
-            AnchorRight = 1f,
-            AnchorTop = 1f,
-            AnchorBottom = 1f,
-            OffsetTop = -1f,
+            CustomMinimumSize = new Vector2(74f, 68f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        topBar.AddChild(botLine);
 
-        var row = new HBoxContainer();
-        row.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        row.AddThemeConstantOverride("separation", 14);
-
-        // --- SOL: Büyük, sade şampanya kenarlıklı bayrak (çerçeve taşması ve kesilme yok) ---
-        var flagBorder = new PanelContainer
-        {
-            CustomMinimumSize = new Vector2(80f, 54f),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        var fbStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0f, 0f, 0f, 0.35f),
-            BorderColor = new Color(0.72f, 0.60f, 0.36f, 0.58f),
-            BorderWidthRight = 1,
-            ContentMarginLeft = 0f,
-            ContentMarginRight = 1f,
-            ContentMarginTop = 0f,
-            ContentMarginBottom = 1f
-        };
-        flagBorder.AddThemeStyleboxOverride("panel", fbStyle);
+        var waveShader = ResourceLoader.Exists("res://shaders/flag_wave.gdshader")
+            ? GD.Load<Shader>("res://shaders/flag_wave.gdshader")
+            : null;
+        if (waveShader != null)
+            _flagMat = new ShaderMaterial { Shader = waveShader };
 
         _flagButton = new TextureButton
         {
-            CustomMinimumSize = new Vector2(78f, 52f),
+            Position = new Vector2(6f, 2f),
+            Size = new Vector2(64f, 48f),
             IgnoreTextureSize = true,
             StretchMode = TextureButton.StretchModeEnum.Scale,
             TextureFilter = Control.TextureFilterEnum.Linear,
             FocusMode = Control.FocusModeEnum.None,
             TooltipText = "Devlet panelini aç",
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            Material = _flagMat
         };
         _flagButton.Pressed += ShowOwnCountry;
-        flagBorder.AddChild(_flagButton);
-        row.AddChild(flagBorder);
+        _flagButton.MouseEntered += () => _flagMat?.SetShaderParameter("hover_boost", 0.14f);
+        _flagButton.MouseExited += () => _flagMat?.SetShaderParameter("hover_boost", 0.0f);
+        flagRoot.AddChild(_flagButton);
 
-        // --- BAYRAĞIN HEMEN YANI: İki satırlı zarif küme ---
-        var stackCol = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        stackCol.AddThemeConstantOverride("separation", 2);
-
-        // 1. Satır: Ana sayılar (GSYİH, İstikrar, Nüfus) — ferah, renk kodlu, ikonlu
-        var row1 = new HBoxContainer();
-        row1.AddThemeConstantOverride("separation", 22);
-
-        (_gdpChip, _gdpValue) = BuildSleekMetric("$0", "res://assets/ui/topbar/icon_gdp.png", BarGold, withBar: false);
-        _gdpChip.MouseEntered += ShowGdpPopup;
-        _gdpChip.MouseExited += HideGdpPopup;
-        row1.AddChild(_gdpChip);
-
-        (_stabilityChip, _stabilityValue) = BuildSleekMetric("%0", "res://assets/ui/topbar/icon_stability.png", GoodSage, withBar: true);
-        row1.AddChild(_stabilityChip);
-
-        (_popChip, _popValue) = BuildSleekMetric("0", "res://assets/ui/topbar/icon_population.png", BarText, withBar: false);
-        row1.AddChild(_popChip);
-
-        _warBadge = TopLabel("", _uiFontBold, 11, BadCoral, shadow: true);
-        _warBadge.VerticalAlignment = VerticalAlignment.Center;
-        _warBadge.Visible = false;
-        row1.AddChild(_warBadge);
-
-        stackCol.AddChild(row1);
-
-        // 2. Satır: Sakin ikincil bilgi bandı — Devlet adı • Ordu • Vergi • Eyalet
-        var row2 = new HBoxContainer();
-        row2.AddThemeConstantOverride("separation", 10);
-
-        _topCountry = TopLabel("", _serifTitleFont, 15, BarChampagne, shadow: true);
-        _topCountry.VerticalAlignment = VerticalAlignment.Center;
-        _topCountry.MouseFilter = Control.MouseFilterEnum.Stop;
-        _topCountry.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-        _topCountry.TooltipText = "Devlet panelini aç";
-        _topCountry.GuiInput += ev =>
+        if (ResourceLoader.Exists("res://assets/ui/flagpole_brass.png"))
         {
-            if (ev is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
-                ShowOwnCountry();
-        };
-        row2.AddChild(_topCountry);
-
-        row2.AddChild(TopDot());
-        _subArmy = TopLabel("0 asker", _uiFont, 11, BarMuted);
-        _subArmy.VerticalAlignment = VerticalAlignment.Center;
-        row2.AddChild(_subArmy);
-
-        row2.AddChild(TopDot());
-        _subTax = TopLabel("Vergi %0", _uiFont, 11, BarMuted);
-        _subTax.VerticalAlignment = VerticalAlignment.Center;
-        row2.AddChild(_subTax);
-
-        row2.AddChild(TopDot());
-        _subProvs = TopLabel("0 eyalet", _uiFont, 11, BarMuted);
-        _subProvs.VerticalAlignment = VerticalAlignment.Center;
-        row2.AddChild(_subProvs);
-
-        stackCol.AddChild(row2);
-        row.AddChild(stackCol);
-
-        // Ortadaki sakin nefes alanı (Victoria 3 gibi temiz boşluk)
-        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
-
-        // --- SAĞ: Sakin tarih bloğu + şampanya kenarlıklı oynat/hız konsolu ---
-        var rightPad = new MarginContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        rightPad.AddThemeConstantOverride("margin_right", 14);
-
-        var rightRow = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        rightRow.AddThemeConstantOverride("separation", 12);
-
-        // Tarih + (Duraklatıldı / Akıyor)
-        var dateCol = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        dateCol.AddThemeConstantOverride("separation", 0);
-        _date = TopLabel("", _uiFontBold, 13, BarText, shadow: true);
-        _date.HorizontalAlignment = HorizontalAlignment.Right;
-        _pauseStatus = TopLabel("(Duraklatıldı)", _uiFont, 10, BarMuted);
-        _pauseStatus.HorizontalAlignment = HorizontalAlignment.Right;
-        dateCol.AddChild(_date);
-        dateCol.AddChild(_pauseStatus);
-        rightRow.AddChild(dateCol);
-
-        // İnce dikey ayırıcı
-        rightRow.AddChild(new ColorRect
-        {
-            Color = BarHairline,
-            CustomMinimumSize = new Vector2(1f, 28f),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        });
-
-        // Kompakt Oynat/Duraklat düğmesi (gürültülü mavi yerine şampanya/koyu cam)
-        _pauseButton = BarBtn("▶", TogglePause, width: 32f, height: 28f, accent: true);
-        _pauseButton.TooltipText = "Başlat / Duraklat (Boşluk)";
-        rightRow.AddChild(_pauseButton);
-
-        // 5 tıklanabilir şampanya hız çubuğu + mikro - / +
-        var speedCol = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        speedCol.AddThemeConstantOverride("separation", 2);
-
-        var speedTop = new HBoxContainer();
-        speedTop.AddThemeConstantOverride("separation", 3);
-        for (int i = 0; i < 5; i++)
-        {
-            int level = i + 1;
-            var pip = new Button
+            var pole = new TextureRect
             {
-                CustomMinimumSize = new Vector2(8f, 16f),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                FocusMode = Control.FocusModeEnum.None,
-                MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-                TooltipText = $"Hız: {level}x"
-            };
-            pip.Pressed += () => { _sim.SpeedLevel = level; RefreshTopBar(); };
-            _speedPips[i] = pip;
-            speedTop.AddChild(pip);
-        }
-        speedCol.AddChild(speedTop);
-
-        var speedBot = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        speedBot.AddThemeConstantOverride("separation", 4);
-        speedBot.AddChild(BarBtn("−", () => ChangeSpeed(-1), width: 16f, height: 12f, flat: true));
-        _speed = TopLabel("2x", _uiFontBold, 10, BarGold);
-        _speed.HorizontalAlignment = HorizontalAlignment.Center;
-        speedBot.AddChild(_speed);
-        speedBot.AddChild(BarBtn("+", () => ChangeSpeed(1), width: 16f, height: 12f, flat: true));
-        speedCol.AddChild(speedBot);
-
-        rightRow.AddChild(speedCol);
-        rightPad.AddChild(rightRow);
-        row.AddChild(rightPad);
-
-        topBar.AddChild(row);
-        AddChild(topBar);
-
-        BuildGdpPopup();
-    }
-
-    private (Control Host, Label Value) BuildSleekMetric(string initial, string iconPath, Color valueColor, bool withBar)
-    {
-        var host = new HBoxContainer
-        {
-            MouseFilter = Control.MouseFilterEnum.Stop,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
-        };
-        host.AddThemeConstantOverride("separation", 6);
-
-        if (ResourceLoader.Exists(iconPath))
-        {
-            var icon = new TextureRect
-            {
-                Texture = GD.Load<Texture2D>(iconPath),
-                CustomMinimumSize = new Vector2(21f, 21f),
+                Position = new Vector2(1f, 0f),
+                Size = new Vector2(12f, 68f),
+                Texture = GD.Load<Texture2D>("res://assets/ui/flagpole_brass.png"),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 TextureFilter = Control.TextureFilterEnum.Linear,
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            host.AddChild(icon);
+            flagRoot.AddChild(pole);
         }
 
-        var val = TopLabel(initial, _uiFontBold, 15, valueColor, shadow: true);
-        val.VerticalAlignment = VerticalAlignment.Center;
-        host.AddChild(val);
+        AddChild(flagRoot);
 
-        if (withBar)
+        // Sağ üst: Kompakt tarih ve hız kontrolleri
+        var rightCard = new PanelContainer
         {
-            _stabilityBar = new ProgressBar
-            {
-                MinValue = 0,
-                MaxValue = 100,
-                Value = 0,
-                ShowPercentage = false,
-                CustomMinimumSize = new Vector2(40f, 4f),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            var bgBar = new StyleBoxFlat { BgColor = new Color(1f, 1f, 1f, 0.14f) };
-            bgBar.SetCornerRadiusAll(2);
-            _stabilityBar.AddThemeStyleboxOverride("background", bgBar);
-            var fillBar = new StyleBoxFlat { BgColor = valueColor };
-            fillBar.SetCornerRadiusAll(2);
-            _stabilityBar.AddThemeStyleboxOverride("fill", fillBar);
-            host.AddChild(_stabilityBar);
-        }
-
-        return (host, val);
-    }
-
-    private Label TopDot() => TopLabel("•", _uiFont, 10, new Color(0.75f, 0.64f, 0.42f, 0.45f));
-
-    private void StyleSpeedPips(int level, bool paused)
-    {
-        for (int i = 0; i < 5; i++)
-        {
-            bool active = i < level;
-            Color bg = active
-                ? (paused ? new Color("8f7a4c") : new Color("e2be6d"))
-                : new Color(1f, 1f, 1f, 0.12f);
-            Color edge = active ? new Color("f5da98") : new Color(0.72f, 0.60f, 0.36f, 0.25f);
-            var st = new StyleBoxFlat { BgColor = bg, BorderColor = edge };
-            st.SetBorderWidthAll(1);
-            st.SetCornerRadiusAll(1);
-            _speedPips[i].AddThemeStyleboxOverride("normal", st);
-            _speedPips[i].AddThemeStyleboxOverride("hover", st);
-            _speedPips[i].AddThemeStyleboxOverride("pressed", st);
-        }
-    }
-
-    private void BuildGdpPopup()
-    {
-        var card = new PanelContainer
-        {
-            Name = "GdpPopup",
-            Visible = false,
-            CustomMinimumSize = new Vector2(316f, 0f),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            TopLevel = true
+            AnchorLeft = 1f,
+            AnchorRight = 1f,
+            AnchorTop = 0f,
+            OffsetLeft = -346f,
+            OffsetRight = -12f,
+            OffsetTop = 10f,
+            Theme = FermanTheme.GetSharedTheme()
         };
-        var cardStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.13f, 0.125f, 0.96f),
-            BorderColor = new Color("b89b60"),
-            ContentMarginLeft = 14f,
-            ContentMarginRight = 14f,
-            ContentMarginTop = 12f,
-            ContentMarginBottom = 12f,
-            ShadowColor = new Color(0f, 0f, 0f, 0.55f),
-            ShadowSize = 12,
-            ShadowOffset = new Vector2(0f, 4f)
-        };
-        cardStyle.SetBorderWidthAll(1);
-        cardStyle.SetCornerRadiusAll(3);
-        card.AddThemeStyleboxOverride("panel", cardStyle);
+        rightCard.AddThemeStyleboxOverride("panel", FermanTheme.ParchmentBox(FermanTheme.IznikCobalt, borderW: 2, margin: 6f, shadow: 5));
 
-        var col = new VBoxContainer();
-        col.AddThemeConstantOverride("separation", 6);
-
-        var header = new HBoxContainer();
-        _gdpPopupTitle = TopLabel("Yıllık GSYİH Trendi", _uiFontBold, 12, BarGold);
-        _gdpPopupTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _gdpPopupDelta = TopLabel("", _uiFontBold, 11, GoodSage);
-        header.AddChild(_gdpPopupTitle);
-        header.AddChild(_gdpPopupDelta);
-        col.AddChild(header);
-
-        _gdpPopupValue = TopLabel("$0", _uiFontBold, 20, BarText, shadow: true);
-        col.AddChild(_gdpPopupValue);
-
-        _gdpChart = new GdpChartControl(_uiFont)
-        {
-            CustomMinimumSize = new Vector2(288f, 116f),
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        col.AddChild(_gdpChart);
-
-        _gdpPopupMeta = TopLabel("", _uiFont, 11, BarMuted);
-        col.AddChild(_gdpPopupMeta);
-
-        card.AddChild(col);
-        _gdpPopup = card;
-        AddChild(_gdpPopup);
-    }
-
-    private void ShowGdpPopup()
-    {
-        if (_gdpPopup == null) return;
-        UpdateGdpPopupContent();
-        var rect = _gdpChip.GetGlobalRect();
-        _gdpPopup.Position = new Vector2(rect.Position.X, 62f);
-        _gdpPopup.Visible = true;
-    }
-
-    private void HideGdpPopup()
-    {
-        if (_gdpPopup != null)
-            _gdpPopup.Visible = false;
-    }
-
-    private void RecordGdpSample(CountryState c)
-    {
-        var date = State.CurrentDate.ToCalendarDate();
-        int monthKey = date.Year * 12 + date.Month;
-        double annualUsd = (c.MonthlyGdp.Raw / (double)Fixed64.OneRaw) * GdpToDollarRate * 12.0;
-
-        if (_gdpHistoryCountryId != c.Id.Value)
-        {
-            _gdpHistory.Clear();
-            _gdpHistoryCountryId = c.Id.Value;
-            _gdpLastMonthKey = -1;
-        }
-
-        string label = date.ToString("MMM yy", Turkish);
-        if (_gdpHistory.Count == 0 || monthKey != _gdpLastMonthKey)
-        {
-            _gdpHistory.Add((label, annualUsd));
-            _gdpLastMonthKey = monthKey;
-            if (_gdpHistory.Count > 24)
-                _gdpHistory.RemoveAt(0);
-        }
-        else
-        {
-            _gdpHistory[^1] = (label, annualUsd);
-        }
-    }
-
-    private void UpdateGdpPopupContent()
-    {
-        var c = State.Countries[PlayerId];
-        double monthlyUsd = (c.MonthlyGdp.Raw / (double)Fixed64.OneRaw) * GdpToDollarRate;
-        double annualUsd = monthlyUsd * 12.0;
-        _gdpPopupValue.Text = FormatUsdExact(annualUsd);
-        _gdpPopupMeta.Text = $"Aylık üretim: {FormatUsdExact(monthlyUsd)}  •  {_gdpHistory.Count} aylık veri";
-
-        if (_gdpHistory.Count >= 2 && _gdpHistory[0].Value > 0)
-        {
-            double pct = (annualUsd - _gdpHistory[0].Value) / _gdpHistory[0].Value * 100.0;
-            string sign = pct >= 0 ? "+" : "";
-            _gdpPopupDelta.Text = $"{sign}%{pct.ToString("N1", Turkish)}";
-            _gdpPopupDelta.AddThemeColorOverride("font_color", pct >= 0 ? GoodSage : BadCoral);
-        }
-        else
-        {
-            _gdpPopupDelta.Text = "Başlangıç";
-            _gdpPopupDelta.AddThemeColorOverride("font_color", BarMuted);
-        }
-
-        _gdpChart.SetData(_gdpHistory);
-    }
-
-    private Button BarBtn(string text, Action onPressed, float width = 0f, float height = 24f, bool accent = false, bool flat = false)
-    {
-        var btn = new Button
-        {
-            Text = text,
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-            CustomMinimumSize = new Vector2(width, height)
-        };
-        btn.AddThemeFontOverride("font", _uiFontBold);
-        btn.AddThemeFontSizeOverride("font_size", flat ? 11 : 13);
-
-        var norm = new StyleBoxFlat
-        {
-            BgColor = flat ? Colors.Transparent : new Color(0.08f, 0.11f, 0.105f, 0.85f),
-            BorderColor = flat ? Colors.Transparent : new Color(0.74f, 0.61f, 0.36f, 0.72f),
-            ContentMarginLeft = 0f,
-            ContentMarginRight = 0f,
-            ContentMarginTop = 0f,
-            ContentMarginBottom = 0f
-        };
-        norm.SetBorderWidthAll(flat ? 0 : 1);
-        norm.SetCornerRadiusAll(3);
-
-        var hov = new StyleBoxFlat
-        {
-            BgColor = new Color(0.74f, 0.61f, 0.36f, 0.24f),
-            BorderColor = new Color("ebd08b"),
-            ContentMarginLeft = 0f,
-            ContentMarginRight = 0f,
-            ContentMarginTop = 0f,
-            ContentMarginBottom = 0f
-        };
-        hov.SetBorderWidthAll(flat ? 0 : 1);
-        hov.SetCornerRadiusAll(3);
-
-        btn.AddThemeStyleboxOverride("normal", norm);
-        btn.AddThemeStyleboxOverride("hover", hov);
-        btn.AddThemeStyleboxOverride("pressed", hov);
-        btn.AddThemeColorOverride("font_color", accent ? BarGold : BarMuted);
-        btn.AddThemeColorOverride("font_hover_color", BarText);
-        btn.AddThemeColorOverride("font_pressed_color", BarGold);
-        btn.Pressed += onPressed;
-        return btn;
-    }
-
-    /// <summary>GSYİH hover kartında çizilen özel çizgi/alan grafiği.</summary>
-    private sealed partial class GdpChartControl : Control
-    {
-        private readonly Font _font;
-        private List<(string Label, double Value)> _points = new();
-
-        public GdpChartControl(Font font) => _font = font;
-
-        public void SetData(List<(string Label, double Value)> points)
-        {
-            _points = new List<(string, double)>(points);
-            QueueRedraw();
-        }
-
-        public override void _Draw()
-        {
-            var size = Size;
-            float left = 4f, right = size.X - 4f, top = 12f, bottom = size.Y - 22f;
-            float w = System.Math.Max(1f, right - left);
-            float h = System.Math.Max(1f, bottom - top);
-
-            // Arka plan ızgara kutusu
-            DrawRect(new Rect2(left, top, w, h), new Color(1f, 1f, 1f, 0.035f));
-            for (int i = 0; i <= 3; i++)
-            {
-                float y = top + h * i / 3f;
-                DrawLine(new Vector2(left, y), new Vector2(right, y), new Color(0.84f, 0.74f, 0.54f, 0.14f), 1f);
-            }
-
-            if (_points.Count == 0)
-                return;
-
-            double min = _points[0].Value, max = _points[0].Value;
-            foreach (var p in _points)
-            {
-                if (p.Value < min) min = p.Value;
-                if (p.Value > max) max = p.Value;
-            }
-            if (max - min < 1.0)
-            {
-                min *= 0.92;
-                max *= 1.08;
-                if (max - min < 1.0) { min = 0; max = 100; }
-            }
-            else
-            {
-                double pad = (max - min) * 0.15;
-                min -= pad;
-                max += pad;
-            }
-
-            var coords = new Vector2[_points.Count];
-            if (_points.Count == 1)
-            {
-                float y = top + h * 0.5f;
-                coords[0] = new Vector2(left + w * 0.5f, y);
-                DrawLine(new Vector2(left, y), new Vector2(right, y), new Color(0.88f, 0.70f, 0.33f, 0.45f), 2f);
-                DrawCircle(coords[0], 4f, new Color("e0b254"));
-                DrawString(_font, new Vector2(left + 4f, top + 16f), "Aylar ilerledikçe eğri oluşur",
-                    HorizontalAlignment.Left, -1, 10, new Color(0.84f, 0.74f, 0.54f, 0.65f));
-            }
-            else
-            {
-                for (int i = 0; i < _points.Count; i++)
-                {
-                    float x = left + w * i / (_points.Count - 1f);
-                    float t = (float)((_points[i].Value - min) / (max - min));
-                    float y = bottom - h * t;
-                    coords[i] = new Vector2(x, y);
-                }
-
-                // Yumuşak altın alan dolgusu
-                var poly = new Vector2[coords.Length + 2];
-                Array.Copy(coords, poly, coords.Length);
-                poly[^2] = new Vector2(coords[^1].X, bottom);
-                poly[^1] = new Vector2(coords[0].X, bottom);
-                DrawColoredPolygon(poly, new Color(0.88f, 0.70f, 0.33f, 0.18f));
-
-                // Ana trend çizgisi
-                DrawPolyline(coords, new Color("e0b254"), 2.2f, true);
-
-                // Noktalar (son nokta vurgulu)
-                for (int i = 0; i < coords.Length; i++)
-                {
-                    bool last = i == coords.Length - 1;
-                    DrawCircle(coords[i], last ? 3.8f : 2.2f, last ? new Color("fff0c8") : new Color("e0b254"));
-                }
-            }
-
-            // X ekseni başlangıç / güncel tarih etiketleri
-            DrawString(_font, new Vector2(left, size.Y - 6f), _points[0].Label,
-                HorizontalAlignment.Left, -1, 10, new Color(0.84f, 0.74f, 0.54f, 0.75f));
-            if (_points.Count > 1)
-            {
-                DrawString(_font, new Vector2(left, size.Y - 6f), _points[^1].Label,
-                    HorizontalAlignment.Right, w, 10, new Color(0.84f, 0.74f, 0.54f, 0.85f));
-            }
-        }
+        var rightRow = new HBoxContainer();
+        rightRow.AddThemeConstantOverride("separation", 6);
+        _date = FermanTheme.DisplayLabel("", 13, FermanTheme.IznikNavy);
+        _date.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _pauseButton = Btn("", TogglePause, 12, primary: true);
+        _pauseButton.CustomMinimumSize = new Vector2(92f, 0f);
+        _speed = FermanTheme.DisplayLabel("", 12, FermanTheme.BronzeDark);
+        rightRow.AddChild(_date);
+        rightRow.AddChild(_pauseButton);
+        rightRow.AddChild(Btn(" − ", () => ChangeSpeed(-1), 12));
+        rightRow.AddChild(_speed);
+        rightRow.AddChild(Btn(" + ", () => ChangeSpeed(1), 12));
+        rightCard.AddChild(rightRow);
+        AddChild(rightCard);
     }
 
     private Texture2D GetFlagTexture(string tag, Color fallbackColor)
@@ -946,49 +396,10 @@ public partial class GameHud : CanvasLayer
         var fallback = homePid >= 0 ? _info.ProvinceColor(homePid) : new Color("9e3430");
         _flagButton.TextureNormal = GetFlagTexture(c.Tag, fallback);
         _flagButton.TooltipText = c.DisplayName;
-        _topCountry.Text = c.DisplayName;
-
-        // GSYİH (yıllıklandırılmış = aylık üretim × 12 × katsayı)
-        double monthlyGdpUsd = (c.MonthlyGdp.Raw / (double)Fixed64.OneRaw) * GdpToDollarRate;
-        double annualGdpUsd = monthlyGdpUsd * 12.0;
-        RecordGdpSample(c);
-        _gdpValue.Text = FormatUsdCompact(annualGdpUsd);
-        _gdpChip.TooltipText = "";
-        if (_gdpPopup != null && _gdpPopup.Visible)
-            UpdateGdpPopupContent();
-
-        // İstikrar (%)
-        int stab = Pct(c.Stability);
-        _stabilityValue.Text = $"%{stab}";
-        Color stabColor = stab >= 65 ? new Color("6abf78") : (stab >= 45 ? new Color("e0a943") : new Color("df5c55"));
-        _stabilityValue.AddThemeColorOverride("font_color", stabColor);
-        _stabilityBar.Value = System.Math.Clamp(stab, 0, 100);
-        var stabFill = new StyleBoxFlat { BgColor = stabColor };
-        stabFill.SetCornerRadiusAll(2);
-        _stabilityBar.AddThemeStyleboxOverride("fill", stabFill);
-        _stabilityChip.TooltipText = $"İstikrar: %{stab}\nVergi oranı, savaş durumu ve hazine açığından etkilenir.";
-
-        // Nüfus
-        _popValue.Text = FormatPopCompact(c.Population);
-        int provCount = State.ProvincesOf(PlayerId).Count();
-        _popChip.TooltipText = $"Nüfus: {c.Population.ToString("N0", Turkish)}\nEyalet: {provCount}\nOrdu: {c.Soldiers.ToString("N0", Turkish)} asker";
-
-        // İkincil satır (sade ve okunur)
-        _subArmy.Text = $"{FormatPopCompact(c.Soldiers)} asker";
-        _subTax.Text = $"Vergi %{Pct(c.TaxRate)}";
-        _subProvs.Text = $"{provCount} eyalet";
-
-        // Savaşta ise ince uyarı etiketi
-        int warCount = State.Diplomacy.Wars.Count(w => w.Involves(PlayerId));
-        _warBadge.Visible = warCount > 0;
-        if (warCount > 0) _warBadge.Text = $"Savaşta ({warCount})";
-
         var date = State.CurrentDate.ToCalendarDate();
         _date.Text = date.ToString("d MMM yyyy", Turkish);
-        _pauseStatus.Text = _sim.IsPaused ? "(Duraklatıldı)" : "(Çalışıyor)";
-        _pauseButton.Text = _sim.IsPaused ? "▶" : "❚❚";
+        _pauseButton.Text = _sim.IsPaused ? "▶ Başlat" : "❚❚ Duraklat";
         _speed.Text = $"{_sim.SpeedLevel}x";
-        StyleSpeedPips(_sim.SpeedLevel, _sim.IsPaused);
     }
 
     // ---------------------------------------------------------------- sekmeler
@@ -1231,27 +642,6 @@ public partial class GameHud : CanvasLayer
     private static string Num(Fixed64 value) => value.ToIntTruncated().ToString("N0", Turkish);
     private static string Signed(Fixed64 value) => Signed(value.ToIntTruncated());
     private static string Signed(long value) => (value > 0 ? "+" : "") + value.ToString("N0", Turkish);
-
-    private static string FormatUsdCompact(double value)
-    {
-        double abs = System.Math.Abs(value);
-        string sign = value < 0 ? "-" : "";
-        if (abs >= 1_000_000_000.0) return $"{sign}${(abs / 1_000_000_000.0).ToString("N2", Turkish)} Mr";
-        if (abs >= 1_000_000.0) return $"{sign}${(abs / 1_000_000.0).ToString("N2", Turkish)} Mn";
-        if (abs >= 1_000.0) return $"{sign}${(abs / 1_000.0).ToString("N1", Turkish)} B";
-        return $"{sign}${abs.ToString("N0", Turkish)}";
-    }
-
-    private static string FormatPopCompact(long people)
-    {
-        if (people >= 1_000_000_000L) return $"{(people / 1_000_000_000.0).ToString("N2", Turkish)} Mr";
-        if (people >= 1_000_000L) return $"{(people / 1_000_000.0).ToString("N1", Turkish)} Mn";
-        if (people >= 1_000L) return $"{(people / 1_000.0).ToString("N0", Turkish)} B";
-        return people.ToString("N0", Turkish);
-    }
-
-    private static string FormatUsdExact(double value) =>
-        (value < 0 ? "-$" : "$") + System.Math.Abs(value).ToString("N0", Turkish);
 
     private static string Millions(long people) => people >= 1_000_000
         ? $"{(people / 1_000_000.0).ToString("N1", Turkish)} milyon"
