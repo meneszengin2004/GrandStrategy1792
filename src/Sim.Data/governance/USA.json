@@ -1,0 +1,45 @@
+{
+  "countryCode": "USA",
+  "regimeType": "PresidentialRepublic",
+  "mergeExecutiveCards": true,
+  "visualTheme": "federal_bronze",
+  "cultureAttirePack": "north_america_1792",
+  "capitalFocus": "Philadelphia",
+  "provinceLabelSingular": "Eyalet",
+  "tabs": {
+    "government": "Yürütme ve Kabine",
+    "factions": "Siyasi Akımlar",
+    "laws": "Anayasa ve Yasalar",
+    "institutions": "Federal Kurumlar",
+    "provinces": "Eyaletler ve Bölgeler",
+    "decisions": "Kararnameler",
+    "characters": "Devlet Adamları"
+  },
+  "executiveTitles": {
+    "headOfState": "Başkan",
+    "headOfGovernment": "Başkan",
+    "legislature": "Kongre ve Senato"
+  },
+  "cabinetSeats": [
+    {
+      "id": "secretary_of_state",
+      "title": "Dışişleri Bakanı",
+      "defaultHolderKey": "thomas_jefferson"
+    },
+    {
+      "id": "treasury",
+      "title": "Hazine Bakanı",
+      "defaultHolderKey": "alexander_hamilton"
+    },
+    {
+      "id": "war",
+      "title": "Savaş Bakanı",
+      "defaultHolderKey": "henry_knox"
+    },
+    {
+      "id": "attorney_general",
+      "title": "Başsavcı",
+      "defaultHolderKey": "edmund_randolph"
+    }
+  ]
+}

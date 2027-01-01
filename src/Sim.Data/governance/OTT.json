@@ -1,0 +1,81 @@
+{
+  "countryCode": "OTT",
+  "regimeType": "SultanateDivan",
+  "mergeExecutiveCards": false,
+  "visualTheme": "obsidian_burgundy_bronze",
+  "cultureAttirePack": "ottoman_1792",
+  "capitalFocus": "Dersaadet (İstanbul)",
+  "provinceLabelSingular": "Eyalet",
+  "tabs": {
+    "government": "Hükümet ve Dîvân",
+    "factions": "Zümreler",
+    "laws": "Kanunlar ve Lâyihalar",
+    "institutions": "Kurumlar",
+    "provinces": "Taşra ve Eyaletler",
+    "decisions": "Fermanlar ve Kararlar",
+    "characters": "Ricâl ve Kadro"
+  },
+  "executiveTitles": {
+    "headOfState": "Padişah",
+    "headOfGovernment": "Sadrazam",
+    "legislature": "Dîvân-ı Hümâyûn"
+  },
+  "cabinetSeats": [
+    {
+      "id": "sadrazam",
+      "title": "Sadrazam",
+      "duty": "Padişahın mutlak vekili; mühür-ü hümâyûnun ve ordunun başı.",
+      "defaultHolderKey": "koca_yusuf",
+      "reserveCandidateKey": "melek_mehmed"
+    },
+    {
+      "id": "seyhulislam",
+      "title": "Şeyhülislam",
+      "duty": "İlmiye teşkilatının ve şer'î yargının başı; fetva makamı.",
+      "defaultHolderKey": "mekki_mehmed",
+      "reserveCandidateKey": "durrizade_arif"
+    },
+    {
+      "id": "reisulkuttab",
+      "title": "Reîsülküttâb",
+      "duty": "Kalemiye ve dışişleri sorumlusu.",
+      "defaultHolderKey": "abdullah_birri",
+      "reserveCandidateKey": "mehmed_rasid"
+    },
+    {
+      "id": "kaptan_i_derya",
+      "title": "Kaptân-ı Deryâ",
+      "duty": "Donanma-yı Hümâyûn komutanı ve tersane nazırı.",
+      "defaultHolderKey": "giritli_huseyin",
+      "reserveCandidateKey": "kucuk_huseyin"
+    },
+    {
+      "id": "yeniceri_agasi",
+      "title": "Yeniçeri Ağası",
+      "duty": "Kapıkulu ocaklarının ve asayişin komutanı.",
+      "defaultHolderKey": "arapzade_ahmed",
+      "reserveCandidateKey": "mehmed_said"
+    },
+    {
+      "id": "basdefterdar",
+      "title": "Başdefterdar",
+      "duty": "Hazine-i Âmire ve maliye yönetimi.",
+      "defaultHolderKey": "mehmed_serif",
+      "reserveCandidateKey": "haci_ibrahim"
+    },
+    {
+      "id": "kethuda",
+      "title": "Sadâret Kethüdası",
+      "duty": "İçişleri ve taşra yazışmalarının koordinatörü.",
+      "defaultHolderKey": "mustafa_resid",
+      "reserveCandidateKey": null
+    },
+    {
+      "id": "nisanci",
+      "title": "Nişancı",
+      "duty": "Fermanlara tuğra çeken ve tahrir defterlerini tutan makam.",
+      "defaultHolderKey": "ebubekir_ratib",
+      "reserveCandidateKey": null
+    }
+  ]
+}
